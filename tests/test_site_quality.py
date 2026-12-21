@@ -296,3 +296,16 @@ def test_print_is_light_and_keeps_charts_whole(browser: Browser, site: str) -> N
     assert page.evaluate(get, [".viz-legend .sw", "printColorAdjust"]) == "exact"
     assert page.evaluate(get, ["header.site nav", "display"]) == "none"
     context.close()
+
+
+@pytest.mark.browser
+def test_keyboard_hint_appears_when_a_mark_has_focus(browser: Browser, site: str) -> None:
+    page = browser.new_page(viewport=VIEWPORTS["desktop"])  # type: ignore[arg-type]
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.goto(f"{site}/mets.html", wait_until="networkidle")
+    height = "document.querySelector('.kbd').getBoundingClientRect().height"
+    assert page.evaluate(height) <= 1
+    page.focus(".viz-stage > svg [tabindex='0']")
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate(height) > 10
+    page.close()

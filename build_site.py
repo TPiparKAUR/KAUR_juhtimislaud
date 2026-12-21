@@ -433,7 +433,7 @@ margin-left:.9rem;font-size:.9rem}h2[id]{scroll-margin-top:.5rem}
 .headlines .muted{font-size:.9rem}.status{margin:.5rem 0 1rem;color:var(--muted)}
 .status summary{cursor:pointer}
 .kbd{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-main:has(svg[role=img] :focus-visible) .kbd{position:fixed;left:50%;bottom:1rem;width:max-content;
+main:has(.viz-stage>svg :focus-visible) .kbd{position:fixed;left:50%;bottom:1rem;width:max-content;
 max-width:90vw;height:auto;clip-path:none;transform:translateX(-50%);background:var(--fg);
 color:var(--bg);padding:.4rem .8rem;border-radius:.4rem;z-index:20}
 footer{border-top:1px solid var(--line);margin-top:3rem;padding:1rem 0;color:var(--muted)}
