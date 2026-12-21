@@ -76,7 +76,7 @@ def test_status_names_publishers_and_analysis_dates() -> None:
 
 
 def test_every_analysis_has_a_publisher_and_every_headline_a_section() -> None:
-    assert set(hub.DATA) == set(b.SCRIPTS)
+    assert set(hub.DATA) | {"derived"} == set(b.SCRIPTS)
     source = Path(hub.__file__).read_text(encoding="utf-8")
     prefixes = "|".join(hub.DATA)
     anchors = set(re.findall(rf'"((?:{prefixes})-\w+)"', source))

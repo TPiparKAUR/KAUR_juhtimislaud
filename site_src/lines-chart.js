@@ -16,11 +16,12 @@
   /* Lines of several series on a common percent axis; series: [{label,color,data:[{year,value,n}]}] */
   function lines(host, o) {
     const series = o.series.filter((s) => s.data.length);
+    const counts = !o.plain && o.nName !== '–'; // no count column when there is nothing to count
     const years = [...new Set(series.flatMap((s) => s.data.map((r) => r.year)))].sort((a, b) => a - b);
     const frm = frame(host, { title: o.title, subtitle: o.subtitle, legend: series.map((s, i) => [SHAPES[i % SHAPES.length], s.color, s.label]),
-      table: { head: ['Aasta', ...series.flatMap((s) => [`${s.label} (${o.unit ?? '%'})`, `${s.label}: ${o.nName || 'puid'}`])], rows: years.map((y) => [String(y), ...series.flatMap((s) => { const r = s.data.find((x) => x.year === y); return r ? [fmt(r.value, o.dec ?? 1), fmt(r.n, 0)] : ['–', '–']; })]) }, note: o.note });
+      table: { head: ['Aasta', ...series.flatMap((s) => [`${s.label}${o.unit === '' ? '' : ` (${o.unit ?? '%'})`}`, ...(counts ? [`${s.label}: ${o.nName || 'puid'}`] : [])])], rows: years.map((y) => [String(y), ...series.flatMap((s) => { const r = s.data.find((x) => x.year === y); return [r ? fmt(r.value, o.dec ?? 1) : '–', ...(counts ? [r ? fmt(r.n, 0) : '–'] : [])]; })]) }, note: o.note });
     responsive(frm, (box, w) => {
-      const m = { l: 52, r: 14, t: 26, b: 28 }, h = o.height || 300;
+      const m = { l: 52, r: 18, t: 26, b: 28 }, h = o.height || 300;
       const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': o.title }, box);
       const top = Math.max(...series.flatMap((s) => s.data.map((r) => r.value)), o.ref ? o.ref.value : 0, 1e-9) * 1.02;
       const ticks = axisTicks(0, top, 5);

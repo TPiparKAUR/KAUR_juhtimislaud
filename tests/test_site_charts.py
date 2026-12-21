@@ -11,14 +11,16 @@ import threading
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 import pytest
-from playwright.sync_api import Browser, sync_playwright
+from playwright.sync_api import Browser, Page, sync_playwright
 from playwright.sync_api import Error as PlaywrightError
 
 import build_site as b
 import climate_analysis as ca
+import derived_analysis as da
 import energy_analysis as ea
 import ghg_analysis as ga
 import heat_analysis as ha
@@ -35,6 +37,7 @@ from tests import test_air_analysis as tai
 from tests import test_bird_analysis as tbi
 from tests import test_circular_analysis as tci
 from tests import test_crown_analysis as tcr
+from tests import test_derived_analysis as tde
 from tests import test_energy_analysis as ten
 from tests import test_ghg_analysis as tg
 from tests import test_heat_analysis as the
@@ -259,7 +262,7 @@ def test_every_chart_has_a_punchline(browser: Browser, site: str, path: str) -> 
     page.wait_for_selector(".viz-stage > svg")
     page.wait_for_timeout(300)
     missing = page.evaluate(
-        """() => [...document.querySelectorAll('[data-climate],[data-hydro],[data-airenergy],[data-waste],[data-forest],[data-water],[data-nature],[data-wateruse],[data-monitoring],[data-energy],[data-circular]')]
+        """() => [...document.querySelectorAll('[data-climate],[data-hydro],[data-airenergy],[data-waste],[data-forest],[data-water],[data-nature],[data-wateruse],[data-monitoring],[data-energy],[data-circular],[data-derived]')]
             .filter((h) => h.querySelector('.viz-stage > svg') && !h.querySelector('.viz-punch'))
             .map((h) => Object.values(h.dataset).join(':'))"""
     )
@@ -348,6 +351,68 @@ def test_every_chart_names_its_source_and_can_be_downloaded(browser: Browser, si
     with page.expect_download() as download:
         electricity.locator(".viz-reuse button").click()
     assert download.value.suggested_filename == "elektritootmine-kutuse-ja-allika-jargi.csv"
+    page.close()
+
+
+def question_page(browser: Browser, site: str, answers: dict[str, Any], width: int) -> Page:
+    """Every question chart on one page, drawn from ``answers``."""
+    page = browser.new_page(viewport={"width": width, "height": 800})
+    scripts = ("charts.js", *b.SCRIPTS["derived"][1:])
+    page.route(
+        "**/questions.html",
+        lambda r: r.fulfill(
+            content_type="text/html",
+            body='<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="assets/charts.css">'
+            + "".join(f'<div data-derived="{k}"></div>' for k in ("intro", *da.SECTIONS))
+            + "".join(f'<script src="assets/{n}"></script>' for n in scripts),
+        ),
+    )
+    page.route("**/data/derived.json", lambda r: r.fulfill(json=answers))
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{site}/questions.html")
+    page.wait_for_function(
+        f"document.querySelectorAll('.viz-punch').length === {len(da.SECTIONS)}", timeout=5000
+    )
+    assert errors == []
+    return page
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("width", [375, 1000])
+def test_every_question_is_answered_with_a_chart(browser: Browser, site: str, width: int) -> None:
+    page = question_page(browser, site, da.derive(tde.results()), width)
+    assert page.locator(".viz-stage > svg").count() == len(da.SECTIONS)
+    text = page.inner_text("body")
+    assert "undefined" not in text and "NaN" not in text and "ei ole eristatav" not in text
+    assert page.evaluate(OVERFLOW_JS) == []
+    marks = "els => els.filter(m => !/\\d/.test(m.getAttribute('aria-label') || '')).length"
+    assert page.eval_on_selector_all(".viz-stage > svg [tabindex]", marks) == 0
+    page.close()
+
+
+@pytest.mark.browser
+def test_an_uncertain_relation_is_not_stated_as_a_fact(browser: Browser, site: str) -> None:
+    answers = da.derive(tde.results())
+    s = answers["sections"]
+    for key in ("shalewaste", "nitrogenrunoff", "lowflow"):
+        s[key]["spearman"] |= {"lo": -0.2, "hi": 0.6}
+    for key in ("heatweather", "riverheat"):
+        s[key]["fit"] |= {"lo": -0.2, "hi": 0.6}
+    s["pinecrown"]["change_err_pp"] = 99
+    page = question_page(browser, site, answers, 1000)
+    for key in ("shalewaste", "nitrogenrunoff", "lowflow", "heatweather", "riverheat"):
+        punch = page.locator(f"[data-derived={key}] .viz-punch").inner_text()
+        assert "ei ole" in punch and "eristatav" in punch
+    assert "ei ületa valimiviga" in page.locator("[data-derived=pinecrown]").inner_text()
+    page.close()
+
+
+@pytest.mark.browser
+def test_axis_labels_are_not_rounded_away(browser: Browser, site: str) -> None:
+    page = question_page(browser, site, da.derive(tde.results()), 1000)
+    for ticks, dec in (("[0, 2.5, 5, 7.5]", 1), ("[0, 5, 10]", 0), ("[1.25, 1.5]", 2)):
+        assert page.evaluate(f"KaurCharts.kit.tickDec({ticks}, 0)") == dec
     page.close()
 
 

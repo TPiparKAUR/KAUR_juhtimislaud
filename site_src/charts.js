@@ -168,7 +168,7 @@
       const kind = Object.keys(n.dataset).find((k) => sources.analyses[k]);
       if (!kind) continue;
       const a = sources.analyses[kind], owner = a.owners[n.dataset[kind]] || a.owners[''];
-      return { kind, day: a.day, owner, licences: [...new Set(owner.split(' ja '))].map((o) => ({ owner: o, ...sources.licences[o] })) };
+      return { kind, day: a.days ? a.days[n.dataset[kind]] : a.day, owner, licences: [...new Set(owner.split(' ja '))].map((o) => ({ owner: o, ...sources.licences[o] })) };
     }
     return null;
   }
@@ -204,7 +204,7 @@
       p.append(`Viide: ${src.owner}. ${String(title).replace(/[.?]$/, '')}. Töödeldud: Keskkonnaülevaade, ${src.day}. ${lic}. ${location.href.split('#')[0]}`);
       const all = Object.assign(document.createElement('a'), { href: `data/${src.kind}.json`, textContent: 'kogu analüüsi tulemused (JSON)' });
       const q = document.createElement('p');
-      q.append('Tabeli väärtused on ümardatud; ümardamata: ', all, '.');
+      q.append('Tabeli väärtused on ümardatud; täpsemad: ', all, '.');
       div.append(p, q);
     }
     return div;
@@ -288,7 +288,14 @@
     new MutationObserver(() => { last = 0; run(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
 
-  function axisY(g, y, ticks, w, m, unit, dec = 1) {
+  /* Decimals an axis needs so that no label is rounded (a step of 2.5 must not read 3, 5, 8). */
+  function tickDec(ticks, dec) {
+    let n = dec;
+    while (n < 4 && ticks.some((t) => Math.abs(t * 10 ** n - Math.round(t * 10 ** n)) > 1e-6)) n += 1;
+    return n;
+  }
+  function axisY(g, y, ticks, w, m, unit, minDec = 1) {
+    const dec = tickDec(ticks, minDec);
     for (const t of ticks) {
       el('line', { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: t === 0 ? 'ax-zero' : 'grid' }, g);
       el('text', { x: m.l - 6, y: y(t) + 4, 'text-anchor': 'end', class: 'tick' }, g, fmt(t, dec));
@@ -513,6 +520,6 @@
 
   window.KaurCharts = {
     annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
-    csvText, kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, diverging, sequential, median, MINUS },
+    csvText, kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, tickDec, diverging, sequential, median, MINUS },
   };
 })();

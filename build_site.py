@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import csv
 import html
+import json
 import logging
 import shutil
 import tempfile
@@ -27,6 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
 
+import derived_analysis
 import site_hub as hub
 import site_inputs
 
@@ -90,6 +92,16 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
             ],
         ),
         (
+            "derived",
+            [
+                ("intro", "Küsimused ja vastused"),
+                ("nitratesites", "Kui paljudes seirekohtades on nitraati üle normi?"),
+                ("nitrogenrunoff", "Kas veerikkal aastal on jõgedes rohkem lämmastikku?"),
+                ("riverheat", "Kui palju soojendab kuum suvi jõgesid?"),
+                ("lowflow", "Kas soojal suvel on jõgedes vähem vett?"),
+            ],
+        ),
+        (
             "wateruse",
             [
                 ("wfindings", "Veekasutus ja heitvesi: peamised tulemused"),
@@ -115,6 +127,13 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
                 ("anorm", ""),
                 ("apm10", ""),
                 ("amethods", ""),
+            ],
+        ),
+        (
+            "derived",
+            [
+                ("intro", "Küsimused ja vastused"),
+                ("airlevels", "Kui kaugel on õhk 2030. aasta piirväärtustest?"),
             ],
         ),
         (
@@ -153,6 +172,17 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
             ],
         ),
         (
+            "derived",
+            [
+                ("intro", "Küsimused ja vastused"),
+                ("replacement", "Millega asendus põlevkivielekter?"),
+                ("crossover", "Kas tuul ja päike annavad rohkem elektrit kui põlevkivi?"),
+                ("ghgfall", "Kust tuli heite vähenemine?"),
+                ("energygdp", "Kas majandus kasvab ilma energiatarbimise kasvuta?"),
+                ("heatweather", "Kui palju vähendab soe talv soojatoodangut?"),
+            ],
+        ),
+        (
             "airenergy",
             [
                 ("efindings", "Soojus- ja elektritoodang: peamised tulemused"),
@@ -179,6 +209,14 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
                 ("counties", "Maakonnad"),
                 ("deadwood", "Surnud puit"),
                 ("methods", ""),
+            ],
+        ),
+        (
+            "derived",
+            [
+                ("intro", "Küsimused ja vastused"),
+                ("countystock", "Kas tagavara vähenes kõikjal Eestis?"),
+                ("pinecrown", "Kas mändide võrakahjustus kasvab?"),
             ],
         ),
         (
@@ -233,6 +271,13 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
             ],
         ),
         (
+            "derived",
+            [
+                ("intro", "Küsimused ja vastused"),
+                ("birddrivers", "Mis liigid kujundavad linnuindeksit?"),
+            ],
+        ),
+        (
             "monitoring",
             [
                 ("mspecies", "Seire ulatus: liigid ja näitajad"),
@@ -283,9 +328,17 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
                 ("cmethods", ""),
             ],
         ),
+        (
+            "derived",
+            [
+                ("intro", "Küsimused ja vastused"),
+                ("shalewaste", "Kas põlevkivi määrab jäätmetekke?"),
+            ],
+        ),
     ],
 }
 SCRIPTS = {
+    "derived": ["charts.js", "lines-chart.js", "insight-charts.js", "derived-page.js"],
     "climate": ["charts.js", "climate-page.js"],
     "hydro": ["charts.js", "hydro-charts.js", "hydro-page.js"],
     "forest": ["charts.js", "forest-charts.js", "forest-page.js"],
@@ -503,6 +556,7 @@ def layout(
         "monitoring",
         "energy",
         "circular",
+        "derived",
     ):
         if feat in features:
             names += [n for n in SCRIPTS[feat] if n not in names]
@@ -626,6 +680,19 @@ def contents(blocks: list[tuple[str, list[tuple[str, str]]]], views: bool) -> st
     return f'<nav class="{cls}" aria-label="Sellel lehel"><b>Sellel lehel</b><ul>{items}</ul></nav>'
 
 
+def topic_blocks(
+    slug: str, features: frozenset[str], results: hub.Results
+) -> list[tuple[str, list[tuple[str, str]]]]:
+    """Analysis blocks of a topic; of the derived questions only those that have an answer."""
+    answered = {"intro", *results.get("derived", {}).get("sections", {})}
+    out = []
+    for kind, parts in ANALYSES.get(slug, []):
+        keep = [p for p in parts if kind != "derived" or p[0] in answered]
+        if kind in features and (kind != "derived" or len(keep) > 1):
+            out.append((kind, keep))
+    return out
+
+
 def render_topic(
     topic: Topic,
     topics: list[Topic],
@@ -657,7 +724,7 @@ def render_topic(
     sections = ""
     used: frozenset[str] = frozenset()
     first_slot = True
-    blocks = [(k, p) for k, p in ANALYSES.get(topic.slug, []) if k in features]
+    blocks = topic_blocks(topic.slug, features, results or {})
     if blocks:
         used = frozenset(k for k, _ in blocks)
         for kind, parts in blocks:
@@ -734,8 +801,15 @@ def build(
             LOG.warning("no %s.json: %s analysis sections omitted", name, name)
     if features:
         shutil.copytree(ASSET_DIR, out / "assets", dirs_exist_ok=True)
-    feats = frozenset(features)
     results = hub.load(inputs)
+    answers = derived_analysis.derive(results)
+    if answers["sections"]:
+        results["derived"] = answers
+        features.add("derived")
+        (out / "data" / "derived.json").write_text(
+            json.dumps(answers, ensure_ascii=False), encoding="utf-8"
+        )
+    feats = frozenset(features)
     written[0].write_text(render_index(topics, feats, results), encoding="utf-8")
     for t in topics:
         path = out / f"{t.slug}.html"
@@ -782,6 +856,8 @@ def main() -> None:
                 for text in missing:
                     LOG.error("%s", text)
                 raise SystemExit(f"not building: {len(missing)} problem(s) in published results")
+            if absent := derived_analysis.missing(derived_analysis.derive(hub.load(given))):
+                raise SystemExit(f"not building: no answer for {', '.join(absent)}")
         files = build(topics, args.out, **{f"{name}_json": p for name, p in given.items()})
     LOG.info("wrote %d pages to %s", len(files), args.out)
 

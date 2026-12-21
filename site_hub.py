@@ -16,6 +16,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from derived_analysis import SECTIONS
+
 LOG = logging.getLogger("site_hub")
 
 Results = Mapping[str, dict[str, Any]]
@@ -363,23 +365,34 @@ def headlines_html(slug: str, res: Results) -> str:
 
 def owners(features: Iterable[str]) -> list[str]:
     """Publishers of the data behind the given analyses, without repeats."""
-    return list(dict.fromkeys(o for f in features for o in DATA[f].owners))
+    return list(dict.fromkeys(o for f in features if f in DATA for o in DATA[f].owners))
 
 
 def analysis_day(result: dict[str, Any]) -> date:
     return date.fromisoformat(result["meta"]["generated_utc"][:10])
 
 
+def day_span(days: Iterable[date]) -> str:
+    a, *rest = sorted(days)
+    return f"{a:%d.%m.%Y}" + (f"\u2013{rest[-1]:%d.%m.%Y}" if rest and rest[-1] != a else "")
+
+
 def sources_json(features: Iterable[str], res: Results) -> str:
     """Publisher, licence and date of every analysis on a page, read by the chart footers."""
-    out = {
+    out: dict[str, Any] = {
         f: {
             "owners": CHART_OWNERS.get(f, {"": " ja ".join(DATA[f].owners)}),
             "day": f"{analysis_day(res[f]):%d.%m.%Y}",
         }
         for f in sorted(features)
-        if f in res
+        if f in res and f in DATA
     }
+    if "derived" in features and "derived" in res:
+        keys = {k: SECTIONS[k] for k in res["derived"]["sections"]}
+        out["derived"] = {
+            "owners": {k: " ja ".join(s.owners) for k, s in keys.items()},
+            "days": {k: day_span(analysis_day(res[n]) for n in s.needs) for k, s in keys.items()},
+        }
     data = {
         "analyses": out,
         "licences": {k: {"name": v.name, "url": v.url} for k, v in LICENCES.items()},
@@ -389,13 +402,10 @@ def sources_json(features: Iterable[str], res: Results) -> str:
 
 def status_html(features: list[str], res: Results) -> str:
     """One line on whose data a page shows and how old the analyses are; details on request."""
-    known = [f for f in dict.fromkeys(features) if f in res]
+    known = [f for f in dict.fromkeys(features) if f in res and f in DATA]
     if not known:
         return ""
-    days = sorted(analysis_day(res[f]) for f in known)
-    span = f"{days[0]:%d.%m.%Y}"
-    if days[-1] != days[0]:
-        span += f"\u2013{days[-1]:%d.%m.%Y}"
+    span = day_span(analysis_day(res[f]) for f in known)
     rows = "".join(
         f"<li>{html.escape(DATA[f].name)}: {html.escape(' ja '.join(DATA[f].owners))}, "
         f"{html.escape(DATA[f].kind)}; analüüsitud {analysis_day(res[f]):%d.%m.%Y}</li>"
