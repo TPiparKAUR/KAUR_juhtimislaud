@@ -423,3 +423,12 @@ def test_hub_links_and_footers_match_the_topic_pages(site: str) -> None:
         assert f'id="{anchor}"' in html_of(page), (page, anchor)
     assert "Andmed: Statistikaamet, Eurostat, Keskkonnaagentuur." in html_of("energeetika.html")
     assert "Andmed: Keskkonnaagentuur." in html_of("mets.html")
+
+
+@pytest.mark.browser
+def test_inconsistent_treatment_year_is_left_out(browser: Browser, site: str) -> None:
+    js = "const r = d.waste[0]; r.treated = 3 * (r.recovery + r.disposal)"
+    sel = "[data-circular=crecovery] .viz-note"
+    args = (browser, site, "jaatmed.html", "circular")
+    assert "Välja on jäetud" not in punch_with(*args, "", sel)
+    assert "Välja on jäetud" in punch_with(*args, js, sel)

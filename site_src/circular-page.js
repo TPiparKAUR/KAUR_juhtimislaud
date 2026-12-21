@@ -49,14 +49,17 @@
       C.punch(host, `Jäätmeteke oli ${Mt(a.generated)} (${a.year}) ja ${Mt(b.generated)} (${b.year}); mäetööstuse ning termiliste protsesside osa ${fmt(share(a.mining_energy, a.generated), 0)}% → ${fmt(share(b.mining_energy, b.generated), 0)}%, ülejäänud jäätmeid ${Mt(a.generated_other)} → ${Mt(b.generated_other)}.`);
     },
     crecovery(host) {
-      const pts = (f) => W.map((r) => { const o = f(r); return o ? { year: r.year, value: o[0], n: 0, extra: o[1] } : null; }).filter(Boolean);
+      // Years whose treated total is far from recovery + disposal are not internally consistent.
+      const okYear = (r) => !(r.treated > 0) || Math.abs(r.treated / (r.recovery + r.disposal) - 1) < 0.1;
+      const skipped = W.filter((r) => !okYear(r)).map((r) => r.year);
+      const pts = (f) => W.filter(okYear).map((r) => { const o = f(r); return o ? { year: r.year, value: o[0], n: 0, extra: o[1] } : null; }).filter(Boolean);
       const out = (r, o) => r.treated - o.treated + r.landfilled - o.landfilled; // outflow: treated in company + landfilled
       const all = pts((r) => (r.treated + r.landfilled > 0 ? [(100 * r.recovery) / (r.treated + r.landfilled), `taaskasutatud ${Mt(r.recovery)}, töödeldud ${Mt(r.treated)}, ladestatud ${Mt(r.landfilled)}`] : null));
       const other = pts((r) => { const m = { treated: r.treated_mining_energy, landfilled: r.landfilled_mining_energy }, t = out(r, m); return t > 0 ? [(100 * (r.recovery - r.recovery_mining_energy)) / t, `ilma 01 ja 10: taaskasutatud ${Mt(r.recovery - r.recovery_mining_energy)}, väljaminek ${Mt(t)}`] : null; });
       const lf = pts((r) => { const m = { treated: r.treated_mining_energy, landfilled: r.landfilled_mining_energy }, t = out(r, m); return t > 0 ? [(100 * (r.landfilled - r.landfilled_mining_energy)) / t, `ilma 01 ja 10: ladestatud ${Mt(r.landfilled - r.landfilled_mining_energy)}, väljaminek ${Mt(t)}`] : null; });
       C.lines(host, { title: 'Jäätmete taaskasutus ja ladestamine', subtitle: 'Taaskasutatud ja ladestatud osa jäätmete väljaminekust (ettevõttes töödeldud + ladestatud prügilasse), %; kõik jäätmed ning ilma peatükkideta 01 ja 10.', unit: '%', dec: 0, axisDec: 0, nName: '–',
         series: [{ label: 'Taaskasutus, kõik jäätmed', color: SLOTS[1], data: all }, { label: 'Taaskasutus, ilma 01 ja 10', color: SLOTS[0], data: other }, { label: 'Ladestatud, ilma 01 ja 10', color: SLOTS[3], data: lf }],
-        note: 'Väljaminek = ettevõttes töödeldud kogus (taaskasutus + kõrvaldamine) + prügilasse ladestatud kogus; teistele antud ja eksporditud kogused ei ole nimetajas. Taaskasutus hõlmab kõiki taaskasutustoiminguid (sh energiakasutus); aasta kogus võib sisaldada varasemate aastate varusid. Osakaal ei ole ELi ringlusmäär.' });
+        note: 'Väljaminek = ettevõttes töödeldud kogus (taaskasutus + kõrvaldamine) + prügilasse ladestatud kogus; teistele antud ja eksporditud kogused ei ole nimetajas. Taaskasutus hõlmab kõiki taaskasutustoiminguid (sh energiakasutus); aasta kogus võib sisaldada varasemate aastate varusid. Osakaal ei ole ELi ringlusmäär.' + (skipped.length ? ` Välja on jäetud ${skipped.join(', ')}: töödeldud kogus ei võrdu taaskasutuse ja kõrvaldamise summaga.` : '') });
       const o = last(other), p0 = first(other), l = last(lf);
       C.punch(host, `Taaskasutatud osa jäätmete väljaminekust (ilma peatükkideta 01 ja 10) oli ${fmt(p0.value, 0)}% (${p0.year}) ja ${fmt(o.value, 0)}% (${o.year}), ladestatud osa ${fmt(first(lf).value, 0)}% → ${fmt(l.value, 0)}%; see on tabelist arvutatud osakaal (energiakasutus on taaskasutuses sees), mitte ELi ringlusmäär.`);
     },

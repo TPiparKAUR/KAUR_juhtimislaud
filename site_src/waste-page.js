@@ -36,8 +36,11 @@
     if (g != null) parts.push(`tekkis ${amt(g)}${negTxt}`);
     if (r != null) parts.push(`taaskasutati ${amt(r)}`);
     if (l != null) parts.push(`ladestati prügilasse ${amt(l)}`);
-    const trend = g != null && g0 ? `; teke ${sgnp(100 * (g - g0) / g0)}% aastast ${first}` : '';
-    C.punch(hostA, parts.length ? `Voos „${st.label}“ ${parts.join(', ')} (${last})${trend}; voogusid ei suhestata, kuid ${r != null && g != null && r > g ? 'taaskasutatud kogus ületab tekkinud kogust, mis näitab voogude erinevat katvust' : 'nende kattuvus on teadmata'}.` : `Voo „${st.label}“ andmeid aastal ${last} ei ole.`);
+    // First against last year can hide a fall and a rise in between, so name the lowest year too.
+    const gen = years.map((y) => [y, val('Jäätmeteke', y)]).filter((x) => x[1] > 0), low = gen.reduce((a, x) => (x[1] < a[1] ? x : a), gen[0] || [0, 0]);
+    const rise = low[0] !== first && low[0] !== last && g > 1.2 * low[1] ? ` ja ${sgnp(100 * (g / low[1] - 1))}% madalaimast aastast ${low[0]} (${amt(low[1])})` : '';
+    const trend = g != null && g0 ? `; teke ${sgnp(100 * (g - g0) / g0)}% aastast ${first}${rise}` : '';
+    C.punch(hostA, parts.length ? `Voos „${st.label}“ ${parts.join(', ')} (${last})${trend}; voogusid ei suhestata, sest ${r != null && g != null && r > g ? 'taaskasutatud kogus ületab tekkinud kogust, mis näitab voogude erinevat katvust' : 'nende kattuvus on teadmata'}.` : `Voo „${st.label}“ andmeid aastal ${last} ei ole.`);
     if (st.top_generation.length) {
       const top = st.top_generation.slice(0, 8);
       C.natureBars(hostB, { rows: top.map((t) => ({ name: `${t.jaatmeliik} ${t.jaatmeliik_nimi}`, value: t.tonnes })), unit: 't', title: `${st.label}: suurimad jäätmeliigid ${last}`, subtitle: 'Jäätmeteke liigi kaupa (eeldatud t).', color: C.SLOTS[0] });

@@ -53,10 +53,11 @@
     grid(host) {
       C.heatGrid(host, T.monthly_grid, { title: 'Kuude kaupa: millal soojenemine toimus?', subtitle: 'Riigi keskmine kuu anomaalia võrreldes sama kuu 1991–2020 normiga.', limit: 5, note: 'Iga lahter on riigi jaamade keskmine anomaalia (vähemalt 5 jaama). Skaala on sümmeetriline ±5 °C ja kärbitud.' });
     
-      const cells = T.monthly_grid.cells, yrs = T.monthly_grid.years, y0 = yrs[0], y1 = last(yrs);
+      const cells = T.monthly_grid.cells, y0 = T.monthly_grid.years[0];
+      const y1 = last(T.monthly_grid.years.filter((y) => cells.filter((c) => c[0] === y && c[2] != null).length === 12)); // last full year
       const avg = (m, a, z) => { const v = cells.filter((c) => c[1] === m && c[0] >= a && c[0] <= z).map((c) => c[2]); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
       const diffs = MONTHS.map((nm, i) => ({ nm, v: avg(i + 1, y1 - 14, y1) - avg(i + 1, y0, y0 + 14) })).filter((x) => Number.isFinite(x.v)).sort((a, b) => b.v - a.v);
-      if (diffs.length) C.punch(host, `Kõige rohkem on soojenenud ${diffs[0].nm} (${sgn(diffs[0].v, 1)} °C: ${y1 - 14}–${y1} keskmine miinus ${y0}–${y0 + 14} keskmine), kõige vähem ${diffs[diffs.length - 1].nm} (${sgn(diffs[diffs.length - 1].v, 1)} °C). Kirjeldav võrdlus, ilma veahinnanguta.`);
+      if (diffs.length) C.punch(host, `Kõige rohkem on soojenenud ${diffs[0].nm} (${sgn(diffs[0].v, 1)} °C: ${y1 - 14}–${y1} keskmine miinus ${y0}–${y0 + 14} keskmine), ${last(diffs).v < 0 ? 'jahtunud on' : 'kõige vähem'} ${last(diffs).nm} (${sgn(last(diffs).v, 1)} °C). Kirjeldav võrdlus, ilma veahinnanguta.`);
     },
     stations(host) {
       C.stationDots(host, stationTrends, A.trend, { title: 'Kas soojenemine on ühtlane üle Eesti?', subtitle: 'Iga jaama aastakeskmise temperatuuri trend, aeglasemast kiiremani.', note: `${nPos} jaama ${stationTrends.length}-st näitab statistiliselt eristatavat soojenemist. Kasutatud on jaamad, millel on 1991–2020 normi jaoks vähemalt 25 aastat andmeid ja trendi jaoks vähemalt 10 täisaastat.` });
