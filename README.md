@@ -48,6 +48,20 @@ missing. Without it the build shows only the analyses given as options (`--clima
 `data/andmevood.toml` lists for each analysis the workflows, their exact inputs and their order.
 Raw artifacts expire after 30 days, so a refresh always starts with the data steps.
 
+There is no schedule: `refresh.py` follows that list once, when somebody starts it.
+
+```bash
+uv run python refresh.py all               # shows the plan, starts nothing
+uv run python refresh.py energy circular --run   # refreshes two analyses
+```
+
+The same can be started on GitHub: Actions → *Refresh analyses (on command)* → Run workflow (once
+the workflow is on `main`). All analyses take about four hours, energy and circular a few minutes.
+Each finished analysis **updates the public site**. An incomplete result is replaced with the
+previous one; the log and the previous results are kept in `out/refresh/` (on GitHub in the
+artifact `refresh-log`). To undo a refresh, push the `previous` commit from `log.json` to the
+result branch again and run *Deploy site*.
+
 Topic metadata (summary, source, provenance level, update frequency, verified references) lives in
 `data/teemad.toml`; the build warns about every unfilled field and renders only filled ones. The
 topic-to-topic links there are a proposal and need expert confirmation.

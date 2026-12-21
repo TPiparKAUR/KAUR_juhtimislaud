@@ -1,0 +1,51 @@
+name: Refresh analyses (on command)
+
+# Runs refresh.py: starts the data and analysis workflows of data/andmevood.toml one at a time and
+# checks every new result.  Only by hand, there is deliberately no schedule.  With "start" ticked
+# the public site is updated.  All analyses take about four hours; the job limit is six.
+
+on:
+  workflow_dispatch:
+    inputs:
+      analyses:
+        description: "Analyses separated by spaces (e.g. energy circular), or all"
+        required: true
+      start:
+        description: "Start the refresh and update the public site (unticked = show the plan)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - name: Refresh
+        env:
+          ANALYSES: ${{ inputs.analyses }}
+          START: ${{ inputs.start && '--run' || '' }}
+        run: |
+          read -ra names <<< "$ANALYSES"
+          uv run python refresh.py "${names[@]}" $START
+      # A run started with the workflow token may not trigger the deployment by itself.
+      - name: Deploy the site
+        if: ${{ inputs.start && !cancelled() }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/dispatches" -f ref=main
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.start && !cancelled() }}
+        with:
+          name: refresh-log
+          path: out/refresh

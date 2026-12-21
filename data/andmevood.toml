@@ -3,12 +3,13 @@
 # Kasutavad: `build_site.py --published` (loeb tulemused ja peatab avaldamise, kui midagi puudub)
 # ja `tests/test_site_inputs.py` (töövood, nende sisendid ja harud peavad päriselt olemas olema).
 #
-# Uuendamine: käivita voo „andmed“ sammud järjekorras, seejärel „analuus“. Sisend „@id“ tähendab
+# Uuendamine: `uv run python refresh.py all` näitab plaani, `--run` käivitab selle (vt README).
+# Käsitsi: käivita voo „andmed“ sammud järjekorras, seejärel „analuus“. Sisend „@id“ tähendab
 # selle id-ga sammu käivituse numbrit (run id); mitu numbrit eraldatakse tühikuga. Toorandmed on
 # GitHubis artefaktidena ja aeguvad, seega vajab analüüs iga kord värskeid andmesamme.
 # Enne esimest uuendamist uuel aastal tõsta lõpuaasta: monitoring_data.yml ja waste_data.yml
 # (matrix ja --last), monitoring_combine.py, waste_combine.py ja waste_fetch.py (vaikimisi --last),
-# run_climate.py (PERIODS).
+# run_climate.py (PERIODS). `refresh.py` hoiatab, kui see on tegemata.
 
 [[voog]]
 nimi = "climate"
