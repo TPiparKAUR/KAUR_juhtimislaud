@@ -45,7 +45,8 @@ jobs:
         if: ${{ inputs.start && !cancelled() }}
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/dispatches" -f ref=main
       - uses: actions/upload-artifact@v4
-        if: ${{ inputs.start && !cancelled() }}
+        if: always()
         with:
           name: refresh-log
           path: out/refresh
+          if-no-files-found: ignore  # the plan alone leaves no log

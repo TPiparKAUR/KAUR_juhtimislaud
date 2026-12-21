@@ -41,7 +41,9 @@ def ids() -> list[str]:
 def test_every_job_has_a_timeout(path: Path) -> None:
     for name, job in load(path)["jobs"].items():
         assert "timeout-minutes" in job, f"{path.name}:{name} has no job timeout"
-        assert job["timeout-minutes"] <= 150
+        # refresh.yml only waits for the other workflows, one after another (about four hours).
+        limit = 355 if path.name == "refresh.yml" else 150
+        assert job["timeout-minutes"] <= limit
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=ids())
