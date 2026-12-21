@@ -25,6 +25,12 @@
   const first = (a) => a[0], last = (a) => a[a.length - 1];
 
   const lines = C.lines;
+  /* Mehlich III extracts only the plant-available part; a median over it and total content has no meaning. */
+  const mixedExtraction = (ind) => { const ms = (ind.methods || []).map((m) => m.analyys_meetod_nimi || ''); return ms.some((m) => m.includes('Mehlich')) && ms.some((m) => m && !m.includes('Mehlich')); };
+  const mean = (rows, f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
+  /* First three years against the last three: a single first or last year is often an outlier. */
+  const change3 = (c, r, dp) => { const a = r.slice(0, 3), b = r.slice(-3); return `${c.toLowerCase()} ${fmt(mean(a, (x) => x.median), dp)} (${a[0].year}–${last(a).year}) → ${fmt(mean(b, (x) => x.median), dp)} (${b[0].year}–${last(b).year})`; };
+  const MINSITES = 15; // yearly medians from fewer sites describe single water bodies
 
   const sp = (k) => cr.species[k] || [];
   const dmg = (rows) => rows.map((r) => ({ year: r.year, value: 100 * r.share_damaged, n: r.trees, plots: r.plots }));
@@ -39,7 +45,7 @@
       const all = cr.all, l = last(all), f = first(all), ex = extremes(all);
       const li = [];
       li.push(`<li><b>Mida see on:</b> riikliku metsaseire (KESE) puude võra okka-/lehekao hinnangud ${f.year}–${l.year}: ${fmt(cr.checks.rows, 0)} hinnangut, ${fmt(l.plots, 0)} prooviala (${l.year}). Hinnang on tabelis <b>klassina</b> (nt „>20-25%“), mitte arvuna; klassi esindab ülempiir. Kahjustusklassid on ICP Forests tavapärased (kinnitamata rakendus).</li>`);
-      li.push(`<li><b>Kahjustunud puud (>25% okka-/lehekadu):</b> ${pctv(f.share_damaged)} (${f.year}) → ${pctv(l.share_damaged)} (${l.year}); kõrgeim ${pctv(ex.hi.share_damaged)} (${ex.hi.year}), madalaim ${pctv(ex.lo.share_damaged)} (${ex.lo.year}). Osakaal on puude, mitte proovialade lõikes.</li>`);
+      li.push(`<li><b>Kahjustunud puud (>25% okka-/lehekadu):</b> ${pctv(f.share_damaged)} (${f.year}) → ${pctv(l.share_damaged)} (${l.year}); kõrgeim ${pctv(ex.hi.share_damaged)} (${ex.hi.year}), madalaim ${pctv(ex.lo.share_damaged)} (${ex.lo.year})${l.share_damaged > ex.lo.share_damaged * 1.2 ? '; pärast madalseisu on osakaal taas tõusnud' : ''}. Osakaal on puude, mitte proovialade lõikes.</li>`);
       for (const k of Object.keys(NAMES)) { const r = sp(k); if (r.length) li.push(`<li><b>${NAMES[k]}:</b> kahjustunud puid ${pctv(first(r).share_damaged)} → ${pctv(last(r).share_damaged)} (${first(r).year}–${last(r).year}), ${fmt(last(r).trees, 0)} puud ${last(r).year}.</li>`); }
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
@@ -68,8 +74,8 @@
       for (const [n, u, dec] of [['pH', '', 2], ['Orgaaniline süsinik', '% KA', 2]]) {
         const p = pr(n); if (p) li.push(`<li><b>${n}:</b> samal ${fmt(p.plots, 0)} proovialal ${p.from} → ${p.to}: mediaan ${fmt(p.median_first, dec)} → ${fmt(p.median_last, dec)} ${u}; mediaanmuutus ${sgn(p.median_change, dec)}, kasvas ${fmt(100 * p.share_increased, 0)}% proovialadest.</li>`);
       }
-      const metals = ['Vask', 'Tsink', 'Plii', 'Kaadmium', 'Kroom', 'Nikkel', 'Elavhõbe', 'Arseen'].filter((m) => I[m]);
-      if (metals.length) li.push(`<li><b>Metallid (mg/kg kuivaines):</b> ${metals.map((m) => `${m.toLowerCase()} mediaan ${fmt(last(I[m].periods).median, 2)} (${last(I[m].periods).period})`).join('; ')}.</li>`);
+      const metals = ['Vask', 'Tsink', 'Plii', 'Kaadmium', 'Kroom', 'Nikkel', 'Elavhõbe', 'Arseen'].filter((m) => I[m] && !mixedExtraction(I[m]));
+      if (metals.length) li.push(`<li><b>Metallid (mg/kg kuivaines):</b> ${metals.map((m) => `${m.toLowerCase()} mediaan ${fmt(last(I[m].periods).median, 2)} (${last(I[m].periods).period}, ${fmt(last(I[m].periods).samples, 0)} proovi)`).join('; ')}.${I.Tsink && mixedExtraction(I.Tsink) ? ' Tsinki ei esitata, sest osa proove on määratud Mehlich III meetodiga (omastatav osa), osa kogusisaldusena.' : ''}</li>`);
       const changed = Object.keys(I).filter((n) => (I[n].methods || []).filter((m) => m.rows >= 100).length > 1);
       if (changed.length) li.push(`<li><b>Meetodimuutus:</b> näitajate ${changed.map((n) => n.toLowerCase()).join(', ')} määramismeetod on perioodide vahel muutunud (nt pH KCl-meetod → ISO 10390 2018, fosfor Egner-Riehm → Mehlich III); perioodid ei ole seetõttu otse võrreldavad ja meetodid on iga graafiku märkuses.</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
@@ -134,7 +140,7 @@
       C.natureBars(host, { rows: pick.map((s) => ({ name: s.name, value: s.last, note: `${fmt(s.pairs_total, 0)} paari kokku` })), unit: 'indeks', fmt: (v) => fmt(v, 0), title: `Liigid indeksi lõpuaastal (esimene aasta = 100): 8 madalaimat ja 8 kõrgeimat`, subtitle: `${fmt(sp.length, 0)} liigist, mille ahel on kehtiv; liigi indeks lõpuaastal.`, color: SLOTS[3],
         note: 'Üksikliigi indeksil ei ole usaldusvahemikku näidatud; väikese arvukusega liikide indeks kõigub tugevalt. Tulemus ei ole kaitsestaatuse ega Punase nimestiku hinnang.' });
       const up = sp.filter((s) => s.last > 100).length;
-      C.punch(host, `${fmt(up, 0)} liiki ${fmt(sp.length, 0)}-st on lõpuaastaks üle algaasta taseme ja ${fmt(sp.length - up, 0)} sellel või madalamal; kõrgeim liik on ${sp[sp.length - 1].name} (${fmt(sp[sp.length - 1].last, 0)}), madalaim ${sp[0].name} (${fmt(sp[0].last, 0)}); suuri väärtusi põhjustab sageli väike algne arvukus.`);
+      C.punch(host, `${fmt(up, 0)} liiki ${fmt(sp.length, 0)}-st on lõpuaastaks üle algaasta taseme ja ${fmt(sp.length - up, 0)} sellel või madalamal; kõrgeim liik on ${sp[sp.length - 1].name} (${fmt(sp[sp.length - 1].last, 0)}), madalaim ${sp[0].name} (${fmt(sp[0].last, 0)}).`);
     },
     pfindings(host) {
       const p = d.predators; if (!p) { host.innerHTML = '<p class="viz-note">Suurkiskjate vaatluste andmeid ei ole.</p>'; return; }
@@ -175,7 +181,7 @@
         li.push(`<li><b>${n}:</b> jaamade aastakeskmiste mediaan ${fmt(f.median, 1)} (${f.year}) → ${fmt(l.median, 1)} ${I[n].unit} (${l.year}); suurim jaam ${fmt(l.max, 1)}${I[n].limit ? `, EL aastapiirväärtus ${fmt(I[n].limit, 0)}` : ''}${p ? `; samadel ${fmt(p.stations, 0)} jaamal ${p.first_years[0]}–${p.first_years[1]} → ${p.last_years[0]}–${p.last_years[1]} mediaanmuutus ${p.median_change_pct == null ? '–' : `${sgn(p.median_change_pct)}%`}` : ''}.</li>`);
       }
       const pb = I['Plii'];
-      if (pb && pb.left_out.other_unit) li.push(`<li><b>Andmekvaliteet:</b> plii ridadest ${fmt(pb.left_out.other_unit, 0)} (${fmt(100 * pb.left_out.other_unit / pb.left_out.rows, 0)}%) on märgitud ühikuga µg/m³, kuid väärtused on ng/m³ suurusjärgus (teisendamisel sajakordne erinevus võrreldes ng/m³ märgisega ridadega); need read on välja jäetud ega ole teisendatud, mistõttu plii jada ${pb.years.length ? `lõpeb ${last(pb.years).year}` : 'puudub'} ja viimaste aastate plii ei ole siin nähtav. Ühiku märgistus tuleb andmeomanikul üle kontrollida.</li>`);
+      if (pb && pb.left_out.other_unit) li.push(`<li><b>Andmekvaliteet:</b> plii ridadest ${fmt(pb.left_out.other_unit, 0)} (${fmt(100 * pb.left_out.other_unit / pb.left_out.rows, 0)}%) on märgitud ühikuga µg/m³, kuid väärtused on ng/m³ suurusjärgus (teisendamisel tuhandekordne erinevus võrreldes ng/m³ märgisega ridadega); need read on välja jäetud ega ole teisendatud, mistõttu plii jada ${pb.years.length ? `lõpeb ${last(pb.years).year}` : 'puudub'} ja viimaste aastate plii ei ole siin nähtav. Ühiku märgistus tuleb andmeomanikul üle kontrollida.</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
     anorm(host) {
@@ -219,10 +225,10 @@
       li.push(`<li><b>Mida see on:</b> keskkonnaseire (KESE) veeproovide kontsentratsioonid: põhjavee nitraat (${fmt(w.groundwater_nitrate.rows_used, 0)} proovi) ning üldlämmastik ja üldfosfor pinna- ja rannikuvees. Ühikud on teisendatud ühtseks (aatommassidega; tundmatu ühikuga read välja jäetud). Statistikud on proovide mediaanid, mitte vooluhulgaga kaalutud koormus; seirekohad ja proovivõtt erinevad aastati.</li>`);
       li.push(`<li><b>Põhjavee nitraat:</b> 90. protsentiil ${fmt(gf.p90, 1)} mg NO₃/l (${gf.year}) → ${fmt(gl.p90, 1)} (${gl.year}); mediaani ei esitata, sest kuni ${fmt(100 * Math.max(...g.map((r) => r.share_below_loq_mark)), 0)}% proovidest on märgitud „<“ (alla määramispiiri). Proovidest ületab EL põhjavee normi (${w.groundwater_nitrate.limit_mg_no3_l} mg NO₃/l) ${fmt(100 * gl.share_over_limit, 1)}% (${gl.year}, ${fmt(gl.samples, 0)} proovi, ${fmt(gl.sites, 0)} seirekohta).</li>`);
       for (const [k, name, unit] of [['tn', 'Üldlämmastik', 'mg N/l'], ['tp', 'Üldfosfor', 'mg P/l']]) {
-        const sf = w.surface[k].filter((r) => r.year <= maxY);
+        const sf = w.surface[k].filter((r) => r.year <= maxY && r.sites >= MINSITES), dp = k === 'tp' ? 3 : 2;
         const cats = [...new Set(sf.map((r) => r.category))];
-        const bits = cats.map((c) => { const r = sf.filter((x) => x.category === c); return `${c.toLowerCase()} ${fmt(first(r).median, 2)} (${first(r).year}) → ${fmt(last(r).median, 2)} (${last(r).year})`; });
-        if (bits.length) li.push(`<li><b>${name}</b> (mediaan, ${unit}): ${bits.join('; ')}.</li>`);
+        const bits = cats.map((c) => { const r = sf.filter((x) => x.category === c); return change3(c, r, dp); });
+        if (bits.length) li.push(`<li><b>${name}</b> (${unit}, kolme aasta mediaanide keskmine): ${bits.join('; ')}.</li>`);
       }
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
@@ -233,17 +239,20 @@
       lines(host, { title: 'Nitraat põhjavees', subtitle: `90. protsentiil proovide kaupa, mg NO₃/l (aastad vähemalt ${MINN} prooviga); punane joon = EL põhjavee norm.`, unit: 'mg/l', dec: 1, nName: 'proove', series: [mk('90. protsentiil', SLOTS[1], (r) => r.p90)], ref: { value: w.groundwater_nitrate.limit_mg_no3_l, label: `${w.groundwater_nitrate.limit_mg_no3_l} mg/l (norm)` },
         note: 'Nitraatlämmastik on teisendatud nitraadiks (korrutatud 4,427-ga). Osa väärtustest on märgitud „<“ (alla määramispiiri), seega mediaan oleks määramispiiri valiku mõju all; kasutatakse 90. protsentiili. Seirekohtade arv ja koosseis muutub aastati; see ei ole riiklik keskmine.' });
       const gl = last(g), hi = g.filter((r) => r.samples >= 100).reduce((a, r) => (r.share_over_limit > a.share_over_limit ? r : a), g[0]);
-      C.punch(host, `Põhjavee nitraadi 90. protsentiil oli ${fmt(gl.p90, 1)} mg/l (${gl.year}); proovidest ületas normi ${fmt(100 * gl.share_over_limit, 1)}% (suurim osakaal ${fmt(100 * hi.share_over_limit, 1)}% aastal ${hi.year}); ${fmt(100 * gl.share_below_loq_mark, 0)}% väärtustest on märgitud „<“ ning seirekohad erinevad aastati (${fmt(gl.sites, 0)} kohta ${gl.year}).`);
+      const now3 = g.filter((r) => r.year > gl.year - 3), then3 = g.filter((r) => r.year > gl.year - 13 && r.year <= gl.year - 10);
+      const s3 = (r) => r.site_share_over_limit;
+      const decade = now3.length === 3 && then3.length === 3 ? `Normi ületavate seirekohtade osakaal oli ${then3[0].year}–${last(then3).year} keskmiselt ${fmt(100 * mean(then3, s3), 1)}% ja ${now3[0].year}–${gl.year} ${fmt(100 * mean(now3, s3), 1)}%.` : '';
+      C.punch(host, `Põhjavee nitraadi 90. protsentiil oli ${fmt(gl.p90, 1)} mg/l (${gl.year}); proovidest ületas normi ${fmt(100 * gl.share_over_limit, 1)}% (suurim osakaal ${fmt(100 * hi.share_over_limit, 1)}% aastal ${hi.year}).${decade ? ` ${decade}` : ''} Seirekohad erinevad aastati (${fmt(gl.sites, 0)} kohta ${gl.year}).`);
     },
     wqnutrients(host) {
       const w = d.water_quality; if (!w) return;
       C.selectable(host, [{ value: 'tn', text: 'Üldlämmastik (mg N/l)' }, { value: 'tp', text: 'Üldfosfor (mg P/l)' }], 'tn', 'Näitaja:', (holder, key) => {
-        const rows = w.surface[key].filter((r) => r.year <= maxY), cats = [...new Set(rows.map((r) => r.category))];
+        const rows = w.surface[key].filter((r) => r.year <= maxY && r.sites >= MINSITES), dp = key === 'tp' ? 3 : 2, cats = [...new Set(rows.map((r) => r.category))];
         const unit = key === 'tn' ? 'mg N/l' : 'mg P/l', name = key === 'tn' ? 'Üldlämmastik' : 'Üldfosfor';
         const series = cats.map((c, i) => ({ label: c, color: [SLOTS[0], SLOTS[2], SLOTS[1]][i % 3], data: rows.filter((r) => r.category === c).map((r) => ({ year: r.year, value: r.median, n: r.samples, extra: `${fmt(r.samples, 0)} proovi, ${fmt(r.sites, 0)} seirekohta` })) }));
-        lines(holder, { title: `${name} pinna- ja rannikuvees`, subtitle: `Proovide mediaan aastas, ${unit}; üle 5 proovi grupis.`, unit, dec: 2, axisDec: 2, nName: 'proove', series, note: 'Proovide mediaan, mitte vooluhulgaga kaalutud; seirekohtade koosseis muutub aastati; ühikud on teisendatud (µmol/l, µg/l ja mg/m³ → mg/l).' });
-        const parts = cats.map((c) => { const r = rows.filter((x) => x.category === c); return r.length > 1 ? `${c.toLowerCase()} ${fmt(first(r).median, 2)} → ${fmt(last(r).median, 2)} ${unit} (${first(r).year}–${last(r).year})` : null; }).filter(Boolean);
-        C.punch(holder, parts.length ? `${name}: ${parts.join('; ')}; muutus võib kajastada seirekohtade koosseisu, mitte tegelikku seisundit.` : `${name}: aegrida ei ole piisavalt andmeid.`);
+        lines(holder, { title: `${name} pinna- ja rannikuvees`, subtitle: `Proovide mediaan aastas, ${unit}; aastad vähemalt ${MINSITES} seirekohaga.`, unit, dec: dp, axisDec: 2, nName: 'proove', series, note: 'Proovide mediaan, mitte vooluhulgaga kaalutud; seirekohtade koosseis muutub aastati; ühikud on teisendatud (µmol/l, µg/l ja mg/m³ → mg/l).' });
+        const parts = cats.map((c) => { const r = rows.filter((x) => x.category === c); return r.length > 5 ? change3(c, r, dp) : null; }).filter(Boolean);
+        C.punch(holder, parts.length ? `${name} (${unit}, kolme aasta mediaanide keskmine): ${parts.join('; ')}. Muutus võib kajastada seirekohtade koosseisu, mitte tegelikku seisundit.` : `${name}: aegrida ei ole piisavalt andmeid.`);
       });
     },
     mspecies(host) {

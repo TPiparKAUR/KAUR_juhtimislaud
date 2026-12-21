@@ -34,21 +34,21 @@
       const fd = d.extremes.FD;
       host.innerHTML = `<div class="kpis">
         <div class="kpi"><b>${sgn(A.trend.slope_per_decade, 2)} °C</b><span>aastakeskmine temperatuur kümnendi kohta, ${A.years[0]}–${last(A.years)}<br>95% vahemik ${fmt(A.trend.lo, 2)} … ${fmt(A.trend.hi, 2)}</span></div>
-        <div class="kpi"><b>${top.map((t) => t[0]).join(', ')}</b><span>soojemad aastad (anomaalia ${top.map((t) => sgn(t[1], 1)).join(', ')} °C vs 1991–2020)</span></div>
+        <div class="kpi"><b>${top.map((t) => t[0]).join(', ')}</b><span>kõige soojemad aastad (anomaalia ${top.map((t) => sgn(t[1], 1)).join(', ')} °C vs 1991–2020)</span></div>
         <div class="kpi"><b>${nPos}/${stationTrends.length}</b><span>jaama, kus trend on positiivne ja vahemik ei sisalda nulli</span></div>
         ${fd && fd.trend && fd.trend.slope_per_decade !== null ? `<div class="kpi"><b>${sgn(fd.trend.slope_per_decade, 1)} päeva</b><span>külmapäevi (Tmin &lt; 0 °C) kümnendi kohta<br>95% vahemik ${fmt(fd.trend.lo, 1)} … ${fmt(fd.trend.hi, 1)}</span></div>` : ''}
       </div>`;
     },
     annual(host) {
       C.annualBars(host, A, { title: 'Aastakeskmise õhutemperatuuri kõrvalekalle 1991–2020 normist', subtitle: `Eesti jaamade keskmine, ${A.years[0]}–${last(A.years)}. Iga tulp on aasta; kriips näitab, kuidas jaamad omavahel erinevad.`, unit: '°C', valueHead: 'Anomaalia °C', dec: 1, posLabel: 'Soojem kui norm', negLabel: 'Külmem kui norm', note: `Allikas: Keskkonnaagentuur / Ilmateenistus, avaandmed (f_kliima_kuu, õhutemperatuur ööpäeva keskmine), ${d.temperature.n_stations_with_normal} jaama normiga. Aeg UTC kuudes. Jaamade vahe ≠ mõõtemääramatus.` });
-      C.punch(host, `Eesti aastakeskmine õhutemperatuur on ${A.years[0]}–${last(A.years)} soojenenud ${tr(A.trend, 2, '°C')}; kolm soojemat aastat on ${top.map((t) => t[0]).join(', ')}.`);
+      C.punch(host, `Eesti aastakeskmine õhutemperatuur on ${A.years[0]}–${last(A.years)} soojenenud ${tr(A.trend, 2, '°C')}; kolm kõige soojemat aastat on ${top.map((t) => t[0]).join(', ')}.`);
     },
     forest(host) {
       C.forest(host, forestItems, { title: 'Temperatuuri trend aastaajati', subtitle: 'Soojenemine kümnendi kohta (Theil–Sen), 95% vahemik 3-aastaste plokkide bootstrapist.', unit: '°C / 10 a', dec: 2, note: 'Lühike rida (35 aastat) ja suur aastatevaheline kõikumine, eriti talvel, teevad vahemikud laiaks. Vahemik, mis sisaldab nulli, ei tähenda trendi puudumist, vaid et seda pole selle rea põhjal eristatav.' });
     
       const seas = Object.entries(T.seasonal).map(([k, bl]) => ({ k, t: bl.trend }));
       const sig = seas.filter((x) => excl0(x.t)).map((x) => seasonNames[x.k].split(' ')[0].toLowerCase());
-      C.punch(host, `Eristatav soojenemine on ${sig.length ? sig.join(' ja ') : 'ühelgi aastaajal'}; ülejäänud aastaajad jäävad lühikese rea ja suure kõikumise tõttu veapiiri sisse.`);
+      C.punch(host, `${sig.length ? `Eristatavalt on soojenenud ${sig.join(' ja ')}` : 'Ühegi aastaaja soojenemine ei ole eristatav'}; ${sig.length ? 'teiste aastaaegade' : 'kõigi aastaaegade'} muutus jääb lühikese rea ja suure kõikumise tõttu veapiiri sisse.`);
     },
     grid(host) {
       C.heatGrid(host, T.monthly_grid, { title: 'Kuude kaupa: millal soojenemine toimus?', subtitle: 'Riigi keskmine kuu anomaalia võrreldes sama kuu 1991–2020 normiga.', limit: 5, note: 'Iga lahter on riigi jaamade keskmine anomaalia (vähemalt 5 jaama). Skaala on sümmeetriline ±5 °C ja kärbitud.' });
@@ -80,7 +80,7 @@
     extremes(host) {
       const E = d.extremes, defs = [
         ['FD', 'Külmapäevad (Tmin < 0 °C)', 'päeva/a', 1, 'Mitu päeva aastas on päevane miinimum alla 0 °C.'],
-        ['ID', 'Jäävad päevad (Tmax < 0 °C)', 'päeva/a', 1, 'Päevad, mil temperatuur ei tõuse üle 0 °C.'],
+        ['ID', 'Jääpäevad (Tmax < 0 °C)', 'päeva/a', 1, 'Päevad, mil temperatuur ei tõuse üle 0 °C.'],
         ['SU25', 'Suvepäevad (Tmax ≥ 25 °C)', 'päeva/a', 1, 'Päevad, mil maksimum on vähemalt 25 °C.'],
         ['HD30', 'Kuumapäevad (Tmax ≥ 30 °C)', 'päeva/a', 2, 'Harv sündmus: paljudes jaamades 0 päeva, seetõttu on keskmine väike ja kõikuv.'],
         ['TR20', 'Troopilised ööd (Tmin ≥ 20 °C)', 'ööd/a', 2, 'Väga harv sündmus Eestis; vaata jaamade vahet.'],

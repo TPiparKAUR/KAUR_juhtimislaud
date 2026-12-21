@@ -220,7 +220,8 @@ def build(b0: pl.DataFrame, e: pl.DataFrame, c: pl.DataFrame, generated: str) ->
     return {
         "meta": {
             "generated_utc": generated,
-            "source": "Statistikaamet (andmed.stat.ee, PxWeb): KE0240, KE033, KE032",
+            "source": "Statistikaamet (andmed.stat.ee, PxWeb): KE0240, KE033, KE032, KE034, "
+            "KE035, KE20; Eurostat: env_air_gge",
             "interpretation": [
                 "Energiabilanss on Eurostati metoodikaga (TJ); ekspordi ja varude muutuse märk "
                 "tuvastatakse samasusest GAE = PPRD + IMP ± EXP ± STK ja jääk on kontrollides.",

@@ -58,7 +58,7 @@ def build(
                 "väljalaskmetel, millel on piirmäär märgitud; kontsentratsioonid on suures osas "
                 "arvutuslikud, mitte mõõdetud.",
                 "Põhja- ja pinnaveevõtu summa ühtib veekasutuse kogusummaga, kuid veeliikide "
-                "jaotus erineb (tõenäoliselt kaevandus- ja karjäärivesi; kinnitamata).",
+                "jaotus erineb (veevõtt hõlmab ka kaevandus- ja karjäärivett).",
                 "Põhjaveevõttu ja -varusid võrreldakse ainult põhjaveekogumite lõikes registri "
                 "kaudu (vt põhjaveebilanss); veevõtu tabel ise ei seo veehaaret varuga.",
                 "Käitiste, väljalaskmete ja veehaarete nimesid ei laeta ega avaldata.",

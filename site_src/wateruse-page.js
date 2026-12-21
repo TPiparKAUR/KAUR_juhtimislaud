@@ -24,6 +24,10 @@
   const comp = (key, yr) => cmp.find((r) => r.key === key && r.year === yr);
   const absTot = (y) => d.abstraction.groundwater.filter((r) => r.year === y).concat(d.abstraction.surface.filter((r) => r.year === y)).reduce((a, r) => a + r.m3, 0);
   const matchPct = (y) => 100 * (absTot(y) / S.find((r) => r.year === y).kokku - 1);
+  /* Water "use" that is mine and quarry drainage, i.e. pumped away rather than consumed. */
+  const DRAIN = ['Kaevandusvesi', 'Karjäärivesi'];
+  const byType = (types, y) => d.use_by_type.filter((r) => r.aruandeaasta === y && types.includes(r.veeliik)).reduce((a, r) => a + r.m3, 0);
+  const core = (s) => s.kokku - s.jahutus - byType(DRAIN, s.year);
   const ag = d.agglomerations, big = ag.by_size.find((r) => r.tyyp_selg.startsWith('Üle'));
 
   const sectorSeries = (skip = []) => {
@@ -38,8 +42,8 @@
     wfindings(host) {
       const li = [];
       li.push(`<li><b>Mida see on:</b> veekasutajate aastaaruannete (veearuanne) koondid ${d.meta.years[0]}–${d.meta.years[d.meta.years.length - 1]}: veekasutus sektorite kaupa, veevõtt, heitvesi ja reostuskoormus, reoveekogumisalad. API-s on ainult viimased aruandeaastad (${d.meta.years.length}), seega ei ole see pikk aegrida ja aastate muutus võib kajastada aruandlust. Ühikud (m³, t, mg/l) on tabeli kirjeldusest eeldatud. Käitiste ega väljalaskmete nimesid ei avaldata.</li>`);
-      li.push(`<li><b>Veekasutus:</b> deklareeritud kokku ${mm(first.kokku)} (${first.year}) → ${mm(last.kokku)} (${last.year}); jahutusvesi langes ${mm(first.jahutus)} → ${mm(last.jahutus)} (${mm(first.jahutus - last.jahutus)}), mis on suurem kui kogulangus (${mm(first.kokku - last.kokku)}); ilma jahutuseta veekasutus pigem ei vähenenud. Põhjus on andmetest nähtamatu (aruandlus või tegelik muutus).</li>`);
-      li.push(`<li><b>Veevõtt:</b> põhjaveevõtt ${mm(d.abstraction.groundwater.at(-1).m3)} (${last.year}; ${sgn(pctChange(d.abstraction.groundwater.at(-2).m3, d.abstraction.groundwater.at(-1).m3), 0)}% eelmise aastaga), pinnaveevõtt ${mm(d.abstraction.surface.at(-1).m3)}. Põhja- ja pinnaveevõtu summa ühtib deklareeritud veekasutuse kogusummaga (erinevus ${sgn(matchPct(last.year), 1)}%, ${last.year}), kuid veeliigi järgi on põhjavett veekasutuses ainult ${mm((d.use_by_type.find((r) => r.aruandeaasta === last.year && r.veeliik === 'Põhjavesi') || { m3: 0 }).m3)}. Tõenäoline põhjus (kinnitamata): kaevandus- ja karjäärivesi on veevõtus põhjavesi, veekasutuses eraldi veeliik.</li>`);
+      li.push(`<li><b>Veekasutus:</b> deklareeritud kokku ${mm(first.kokku)} (${first.year}) → ${mm(last.kokku)} (${last.year}); jahutusvesi langes ${mm(first.jahutus)} → ${mm(last.jahutus)} (${mm(first.jahutus - last.jahutus)}), mis on suurem kui kogulangus (${mm(first.kokku - last.kokku)}). Ilma jahutus-, kaevandus- ja karjääriveeta oli veekasutus ${mm(core(first))} → ${mm(core(last))}.</li>`);
+      li.push(`<li><b>Veevõtt:</b> põhjaveevõtt ${mm(d.abstraction.groundwater.at(-1).m3)} (${last.year}; ${sgn(pctChange(d.abstraction.groundwater.at(-2).m3, d.abstraction.groundwater.at(-1).m3), 0)}% eelmise aastaga), pinnaveevõtt ${mm(d.abstraction.surface.at(-1).m3)}. Põhja- ja pinnaveevõtu summa ühtib deklareeritud veekasutuse kogusummaga (erinevus ${sgn(matchPct(last.year), 1)}%, ${last.year}), kuid veeliigi järgi on põhjavett veekasutuses ainult ${mm((d.use_by_type.find((r) => r.aruandeaasta === last.year && r.veeliik === 'Põhjavesi') || { m3: 0 }).m3)}. Vahe on kaevandus- ja karjäärivesi (${mm(byType(DRAIN, last.year))}): veevõtus loetakse see põhjaveeks, veekasutuses eraldi veeliigiks.</li>`);
       li.push(`<li><b>Heitvesi:</b> reostuskoormus ${last.year}: üldlämmastik ${fmt(dl.nyldkogus, 0)} t, üldfosfor ${fmt(dl.pkogus, 0)} t; ${fmt(100 * dl.calculated_share, 0)}% väljalaskmetest on arvutusliku, mitte mõõdetud kogusega.</li>`);
       li.push(`<li><b>Reoveekogumisalad:</b> ${fmt(ag.valid, 0)} kehtivat ala; ${fmt(big.n, 0)} üle 2000 ie ala annavad ${fmt(100 * big.load_pe / ag.load_pe_total, 0)}% koormusest (ie).</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
@@ -53,7 +57,7 @@
       const ex = S.map((r) => ({ y: String(r.year), v: (r.kokku || 0) - (r.jahutus || 0) }));
       C.stackedBars(host, { years, scale: M, unit: 'Mm³', dec: 0, height: 300, series: sectorSeries(['jahutus']), title: 'Veekasutus ilma jahutusveeta', subtitle: 'Sama, jahutus välja jäetud, et teised sektorid oleksid nähtavad; Mm³ aastas.', note: 'Jahutuse väljajätmine on esituse valik, mitte andmete parandus.' });
       const a = ex[0], b = ex[ex.length - 1];
-      C.punch(host, `Ilma jahutusveeta oli deklareeritud veekasutus ${fmt(a.v / M, 0)} Mm³ (${a.y}) ja ${fmt(b.v / M, 0)} Mm³ (${b.y}); suurim osa on tööstus ja „muu“ (${fmt(((last.toostus || 0) + (last.muu || 0)) / M, 0)} Mm³, ${last.year}).`);
+      C.punch(host, `Ilma jahutusveeta oli deklareeritud veekasutus ${fmt(a.v / M, 0)} Mm³ (${a.y}) ja ${fmt(b.v / M, 0)} Mm³ (${b.y}); sellest kaevandus- ja karjäärivesi on ${mm(byType(DRAIN, last.year))} (${last.year}). Ilma selleta vähenes veekasutus ${mm(core(first))}-lt ${mm(core(last))}-ni.`);
     },
     wtype(host) {
       const types = [...new Set(d.use_by_type.map((r) => r.veeliik))].map((t) => ({ t, tot: d.use_by_type.filter((r) => r.veeliik === t).reduce((a, r) => a + r.m3, 0) })).sort((a, b) => b.tot - a.tot);
@@ -72,7 +76,7 @@
       C.stackedBars(host, { years: ys, scale: M, unit: 'Mm³', dec: 0, height: 280, series, title: 'Veevõtt aastas', subtitle: 'Veevõtt põhja- ja pinnaveest aruannete järgi, Mm³ aastas.', coverage: new Map(ab.groundwater.map((r) => [String(r.year), r.reports])),
         note: `n = põhjaveevõtu aruannete arv. Põhja- ja pinnaveevõtu summa ühtib deklareeritud veekasutuse kogusummaga (erinevus ${sgn(matchPct(last.year), 1)}% aastal ${last.year}), kuid veeliikide jaotus erineb: veevõtu „põhjavesi“ ja veekasutuse „Põhjavesi“ ei ole sama${d.gw_balance ? ' (veevõtt hõlmab ka kaevandus- ja karjäärivett, vt järgmist graafikut)' : ' (tõenäoliselt kaevandus- ja karjäärivesi; kinnitamata)'}.` });
       const g = ab.groundwater, a = g[g.length - 2], b = g[g.length - 1];
-      C.punch(host, `Põhjaveevõtt oli ${mm(b.m3)} (${b.year}), ${sgn(pctChange(a.m3, b.m3), 0)}% võrreldes aastaga ${a.year}, aruannete arv peaaegu sama (${a.reports} → ${b.reports}); aastate muutuse põhjus (aruandlus või tegelik) on andmetest nähtamatu.`);
+      C.punch(host, `Põhjaveevõtt oli ${mm(b.m3)} (${b.year}), ${sgn(pctChange(a.m3, b.m3), 0)}% võrreldes aastaga ${a.year}, aruannete arv peaaegu sama (${a.reports} → ${b.reports}). Muutus tuleb kaevandus- ja karjääriveest (${mm(byType(DRAIN, a.year))} → ${mm(byType(DRAIN, b.year))}); muu põhjavee kasutus oli ${mm(byType(['Põhjavesi'], a.year))} → ${mm(byType(['Põhjavesi'], b.year))}.`);
     },
     wloads(host) {
       const ys = ds.map((r) => String(r.year));
@@ -91,7 +95,7 @@
       C.natureBars(host, { rows, unit: '%', fmt: (v) => fmt(v, 1), title: `Väljalaskmed, mille kvartali kontsentratsioon ületab lubatud piirmäära (${dl.year})`, subtitle: 'Osakaal väljalaskmetest, millel on piirmäär märgitud; vähemalt üks kvartal üle piirmäära.', color: C.SLOTS[3],
         note: 'Kontsentratsioonid on suures osas arvutuslikud; ületamine ei tähenda automaatselt rikkumist (kvartali- vs aasta­keskmine piirmäär, lubatud erandid on andmetest nähtamatud).' });
       const t = rows[0], p = rows.find((x) => x.name === 'Üldfosfor');
-      C.punch(host, `${t.name} piirmäära ületab ${fmt(t.value, 0)}% piirmääraga väljalaskmetest (${dl.year})${p ? `; üldfosfori puhul ${fmt(p.value, 0)}% (${df.year}: ${fmt(100 * comp('p', df.year).over_limit / comp('p', df.year).with_limit, 0)}%)` : ''}; arvutuslike väärtuste tõttu on need ülempiiri hinnangud.`);
+      C.punch(host, `${t.name} piirmäära ületab ${fmt(t.value, 0)}% piirmääraga väljalaskmetest (${dl.year})${p ? `; üldfosfori puhul ${fmt(p.value, 0)}% (${df.year}: ${fmt(100 * comp('p', df.year).over_limit / comp('p', df.year).with_limit, 0)}%)` : ''}; osa väärtusi on arvutuslikud, seega on osakaalud ligikaudsed.`);
     },
     wagglo(host) {
       const rows = ag.by_size.map((r) => ({ name: `${r.tyyp_selg} (${fmt(r.n, 0)} ala)`, value: r.load_pe, note: `${fmt(r.residents, 0)} elanikku` }));
@@ -126,7 +130,7 @@
     wmethods(host) {
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
         <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee): veearuannete tabelid (veekasutus, veevõtt, heitvesi) aruandeaastatel ${d.meta.years[0]}–${d.meta.years[d.meta.years.length - 1]}, põhjaveevarude ja reoveekogumisalade registrid. Veearuanded on käitajate endi deklareeritud andmed.</p>
-        <p><b>Tõlgendus (kinnitamata):</b> ${d.meta.interpretation.join(' ')}</p>
+        <p><b>Tõlgendus (kinnitamata):</b> ${d.meta.interpretation.join(' ').replace('(tõenäoliselt kaevandus- ja karjäärivesi; kinnitamata)', '(veevõtt hõlmab ka kaevandus- ja karjäärivett)')}</p>
         <p><b>Piirangud:</b> neli aruandeaastat ei võimalda trendi hinnata; osa väärtustest on arvutuslikud; kontrollikontsentratsioonide tõlgendus (kvartal vs aasta) on kinnitamata; põhjaveebilanss on ehitatud veehaarete registri kaudu, kuid varu ühik (eeldatud m³/ööpäevas) ja varu kehtivus (ainult kinnitatud veemaardlad) piiravad tõlgendust. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };

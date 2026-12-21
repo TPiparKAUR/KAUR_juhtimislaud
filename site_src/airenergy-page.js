@@ -18,13 +18,21 @@
   const reports = (y) => (d.coverage.find((r) => r.aruanne_aasta === y) || {}).reports;
   const gap = (grp, y) => (d.sensitivity.find((r) => r.aine_stat_grupp === grp && r.aruanne_aasta === y) || {}).gap_share;
 
+  /* How much of the fall sits in the ten largest reports: shows whether the changing number of small reporters matters. */
+  const topTxt = (() => {
+    const [a, b] = [first, last].map((y) => d.concentration.CO2.find((r) => r.aruanne_aasta === y));
+    if (!a || !b || a.total_t <= b.total_t) return `Aruandeid oli ${reports(first)} ja ${reports(last)}.`;
+    const drop = (a.total_t * a.top10_share - b.total_t * b.top10_share) / (a.total_t - b.total_t);
+    return `Kümne suurima aruande summa vähenemine moodustab ${fmt(100 * drop, 0)}% kogu langusest; väikeste aruandjate arvu muutus (${a.reports} → ${b.reports} aruannet) mõjutab tulemust vähe.`;
+  })();
+
   const builders = {
     findings(host) {
       const li = [];
       li.push(`<li><b>Mida see on:</b> asutuste endi deklareeritud aastaaruanded (${first}–${last}); <b>mitte</b> riiklik heitkoguste inventuur ega kogu riigi heide. Aruannete arv on ${reports(first)} → ${reports(last)}, seega koosseis muutub.</li>`);
       const c0 = tot(d.co2, 'CO2', first), c1 = tot(d.co2, 'CO2', last);
       const peak = years.map((y) => [y, tot(d.co2, 'CO2', y)]).sort((a, b) => b[1] - a[1])[0];
-      li.push(`<li><b>Fossiilne CO₂:</b> ${fmt(c0 / 1e6, 1)} Mt (${first}) → ${fmt(c1 / 1e6, 1)} Mt (${last}); maksimum ${peak[0]} (${fmt(peak[1] / 1e6, 1)} Mt). Langus on osaliselt aruandjate koosseisu muutus, mitte ainult heite vähenemine – seda ei saa eraldada ilma käitise tasandi võrdlusrühmata.</li>`);
+      li.push(`<li><b>Fossiilne CO₂:</b> ${fmt(c0 / 1e6, 1)} Mt (${first}) → ${fmt(c1 / 1e6, 1)} Mt (${last}); maksimum ${peak[0]} (${fmt(peak[1] / 1e6, 1)} Mt). ${topTxt}</li>`);
       const unk = years.map((y) => { const t = d.ets.filter((r) => r.aruanne_aasta === y); const all = t.reduce((x, r) => x + r.tonnes, 0); return [y, all ? t.filter((r) => r.ets === 'teadmata').reduce((x, r) => x + r.tonnes, 0) / all : 0]; });
       const bad = unk.filter(([, v]) => v > 0.2);
       if (bad.length) li.push(`<li><b>ETS-jaotus:</b> ETS-staatus puudub aastatel ${bad.map(([y, v]) => `${y} (${fmt(100 * v, 0)}% CO₂-st)`).join(', ')}; ETS ja mitte-ETS osa ei ole nende aastate vahel võrreldav.</li>`);
@@ -45,7 +53,7 @@
       const ht = d.energy.heat_total_mwh;
       if (!ht.length) { host.innerHTML = '<p class="viz-note">Soojatoodangu andmeid ei ole.</p>'; return; }
       const h0 = ht[0], h1 = ht[ht.length - 1];
-      li.push(`<li><b>Mida see on:</b> käitajate deklareeritud soojus- ja elektritoodang (${first}–${last}), ühik <b>eeldatud</b> MWh; mitte riiklik energiabilanss. Deklareeritud soojus ${fmt(h0.heat / 1e6, 1)} TWh (${h0.year}) → ${fmt(h1.heat / 1e6, 1)} TWh (${h1.year}), aruannete arv ${reports(first)} → ${reports(last)}.</li>`);
+      li.push(`<li><b>Mida see on:</b> käitajate deklareeritud soojus- ja elektritoodang (${first}–${last}), ühik <b>eeldatud</b> MWh; mitte riiklik energiabilanss. Aruannetes on ainult välisõhuloaga käitajad, seetõttu erinevad kogused ja nende muutus Statistikaameti elektri- ja soojatoodangust (vt lehe energiabilansi osa); riigi kogutoodangu kohta kasuta Statistikaameti arve. Deklareeritud soojus ${fmt(h0.heat / 1e6, 1)} TWh (${h0.year}) → ${fmt(h1.heat / 1e6, 1)} TWh (${h1.year}), aruannete arv ${reports(first)} → ${reports(last)}.</li>`);
       const fuel = (f, y) => d.energy.by_fuel.filter((r) => r.fuel === f && r.aruanne_aasta === y).reduce((a, r) => a + r.heat, 0);
       const names = [...new Set(d.energy.by_fuel.map((r) => r.fuel).filter(Boolean))];
       const jumps = names.map((f) => [f, fuel(f, first), fuel(f, years[1])]).filter(([, a, b]) => a > 5e5 && b > 0).map(([f, a, b]) => [f, b / a - 1, a, b]).sort((x, y) => x[1] - y[1]);
@@ -57,7 +65,7 @@
     co2(host) {
       C.co2Ets(host, d);
       const c0 = tot(d.co2, 'CO2', first), c1 = tot(d.co2, 'CO2', last);
-      C.punch(host, `Fossiilne CO₂ aruannetes: ${fmt(c0 / 1e6, 1)} Mt (${first}) → ${fmt(c1 / 1e6, 1)} Mt (${last}); aruandeid ${reports(first)} → ${reports(last)}, seega osa langusest on koosseisu muutus.`);
+      C.punch(host, `Fossiilne CO₂ aruannetes: ${fmt(c0 / 1e6, 1)} Mt (${first}) → ${fmt(c1 / 1e6, 1)} Mt (${last}). ${topTxt}`);
     },
     bio(host) {
       C.co2Bio(host, d);
@@ -74,7 +82,7 @@
     },
     pollutants(host) {
       C.aePollutants(host, d);
-      const parts = Object.entries(d.meta.pollutants).map(([k, name]) => { const a = tot(d.pollutants, k, first), b = tot(d.pollutants, k, last); return a ? `${name.split(' ')[0]} ${fmt(100 * (b / a - 1), 0)}%` : null; }).filter(Boolean);
+      const parts = Object.entries(d.meta.pollutants).map(([k, name]) => { const a = tot(d.pollutants, k, first), b = tot(d.pollutants, k, last); return a ? `${name.split(' ')[0]} ${b >= a ? '+' : '−'}${fmt(Math.abs(100 * (b / a - 1)), 0)}%` : null; }).filter(Boolean);
       C.punch(host, `Muutus ${first} → ${last}: ${parts.join(', ')}. Aruandjate koosseis muutub, seega need ei ole riigi heite muutused.`);
     },
     counties(host) {

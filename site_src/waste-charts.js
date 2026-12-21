@@ -29,7 +29,7 @@
   }
 
   function generation(host, d) {
-    chapters(host, d, { key: 'generation_by_chapter', title: 'Jäätmeteke peatükkide kaupa', subtitle: 'Netokogus (sh negatiivsed parandused), eeldatud ühik t; jäätmekataloogi peatükk andmetest.', note: 'Peatükk 10 (termilised protsessid, sh põlevkivituhk) domineerib; allpool on sama ilma selleta. Peatükkide nimed on lühendatud ja kontrollimata.' });
+    chapters(host, d, { key: 'generation_by_chapter', title: 'Jäätmeteke peatükkide kaupa', subtitle: 'Netokogus (sh negatiivsed parandused), eeldatud ühik t; jäätmekataloogi peatükk andmetest.', note: 'Allpool on sama ilma peatükita 10 (termilised protsessid, sh põlevkivituhk). Peatükkide nimed on lühendatud ja kontrollimata.' });
   }
   function generationRest(host, d) {
     chapters(host, d, { key: 'generation_by_chapter', exclude: ['10'], title: 'Jäätmeteke ilma peatükita 10', subtitle: 'Netokogus, eeldatud ühik t; peatükk 10 (termilised protsessid) on välja jäetud, et teised peatükid oleksid nähtavad.', note: 'Peatüki 10 väljajätmine on esituse valik, mitte andmete parandus.' });

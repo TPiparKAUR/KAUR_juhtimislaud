@@ -198,7 +198,7 @@ def build(df: pl.DataFrame) -> dict[str, Any]:
                 "raskmetallid ja benso(a)püreen ng/m³) read. Teise ühiku read on välja jäetud: "
                 "ppbv teisendus vajab temperatuuri ja rõhku ning raskmetallide µg/m³ märgisega "
                 "read on paljudel aastatel (plii: enamik ridu) tõenäoliselt ng/m³ väärtused "
-                "valesti märgitud (sajakordne erinevus), mistõttu neid ei teisendata. "
+                "valesti märgitud (tuhandekordne erinevus), mistõttu neid ei teisendata. "
                 "Negatiivsed ja puuduvate väärtuste koodid (näiteks -999) on välja jäetud.",
                 "Võrdlustasemed (EL aastapiir- ja sihtväärtused ning 2030. aasta tasemed, WHO "
                 "2021 soovituslikud tasemed) on sisestatud käsitsi ja tuleb enne kasutamist "

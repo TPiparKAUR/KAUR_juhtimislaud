@@ -18,6 +18,8 @@
   const pe = (e) => (e == null ? 'viga teadmata' : `±${fmt(100 * e, 1)}%`);
   const verdict = (c) => (c == null || c.distinguishable == null ? 'eristatavus teadmata' : c.distinguishable ? 'muutus ületab veapiiri' : 'muutus jääb veapiiri sisse');
   const chg = (c) => (c ? `${sgn(100 * c.pct, 1)}% aastatel ${c.from}–${c.to} (${verdict(c)})` : '');
+  /* The last decade can point the other way than the whole series, so both are stated. */
+  const dec10 = (c) => (c ? `; viimasel kümnendil (${c.from}–${c.to}) ${sgn(100 * c.pct, 1)}% (${verdict(c)})` : '');
   const mln = (v) => fmt(v / 1000, 1);
   const L = d.meta.latest_year;
 
@@ -47,11 +49,11 @@
       const li = [];
       li.push(`<li><b>Mis see on:</b> riikliku statistilise metsainventuuri (SMI) valimipõhised <b>hinnangud</b> aastatest ${d.meta.years[0]}–${L}, igaüks koos suhtelise veaga. Andmebaasi veerg „periood“ on 5 (raiel 3), mida tõlgendame mitmeaastase inventeerimisperioodina (kinnitamata); sel juhul järjestikused aastad <b>kattuvad</b> ega ole sõltumatud.</li>`);
       const A = last(N.area), S = last(N.stock), I = last(N.increment);
-      li.push(`<li><b>Pindala ja tagavara (${L}):</b> metsamaad ${fmt(A.value, 0)} tuhat ha (${pe(A.err)}), kasvavate puude tagavara ${mln(S.value)} mln m³ (${pe(S.err)}), ${fmt(last(N.stock_per_ha).value, 0)} m³/ha. Tagavara ${chg(d.changes.stock?.since_start)}.</li>`);
+      li.push(`<li><b>Pindala ja tagavara (${L}):</b> metsamaad ${fmt(A.value, 0)} tuhat ha (${pe(A.err)}), kasvavate puude tagavara ${mln(S.value)} mln m³ (${pe(S.err)}), ${fmt(last(N.stock_per_ha).value, 0)} m³/ha. Tagavara ${chg(d.changes.stock?.since_start)}${dec10(d.changes.stock?.last_10_years)}.</li>`);
       const R = last(N.felling_to_increment_5y);
       li.push(`<li><b>Juurdekasv ja raie:</b> juurdekasv ${mln(I.value)} mln m³ aastas (${pe(I.err)}); SMI raiehinnang (5-a periood) ${mln(last(N.felling_5y).value)} mln m³ aastas, ehk ${fmt(100 * R.value, 0)}% juurdekasvust (${pe(R.err)}). SMI hinnang erineb raiedokumentide põhisest raiestatistikast ning neid ei tohi segada.</li>`);
       const D = last(N.deadwood_per_ha);
-      li.push(`<li><b>Surnud puit:</b> kuivanud ja lamapuitu kokku ${fmt(D.value, 1)} m³/ha (${pe(D.err)}); muutus ${chg(d.changes.deadwood_per_ha?.since_start)}.</li>`);
+      li.push(`<li><b>Surnud puit:</b> kuivanud ja lamapuitu kokku ${fmt(D.value, 1)} m³/ha (${pe(D.err)}); muutus ${chg(d.changes.deadwood_per_ha?.since_start)}${dec10(d.changes.deadwood_per_ha?.last_10_years)}.</li>`);
       li.push(`<li><b>Usaldusväärsus:</b> kõigi ${fmt(d.errors.rows, 0)} avaldatud hinnangu suhtelise vea mediaan on ${fmt(100 * d.errors.quantiles.p50, 1)}%, ülemine kümnendik üle ${fmt(100 * d.errors.quantiles.p90, 0)}% ja ${fmt(100 * d.errors.share_over_50pct, 0)}% hinnangutest on ebatäpsemad kui ±50%. Väikeste rühmade (nt maakond × puuliik) hinnangutesse tuleb suhtuda ettevaatlikult.</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
@@ -126,7 +128,7 @@
       if (none(host, N.deadwood_per_ha, 'Surnud puit')) return;
       C.errLines(host, { title: 'Surnud puit', subtitle: 'Kuivanud (püsti) ja lamapuit kokku, m³ hektari kohta.', unit: 'm³/ha', dec: 1, zero: true, height: 260, series: [{ label: 'Surnud puit kokku', color: COL[5], data: N.deadwood_per_ha }], note: 'Summa liidab kaks eraldi hinnangut; viga on ligikaudne.' });
       const c = d.changes.deadwood_per_ha?.since_start;
-      C.punch(host, `Surnud puitu on ${fmt(last(N.deadwood_per_ha).value, 1)} m³/ha (${pe(last(N.deadwood_per_ha).err)})${c ? `; ${sgn(100 * c.pct, 0)}% aastast ${c.from} (${verdict(c)})` : ''}.`);
+      C.punch(host, `Surnud puitu on ${fmt(last(N.deadwood_per_ha).value, 1)} m³/ha (${pe(last(N.deadwood_per_ha).err)})${c ? `; ${sgn(100 * c.pct, 0)}% aastast ${c.from} (${verdict(c)})${dec10(d.changes.deadwood_per_ha?.last_10_years)}` : ''}.`);
     },
     methods(host) {
       const m = d.meta, q = d.errors;

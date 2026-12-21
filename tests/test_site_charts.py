@@ -310,3 +310,59 @@ def test_axis_helpers(browser: Browser, site: str) -> None:
     assert page.evaluate(path.format(pts="[[2017,1],[2018,1],[2020,1],[2021,1]]")).count("M") == 2
     assert page.evaluate(path.format(pts="[[2016,1],[2018,1],[2020,1]]")).count("M") == 1
     page.close()
+
+
+def punch_with(browser: Browser, site: str, path: str, name: str, js: str, selector: str) -> str:
+    """Text of ``selector`` after ``data/<name>.json`` has been changed by the JS body ``js``."""
+    page = browser.new_page(viewport={"width": 1000, "height": 800})
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    data = page.request.get(f"{site}/data/{name}.json").json()
+    changed = page.evaluate(f"(d) => {{ {js}; return d; }}", data)
+    page.route(f"**/data/{name}.json", lambda r: r.fulfill(json=changed))
+    page.goto(f"{site}/{path}")
+    page.wait_for_function("!document.documentElement.classList.contains('js-loading')")
+    text = page.locator(selector).first.inner_text().replace("\u2013", "-")
+    page.close()
+    return text
+
+
+@pytest.mark.browser
+def test_fuel_jump_in_the_last_year_is_flagged(browser: Browser, site: str) -> None:
+    """A tenfold jump of one fuel must not become the headline of the chart."""
+    sel = "[data-energy=hfuel] .viz-punch"
+    ok = "const f = d.heat.fuels; f.forEach((r) => { r.output_to_fuel = 0.8; r.Maagaas = 100; })"
+    plain = punch_with(browser, site, "energeetika.html", "energy", ok, sel)
+    assert "vajavad kontrolli" not in plain and "(2021)" in plain
+    js = f"{ok}; f[f.length - 1].Maagaas = 5000"
+    flagged = punch_with(browser, site, "energeetika.html", "energy", js, sel)
+    assert "2021. aasta andmed vajavad kontrolli" in flagged
+    assert "maagaasi osa 2020. aastal" in flagged
+
+
+@pytest.mark.browser
+def test_waste_growth_names_its_dependence_on_the_start_year(browser: Browser, site: str) -> None:
+    js = """const other = [100, 180, 150, 165];
+      d.decoupling = { base_year: 2002, years: other.map((v, i) => (
+        { year: 2002 + i, gdp: 100 + 25 * i, dmc: 100 + 5 * i, waste: 100, waste_other: v })) }"""
+    sel = "[data-circular=cdecouple] .viz-punch"
+    text = punch_with(browser, site, "jaatmed.html", "circular", js, sel)
+    assert "kõikunud 100-180 vahel" in text
+    assert "2004. aastast: SKP +17%, need jäätmed +10%" in text
+
+
+@pytest.mark.browser
+def test_water_quality_statements_use_enough_sites_and_years(browser: Browser, site: str) -> None:
+    js = """const years = (f) => Array.from({ length: 14 }, (_, i) => f(i, 2012 + i));
+      d.meta.generated_utc = '2026-01-01T00:00:00';
+      d.water_quality = {
+        meta: { interpretation: [] },
+        surface: { tp: [], tn: years((i, year) => (
+          { year, category: 'Vooluveekogu', median: i ? 2 : 99, samples: 200, sites: i ? 40 : 1 })) },
+        groundwater_nitrate: { limit_mg_no3_l: 50, rows_used: 1, years: years((i, year) => (
+          { year, samples: 200, sites: 90, median: 5, p90: 40, share_over_limit: 0.05,
+            site_share_over_limit: i < 7 ? 0.02 : 0.06, share_below_loq_mark: 0.3 })) } }"""
+    args = (browser, site, "vesi.html", "monitoring", js)
+    nutrients = punch_with(*args, "[data-monitoring=wqnutrients] .viz-punch")
+    assert "2,00 (2013-2015) → 2,00 (2023-2025)" in nutrients  # 2012 had one site
+    nitrate = punch_with(*args, "[data-monitoring=wqnitrate] .viz-punch")
+    assert "2013-2015 keskmiselt 2,0% ja 2023-2025 6,0%" in nitrate

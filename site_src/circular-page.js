@@ -18,6 +18,7 @@
   const W = d.waste, DC = d.decoupling.years, MAT = d.materials.filter((r) => r.dmc != null), CMU = d.cmu.filter((r) => r.ee != null);
   const share = (a, b) => (b ? (100 * a) / b : null);
 
+  const sgnp = (v) => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), 0)}`;
   const builders = {
     cfindings(host) {
       const li = [], w = last(W), c = last(CMU), x = last(DC), m = last(MAT);
@@ -34,7 +35,11 @@
         series: [mk('Reaalne SKP', SLOTS[0], 'gdp'), mk('DMC', SLOTS[2], 'dmc'), mk('Jäätmeteke kokku', GREY, 'waste'), mk('Jäätmeteke ilma 01 ja 10', SLOTS[3], 'waste_other')], ref: { value: 100, label: `${d.decoupling.base_year} = 100` },
         note: 'Indeksite võrdlus on kirjeldav: SKP struktuuri muutus, kaubandus ja jäätmete klassifikatsiooni muutus mõjutavad indekseid. Jäätmeteke sõltub mäetööstuse ja põlevkivisektori mahust, mis ei järgi SKP-d.' });
       const x = last(DC);
-      C.punch(host, `${last(DC).year}. aastaks (${d.decoupling.base_year} = 100) on reaalne SKP ${fmt(x.gdp, 0)}, DMC ${fmt(x.dmc, 0)} ja jäätmeteke ilma peatükkideta 01 ja 10 ${fmt(x.waste_other, 0)}; ${x.dmc < x.gdp ? 'materjalitarbimine on kasvanud aeglasemalt kui SKP (suhteline lahtisidumine)' : 'materjalitarbimine on kasvanud vähemalt SKP-ga võrdselt'}, ${x.waste_other >= x.gdp - 5 ? 'kuid mäetööstuse ja termiliste protsesside jäätmeteta jäätmeteke on kasvanud ligikaudu SKP-ga sama tempoga' : 'ning mäetööstuse ja termiliste protsesside jäätmeteta jäätmeteke on kasvanud SKP-st aeglasemalt'}.`);
+      /* The waste series starts at its own minimum, so growth since the base year overstates the trend. */
+      const wo = DC.filter((r) => r.waste_other != null), wv = wo.map((r) => r.waste_other), alt = wo.find((r) => r.year === d.decoupling.base_year + 2);
+      const gr = (k) => sgnp(100 * (x[k] / alt[k] - 1));
+      const wasteTxt = `muu jäätmeteke on aastati kõikunud ${fmt(Math.min(...wv), 0)}–${fmt(Math.max(...wv), 0)} vahel${alt ? ` ja võrdlus sõltub algusaastast (${alt.year}. aastast: SKP ${gr('gdp')}%, need jäätmed ${gr('waste_other')}%)` : ''}`;
+      C.punch(host, `${last(DC).year}. aastaks (${d.decoupling.base_year} = 100) on reaalne SKP ${fmt(x.gdp, 0)}, DMC ${fmt(x.dmc, 0)} ja jäätmeteke ilma peatükkideta 01 ja 10 ${fmt(x.waste_other, 0)}; ${x.dmc < x.gdp ? 'materjalitarbimine on kasvanud aeglasemalt kui SKP (suhteline lahtisidumine)' : 'materjalitarbimine on kasvanud vähemalt SKP-ga võrdselt'}, ${wasteTxt}.`);
     },
     cwaste(host) {
       C.stackedBars(host, { years: W.map((r) => String(r.year)), scale: 1e6, unit: 'Mt', dec: 1, height: 300, noLabels: true,
@@ -68,14 +73,14 @@
       C.lines(host, { title: 'Ringleva materjali määr', subtitle: 'Ringleva materjali osakaal kogu materjalikasutusest, % (Eurostat, cei_srm030).', unit: '%', dec: 1, axisDec: 0, nName: '–', series: [{ label: 'Eesti', color: SLOTS[1], data: ee }, { label: 'EL27', color: GREY, data: eu }],
         note: 'Eurostati arvutatud näitaja: ringlusse võetud materjal / (kodumaine materjalikasutus + ringlusse võetud materjal). Eesti määr on mõjutatud põlevkivituha ja ehitus- ning mäetööstusjäätmete taaskasutusest; näitaja ei ole otse võrreldav Statistikaameti taaskasutuse osakaaluga.' });
       const l = last(CMU), el = last(d.cmu.filter((r) => r.eu != null));
-      C.punch(host, `Ringleva materjali määr oli Eestis ${fmt(l.ee, 1)}% (${l.year}), EL27 keskmine ${fmt(el.eu, 1)}% (${el.year}); Eesti määr on tõusnud ${fmt(first(CMU).ee, 1)}%-lt (${first(CMU).year}).`);
+      C.punch(host, `Ringleva materjali määr oli Eestis ${fmt(l.ee, 1)}% (${l.year}), EL27-s ${fmt(el.eu, 1)}% (${el.year}); Eesti määr on tõusnud ${fmt(first(CMU).ee, 1)}%-lt (${first(CMU).year}).`);
     },
     cactivity(host) {
       const a = last(d.activity), rows = [...a.activities].sort((x, y) => y.value - x.value).slice(0, 9).map((r) => ({ name: r.name.replace(/^\.+/, ''), value: r.value / 1e6, note: `${fmt(share(r.value, a.total), 0)}% jäätmetekkest` }));
       C.natureBars(host, { rows, unit: 'Mt', fmt: (v) => fmt(v, 2), title: `Jäätmeteke tegevusala järgi (${a.year})`, subtitle: 'Jäätmeteke tegevusalade kaupa, Mt (eeldatud tonnid); 9 suurimat tegevusala.', color: SLOTS[2],
         note: 'Tabel KK068 on kahe aasta sammuga; tegevusalad võivad kattuda (nt „jäätmekäitlus“ sisaldab sekundaarjäätmeid), summat ei kontrollitud.' });
       const t = rows[0];
-      C.punch(host, `Suurim jäätmetekitaja ${a.year}. aastal on ${t.name.toLowerCase()} (${fmt(t.value, 1)} Mt, ${t.note}); kümme suurimat tegevusala annavad kokku ${fmt(share(rows.reduce((s, r) => s + r.value * 1e6, 0), a.total), 0)}% jäätmetekkest.`);
+      C.punch(host, `Suurim jäätmetekitaja ${a.year}. aastal on ${t.name.toLowerCase()} (${fmt(t.value, 1)} Mt, ${t.note}); ${rows.length} suurimat tegevusala annavad kokku ${fmt(share(rows.reduce((s, r) => s + r.value * 1e6, 0), a.total), 0)}% jäätmetekkest.`);
     },
     cmethods(host) {
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
