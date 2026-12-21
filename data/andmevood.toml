@@ -1,0 +1,121 @@
+# Saidi analüüsid: kust tulemus tuleb, mida see peab sisaldama ja kuidas see uuesti teha.
+#
+# Kasutavad: `build_site.py --published` (loeb tulemused ja peatab avaldamise, kui midagi puudub)
+# ja `tests/test_site_inputs.py` (töövood, nende sisendid ja harud peavad päriselt olemas olema).
+#
+# Uuendamine: käivita voo „andmed“ sammud järjekorras, seejärel „analuus“. Sisend „@id“ tähendab
+# selle id-ga sammu käivituse numbrit (run id); mitu numbrit eraldatakse tühikuga. Toorandmed on
+# GitHubis artefaktidena ja aeguvad, seega vajab analüüs iga kord värskeid andmesamme.
+# Enne esimest uuendamist uuel aastal tõsta lõpuaasta: monitoring_data.yml ja waste_data.yml
+# (matrix ja --last), monitoring_combine.py, waste_combine.py ja waste_fetch.py (vaikimisi --last),
+# run_climate.py (PERIODS).
+
+[[voog]]
+nimi = "climate"
+haru = "climate-results"
+fail = "climate.json"
+plokid = ["temperature.annual", "temperature.seasonal", "precipitation.annual", "extremes"]
+analuus = { toovoog = "climate.yml", sisendid = { reps = "1000" } }
+
+# Loeb ka harusid hydro-results (jaamade kataloog) ja climate-results (sademed): uuenda kliima enne.
+# hydro_data.yml teeb nii andmed kui analüüsi; hydro_analyse.yml kordab ainult analüüsi.
+[[voog]]
+nimi = "hydro"
+haru = "hydro-analysis"
+fail = "hydro.json"
+plokid = ["regime", "annual", "flow_duration", "extremes", "water_temperature", "climate_link"]
+andmed = [{ id = "hydrokataloog", toovoog = "hydro.yml" }]
+analuus = { toovoog = "hydro_data.yml", sisendid = { budget_min = "50" } }
+
+[[voog]]
+nimi = "airenergy"
+haru = "airenergy-analysis"
+fail = "airenergy.json"
+plokid = ["co2", "pollutants", "counties", "concentration", "energy.by_fuel", "energy.climate_link"]
+andmed = [{ id = "ohuheited", toovoog = "airenergy_explore.yml" }]
+analuus = { toovoog = "airenergy_analyse.yml", sisendid = { run_id = "@ohuheited" } }
+
+[[voog]]
+nimi = "waste"
+haru = "waste-analysis"
+fail = "waste.json"
+plokid = ["flows", "generation_by_chapter", "hazardous_generation", "streams", "stock_continuity"]
+andmed = [{ id = "jaatmed", toovoog = "waste_data.yml" }]
+analuus = { toovoog = "waste_analyse.yml", sisendid = { run_id = "@jaatmed" } }
+
+[[voog]]
+nimi = "forest"
+haru = "forest-analysis"
+fail = "forest.json"
+plokid = ["national.stock", "national.felling_to_increment_5y", "changes.stock.last_10_years", "species", "age", "counties"]
+andmed = [{ id = "smi", toovoog = "forest_explore.yml" }]
+analuus = { toovoog = "forest_analyse.yml", sisendid = { run_id = "@smi" } }
+
+[[voog]]
+nimi = "water"
+haru = "water-analysis"
+fail = "water.json"
+plokid = ["by_year", "paired.all", "targets", "pressures.by_sector", "groundwater.years"]
+andmed = [{ id = "veekogumid", toovoog = "water_explore.yml" }]
+analuus = { toovoog = "water_analyse.yml", sisendid = { run_id = "@veekogumid" } }
+
+[[voog]]
+nimi = "nature"
+haru = "nature-analysis"
+fail = "nature.json"
+plokid = ["protected_areas", "habitats.per_version", "species_stats.per_version", "key_habitats"]
+andmed = [{ id = "loodus", toovoog = "nature_explore.yml" }]
+analuus = { toovoog = "nature_analyse.yml", sisendid = { run_id = "@loodus" } }
+
+# Põhjaveebilanss (gw_balance) tekib ainult siis, kui antud on ka registri ja veekogumite käivitus.
+[[voog]]
+nimi = "wateruse"
+haru = "wateruse-analysis"
+fail = "wateruse.json"
+plokid = ["use_by_type", "use_by_sector", "abstraction", "discharge.years", "agglomerations", "reserves", "gw_balance"]
+andmed = [
+  { id = "veekasutus", toovoog = "wateruse_explore.yml" },
+  { id = "veeregister", toovoog = "gw_registry.yml", sisendid = { run_id = "@veekasutus" } },
+  { id = "veekogumid", toovoog = "water_explore.yml" },
+]
+analuus = { toovoog = "wateruse_analyse.yml", sisendid = { run_id = "@veekasutus", registry_run_id = "@veeregister", water_run_id = "@veekogumid" } }
+
+# Iga väljavõte annab ühe või mitu plokki; puuduva väljavõtte plokk jääb tulemusest välja.
+[[voog]]
+nimi = "monitoring"
+haru = "monitoring-analysis"
+fail = "monitoring.json"
+plokid = ["coverage", "crown", "soil", "air", "predators", "birds", "water_quality"]
+andmed = [
+  { id = "seire", toovoog = "monitoring_data.yml" },
+  { id = "kataloog", toovoog = "monitoring_catalog.yml", sisendid = { run_id = "@seire" } },
+  { id = "vorad_vesi", toovoog = "monitoring_extract.yml", sisendid = { indicators = "Okka/lehekadu kogu võra ulatuses|Nitraat (NO3)|Nitraatlämmastik (NO3N)|Üldlämmastik|Üldfosfor" } },
+  { id = "muld", toovoog = "monitoring_extract.yml", sisendid = { indicators = "", groups = "Ohtlikud ained setetes, mullas, pinnases|Muld|Füüsikalis-keemilised näitajad setetes, mullas, pinnases" } },
+  { id = "ohk", toovoog = "monitoring_extract.yml", sisendid = { indicators = "", groups = "Saasteained välisõhus" } },
+  { id = "linnud", toovoog = "monitoring_extract.yml", sisendid = { indicators = "Liigi haudepaaride arv", groups = "" } },
+  { id = "kiskjad", toovoog = "monitoring_extract.yml", sisendid = { indicators = "Liigi isendite arv|Liigi isendite arv (ad)|Liigi isendite arv (juv)|Liigi isendite arv, min", groups = "", species = "hunt|pruunkaru|ilves" } },
+]
+analuus = { toovoog = "monitoring_analyse.yml", sisendid = { run_ids = "@vorad_vesi @muld @ohk @linnud @kiskjad" } }
+
+[[voog]]
+nimi = "energy"
+haru = "energy-analysis"
+fail = "energy.json"
+plokid = ["balance", "production", "renewable_gae", "final", "electricity", "capacity", "heat.fuels", "heat.monthly.annual", "ghg.sectors", "ghg.comparison"]
+andmed = [
+  { id = "energiabilanss", toovoog = "statee_fetch.yml", sisendid = { tables = "majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE0240.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE033.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE032.PX" } },
+  { id = "soojus", toovoog = "statee_fetch.yml", sisendid = { tables = "majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE034.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE035.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/luhiajastatistika/KE20.PX" } },
+  { id = "khg", toovoog = "eurostat_fetch.yml", sisendid = { datasets = "env_air_gge", filters = "geo=EE geo=EU27_2020 airpol=GHG unit=MIO_T" } },
+]
+analuus = { toovoog = "energy_analyse.yml", sisendid = { run_ids = "@energiabilanss @soojus", eurostat_run_id = "@khg" } }
+
+[[voog]]
+nimi = "circular"
+haru = "circular-analysis"
+fail = "circular.json"
+plokid = ["materials", "gdp", "waste", "decoupling.years", "activity", "cmu"]
+andmed = [
+  { id = "ringmajandus", toovoog = "statee_fetch.yml", sisendid = { tables = "keskkond/keskonna-arvepidamine/materjalivoo-arvepidamine/KK99.PX|keskkond/surve-keskkonnaseisundile/jaatmete-teke/KK610.PX|keskkond/surve-keskkonnaseisundile/jaatmete-teke/KK068.PX|majandus/rahvamajanduse-arvepidamine/sisemajanduse-koguprodukt-%28skp%29/pehilised-rahvamajanduse-arvepidamise-naitajad/RAA0012.PX" } },
+  { id = "ringlusmaar", toovoog = "eurostat_fetch.yml", sisendid = { datasets = "cei_srm030", filters = "geo=EE geo=EU27_2020" } },
+]
+analuus = { toovoog = "circular_analyse.yml", sisendid = { statee_run_ids = "@ringmajandus", eurostat_run_id = "@ringlusmaar" } }

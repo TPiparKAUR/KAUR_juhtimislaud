@@ -7,7 +7,10 @@ embed has a text link to the original, so the page works without the iframe.
 
 Usage
 -----
-    uv run python build_site.py --out _site
+    uv run python build_site.py --out _site --published   # with the published analyses
+
+``--published`` reads the results listed in ``data/andmevood.toml`` from their branches and stops
+when one of them, or a section the pages need, is missing.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ import csv
 import html
 import logging
 import shutil
+import tempfile
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -24,6 +28,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import site_hub as hub
+import site_inputs
 
 LOG = logging.getLogger("build_site")
 GROUP_PREFIX = "Keskkonnaülevaade: "
@@ -746,24 +751,26 @@ def main() -> None:
     ap.add_argument("--monitoring", type=Path, default=None, help="monitoring.json to embed")
     ap.add_argument("--energy", type=Path, default=None, help="energy.json to embed")
     ap.add_argument("--circular", type=Path, default=None, help="circular.json to embed")
+    ap.add_argument(
+        "--published",
+        action="store_true",
+        help="use the published results of every analysis; fail if anything is missing",
+    )
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     topics = load_topics(args.topics, args.inventory)
-    files = build(
-        topics,
-        args.out,
-        args.climate,
-        args.hydro,
-        args.airenergy,
-        args.waste,
-        args.forest,
-        args.water,
-        args.nature,
-        args.wateruse,
-        args.monitoring,
-        args.energy,
-        args.circular,
-    )
+    given = {name: getattr(args, name) for name in hub.DATA}
+    with tempfile.TemporaryDirectory() as tmp:
+        if args.published:
+            if any(given.values()):
+                ap.error("--published cannot be combined with single result files")
+            flows = site_inputs.load_flows()
+            given = site_inputs.fetch(flows, Path(tmp))
+            if missing := site_inputs.problems(flows, given):
+                for text in missing:
+                    LOG.error("%s", text)
+                raise SystemExit(f"not building: {len(missing)} problem(s) in published results")
+        files = build(topics, args.out, **{f"{name}_json": p for name, p in given.items()})
     LOG.info("wrote %d pages to %s", len(files), args.out)
 
 

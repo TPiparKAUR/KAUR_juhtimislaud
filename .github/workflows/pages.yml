@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - build_site.py
+      - site_hub.py
+      - site_inputs.py
       - site_src/**
       - data/**
       - .github/workflows/pages.yml
@@ -45,44 +47,8 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --frozen
-      - name: Latest aggregated analyses (if published)
-        run: |
-          args=""
-          if git show origin/climate-results:climate.json > climate.json 2>/dev/null; then
-            args="$args --climate climate.json"
-          fi
-          if git show origin/hydro-analysis:hydro.json > hydro.json 2>/dev/null; then
-            args="$args --hydro hydro.json"
-          fi
-          if git show origin/airenergy-analysis:airenergy.json > airenergy.json 2>/dev/null; then
-            args="$args --airenergy airenergy.json"
-          fi
-          if git show origin/waste-analysis:waste.json > waste.json 2>/dev/null; then
-            args="$args --waste waste.json"
-          fi
-          if git show origin/forest-analysis:forest.json > forest.json 2>/dev/null; then
-            args="$args --forest forest.json"
-          fi
-          if git show origin/water-analysis:water.json > water.json 2>/dev/null; then
-            args="$args --water water.json"
-          fi
-          if git show origin/nature-analysis:nature.json > nature.json 2>/dev/null; then
-            args="$args --nature nature.json"
-          fi
-          if git show origin/wateruse-analysis:wateruse.json > wateruse.json 2>/dev/null; then
-            args="$args --wateruse wateruse.json"
-          fi
-          if git show origin/monitoring-analysis:monitoring.json > monitoring.json 2>/dev/null; then
-            args="$args --monitoring monitoring.json"
-          fi
-          if git show origin/energy-analysis:energy.json > energy.json 2>/dev/null; then
-            args="$args --energy energy.json"
-          fi
-          if git show origin/circular-analysis:circular.json > circular.json 2>/dev/null; then
-            args="$args --circular circular.json"
-          fi
-          echo "SITE_ARGS=$args" >> "$GITHUB_ENV"
-      - run: uv run python build_site.py --out _site $SITE_ARGS
+      # Stops here, leaving the current site in place, if an analysis or a section is missing.
+      - run: uv run python build_site.py --out _site --published
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
