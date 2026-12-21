@@ -5,8 +5,8 @@
   const { fmt } = C;
   const { el, frame, responsive, hover } = C.kit;
   const { stackedBars, SLOTS } = C;
-  // Water Framework Directive class colours: very good ... very bad.
-  const CLS = { 1: '#2166ac', 2: '#2e9e44', 3: '#e3c32b', 4: '#ef8a2b', 5: '#c8312b' };
+  // Water Framework Directive classes keep their hue order: blue, green, yellow, orange, red.
+  const { CLS, CHANGE } = C.PAL;
   const pct = (a, b) => (b ? (100 * a) / b : 0);
 
   /* Class shares per assessment year (100% stacks); n under each bar. */
@@ -29,7 +29,7 @@
     const keys = ['Vooluveekogu', 'Järv', 'Meri', 'Kokku'];
     const get = (k) => (k === 'Kokku' ? p.all : p.by_group[k]);
     const used = keys.filter((k) => get(k).n > 0);
-    const series = [['improved', 'Paranes', '#2e9e44'], ['same', 'Sama klass', '#a7b1ab'], ['worsened', 'Halvenes', '#c8312b']].map(([key, label, color]) => ({
+    const series = [['improved', 'Paranes', CHANGE.improved], ['same', 'Sama klass', CHANGE.same], ['worsened', 'Halvenes', CHANGE.worsened]].map(([key, label, color]) => ({
       key, label, color, values: new Map(used.map((k) => [k, pct(get(k)[key], get(k).n)])),
     }));
     stackedBars(host, { years: used, scale: 1, unit: '%', dec: 0, height: 260, noLabels: true, series,

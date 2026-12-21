@@ -19,7 +19,7 @@
   const B = d.balance.filter((r) => r.gae), P = d.production, R = d.renewable_gae, F = d.final, E = d.electricity, CAP = d.capacity;
   const at = (rows, y) => rows.find((r) => r.year === y);
   const yrs = (rows) => rows.map((r) => String(r.year));
-  const PCOL = { 'Põlevkivi': SLOTS[3], Turvas: GREY, 'Biomass ja biogaas': SLOTS[1], 'Tuul, päike, hüdro': SLOTS[0], Muu: '#c9ced4' };
+  const PCOL = { 'Põlevkivi': SLOTS[3], Turvas: GREY, 'Biomass ja biogaas': SLOTS[1], 'Tuul, päike, hüdro': SLOTS[0], Muu: C.PAL.GREY_LO };
 
   const stack = (host, rows, keys, o) => C.stackedBars(host, { years: yrs(rows), scale: o.scale, unit: o.unit, dec: o.dec ?? 0, height: o.height || 300, noLabels: true,
     series: keys.map((k, i) => ({ key: k, label: k, color: (o.colors && o.colors[k]) || SLOTS[i % SLOTS.length], values: new Map(rows.map((r) => [String(r.year), r[k] || 0])) })), title: o.title, subtitle: o.subtitle, note: o.note });
@@ -55,14 +55,14 @@
     },
     enelec(host) {
       const keys = ['Põlevkivi ja põlevkiviproduktid', 'Maagaas', 'Biomass, biogaas, muu taastuv', 'Hüdro', 'Tuul', 'Päike', 'Muu'];
-      const colors = { 'Põlevkivi ja põlevkiviproduktid': SLOTS[3], Maagaas: GREY, 'Biomass, biogaas, muu taastuv': SLOTS[1], 'Hüdro': SLOTS[4] || SLOTS[0], Tuul: SLOTS[0], 'Päike': SLOTS[2], Muu: '#c9ced4' };
+      const colors = { 'Põlevkivi ja põlevkiviproduktid': SLOTS[3], Maagaas: GREY, 'Biomass, biogaas, muu taastuv': SLOTS[1], 'Hüdro': SLOTS[4], Tuul: SLOTS[0], 'Päike': SLOTS[2], Muu: C.PAL.GREY_LO };
       stack(host, E, keys, { scale: 1000, unit: 'TWh', dec: 1, colors, title: 'Elektritootmine kütuse ja allika järgi', subtitle: 'Kõikide elektrijaamade toodetud elektrienergia, TWh aastas (Statistikaamet, KE033).', note: 'Elektri tootmine, mitte tarbimine: import ja eksport ei ole sees. Jäätmekütus ei ole taastuvaks arvatud (taastuv osa pole tabelis eraldatud) ja kuulub „Muu“ alla; viimane aasta võib olla esialgne.' });
       const a = at(E, 2010) || first(E), b = last(E);
       C.punch(host, `Taastuvate osakaal elektritootmises oli ${fmt(a.renewable_share_pct, 0)}% (${a.year}) ja ${fmt(b.renewable_share_pct, 0)}% (${b.year}), samal ajal kui põlevkivi osa langes ${fmt(100 * a['Põlevkivi ja põlevkiviproduktid'] / a.total, 0)}%-lt ${fmt(100 * b['Põlevkivi ja põlevkiviproduktid'] / b.total, 0)}%-ni ja kogutoodang ${fmt(a.total / 1000, 1)} → ${fmt(b.total / 1000, 1)} TWh; tuule ja päikese osa elektritootmises on ${fmt(100 * (b.Tuul + b['Päike']) / b.total, 0)}% (${b.year}).`);
     },
     encap(host) {
       const mk = (code, label, color) => ({ label, color, data: CAP.filter((r) => r[code] != null).map((r) => ({ year: r.year, value: r[code], n: 0, extra: '' })) });
-      C.lines(host, { title: 'Elektrijaamade paigaldatud võimsus', subtitle: 'Paigaldatud elektrivõimsus, MW (kõik elektrijaamad); soojuselektrijaamad, tuule- ja hüdroelektrijaamad.', unit: 'MW', dec: 0, axisDec: 0, nName: '–', series: [mk('ELCAP_I_THRM', 'Soojuselektrijaamad', SLOTS[3]), mk('CAP_I_WIND', 'Tuuleelektrijaamad', SLOTS[0]), mk('CAP_I_HYDR', 'Hüdroelektrijaamad', SLOTS[4] || SLOTS[2])],
+      C.lines(host, { title: 'Elektrijaamade paigaldatud võimsus', subtitle: 'Paigaldatud elektrivõimsus, MW (kõik elektrijaamad); soojuselektrijaamad, tuule- ja hüdroelektrijaamad.', unit: 'MW', dec: 0, axisDec: 0, nName: '–', series: [mk('ELCAP_I_THRM', 'Soojuselektrijaamad', SLOTS[1]), mk('CAP_I_WIND', 'Tuuleelektrijaamad', SLOTS[0]), mk('CAP_I_HYDR', 'Hüdroelektrijaamad', SLOTS[2])],
         note: 'Päikeseelektrijaamade võimsust tabelis KE032 ei ole. Paigaldatud võimsus ei ole tootmisvõime kättesaadavus; tuule võimsus on tootmisvõime nimivõimsus, mitte keskmine toodang.' });
       const w = CAP.filter((r) => r.CAP_I_WIND > 0), a = first(w), b = last(w);
       C.punch(host, `Tuuleelektrijaamade paigaldatud võimsus kasvas ${fmt(a.CAP_I_WIND, 0)} MW-lt (${a.year}, esimene aasta, mil võimsust on) ${fmt(b.CAP_I_WIND, 0)} MW-ni (${b.year}); soojuselektrijaamade paigaldatud elektrivõimsus on ${fmt(last(CAP).ELCAP_I_THRM, 0)} MW (${last(CAP).year}).`);
@@ -70,14 +70,14 @@
     ghgsec(host) {
       const G = d.ghg; if (!G) return;
       const keys = ['Energia', 'Tööstusprotsessid ja tootekasutus', 'Põllumajandus', 'Jäätmed', 'Muu'];
-      stack(host, G.sectors, keys, { scale: 1, unit: 'Mt CO₂e', dec: 1, colors: { Energia: SLOTS[3], 'Tööstusprotsessid ja tootekasutus': GREY, 'Põllumajandus': SLOTS[1], 'Jäätmed': SLOTS[2], Muu: '#c9ced4' }, title: 'Kasvuhoonegaaside heide sektoriti', subtitle: 'Eesti kasvuhoonegaaside heide ilma LULUCF-ita, Mt CO₂ ekvivalenti aastas (Eurostat, UNFCCC CRF).', note: 'Riiklik inventuur (mitte Keskkonnaagentuuri mõõtmine); viimane aasta võib olla esialgne. Rahvusvaheline lennundus ja laevandus ei ole kogusummas. LULUCF (netonõrist või netoallikas) on eraldi ja kogusummast väljas.' });
+      stack(host, G.sectors, keys, { scale: 1, unit: 'Mt CO₂e', dec: 1, colors: { Energia: SLOTS[3], 'Tööstusprotsessid ja tootekasutus': GREY, 'Põllumajandus': SLOTS[1], 'Jäätmed': SLOTS[2], Muu: C.PAL.GREY_LO }, title: 'Kasvuhoonegaaside heide sektoriti', subtitle: 'Eesti kasvuhoonegaaside heide ilma LULUCF-ita, Mt CO₂ ekvivalenti aastas (Eurostat, UNFCCC CRF).', note: 'Riiklik inventuur (mitte Keskkonnaagentuuri mõõtmine); viimane aasta võib olla esialgne. Rahvusvaheline lennundus ja laevandus ei ole kogusummas. LULUCF (netonõrist või netoallikas) on eraldi ja kogusummast väljas.' });
       const a = first(G.sectors), b = last(G.sectors), L = G.lulucf.filter((r) => r.lulucf != null), lb = last(L);
       C.punch(host, `Kasvuhoonegaaside heide ilma LULUCF-ita oli ${fmt(a.total, 1)} Mt CO₂e (${a.year}) ja ${fmt(b.total, 1)} Mt (${b.year}), muutus ${sgn(100 * (b.total / a.total - 1), 0)}%; energiasektori osa ${fmt(100 * a.Energia / a.total, 0)}% → ${fmt(100 * b.Energia / b.total, 0)}%; LULUCF ${lb.year}: ${fmt(lb.lulucf, 1)} Mt (${lb.lulucf < 0 ? 'netonõrist' : 'netoallikas'}).`);
     },
     ghgen(host) {
       const G = d.ghg; if (!G) return;
       const keys = ['Energiatööstus (elekter, soojus, rafineerimine)', 'Töötlev tööstus ja ehitus', 'Transport', 'Kodumajapidamised, teenindus, põllumajandus', 'Fugitiivsed heited', 'Muu'];
-      const colors = { [keys[0]]: SLOTS[3], [keys[1]]: GREY, Transport: SLOTS[0], [keys[3]]: SLOTS[1], [keys[4]]: SLOTS[2], Muu: '#c9ced4' };
+      const colors = { [keys[0]]: SLOTS[3], [keys[1]]: GREY, Transport: SLOTS[0], [keys[3]]: SLOTS[1], [keys[4]]: SLOTS[2], Muu: C.PAL.GREY_LO };
       stack(host, G.energy, keys, { scale: 1, unit: 'Mt CO₂e', dec: 1, colors, title: 'Energiasektori kasvuhoonegaaside heide', subtitle: 'Energiasektori (CRF 1) heide alamsektorite kaupa, Mt CO₂ ekvivalenti aastas.', note: 'Energiatööstus hõlmab avaliku elektri- ja soojatootmise, rafineerimise ning tahkete kütuste tootmise (CRF 1A1). Heide on kütuse põletamisest (CRF 1A) ja fugitiivsed heited (CRF 1B); tulemus ei ole eraldatav elektrienergia tarbimise järgi.' });
       const a = first(G.energy), b = last(G.energy);
       const top = keys.slice(0, 5).map((k) => [k, b[k]]).sort((x, y) => y[1] - x[1])[0];
@@ -86,7 +86,7 @@
     ghgidx(host) {
       const G = d.ghg; if (!G) return;
       const mk = (key, label, color) => ({ label, color, data: G.comparison.filter((r) => r[key] != null).map((r) => ({ year: r.year, value: r[key], n: 0, extra: '' })) });
-      C.lines(host, { title: 'Kasvuhoonegaaside heide võrreldes 1990. aastaga', subtitle: 'Indeks, 1990 = 100: Eesti koguheide ilma LULUCF-ita, Eesti energiasektor ja EL27 koguheide ilma LULUCF-ita.', unit: '', dec: 0, axisDec: 0, nName: '–', series: [mk('ee_total', 'Eesti kokku', SLOTS[3]), mk('ee_energy', 'Eesti energiasektor', SLOTS[2]), mk('eu_total', 'EL27 kokku', GREY)], ref: { value: 100, label: '1990 = 100' },
+      C.lines(host, { title: 'Kasvuhoonegaaside heide võrreldes 1990. aastaga', subtitle: 'Indeks, 1990 = 100: Eesti koguheide ilma LULUCF-ita, Eesti energiasektor ja EL27 koguheide ilma LULUCF-ita.', unit: '', dec: 0, axisDec: 0, nName: '–', series: [mk('ee_total', 'Eesti kokku', SLOTS[0]), mk('ee_energy', 'Eesti energiasektor', SLOTS[1]), mk('eu_total', 'EL27 kokku', GREY)], ref: { value: 100, label: '1990 = 100' },
         note: 'Indeks ei näita absoluutset taset ega põhjuseid. Baasaasta, metoodika parandused ja LULUCF-i käsitlus mõjutavad võrdlust.' });
       const b = last(G.comparison);
       C.punch(host, `Eesti kasvuhoonegaaside heide (ilma LULUCF-ita) on ${fmt(b.ee_total, 0)} (${b.year}; 1990 = 100) ja energiasektori heide ${fmt(b.ee_energy, 0)}, EL27 kokku ${fmt(b.eu_total, 0)}; vahepeal oli indeks ${fmt((G.comparison.find((r) => r.year === 2000) || b).ee_total, 0)} aastal 2000 ja ${fmt((G.comparison.find((r) => r.year === 2010) || b).ee_total, 0)} aastal 2010.`);
@@ -94,7 +94,7 @@
     hchp(host) {
       const H = d.heat; if (!H) return;
       const mk = (code, label, color) => ({ label, color, data: H.chp.filter((r) => r[code] != null).map((r) => ({ year: r.year, value: r[code], n: 0, extra: '' })) });
-      C.lines(host, { title: 'Koostootmisjaamade toodang', subtitle: 'Koostootmisjaamade toodetud soojus- ja elektrienergia, GWh aastas (Statistikaamet, KE034).', unit: 'GWh', dec: 0, axisDec: 0, nName: '–', series: [mk('PROD_H_CHP', 'Soojusenergia', SLOTS[3]), mk('PROD_E_CHP', 'Elektrienergia', SLOTS[0])],
+      C.lines(host, { title: 'Koostootmisjaamade toodang', subtitle: 'Koostootmisjaamade toodetud soojus- ja elektrienergia, GWh aastas (Statistikaamet, KE034).', unit: 'GWh', dec: 0, axisDec: 0, nName: '–', series: [mk('PROD_H_CHP', 'Soojusenergia', SLOTS[1]), mk('PROD_E_CHP', 'Elektrienergia', SLOTS[0])],
         note: 'Koostootmisjaamade genereerimisseadmed kokku; aastad on tabelis puudu (nt 2003). Viimane aasta võib olla esialgne.' });
       const h = H.chp.filter((r) => r.PROD_H_CHP != null), a = at(h, 2010) || first(h), b = last(h);
       const t = last(H.chp), bt = Object.entries(t.heat_by_generator || {}).sort((x, y) => y[1] - x[1])[0];
@@ -103,7 +103,7 @@
     hfuel(host) {
       const H = d.heat; if (!H) return;
       const keys = ['Põlevkivi ja põlevkiviproduktid', 'Maagaas', 'Biomass ja biogaas', 'Kivisüsi ja turvas', 'Jäätmekütus', 'Muud taastuvad'];
-      const colors = { 'Põlevkivi ja põlevkiviproduktid': SLOTS[3], Maagaas: GREY, 'Biomass ja biogaas': SLOTS[1], 'Kivisüsi ja turvas': '#6b7280', 'Jäätmekütus': SLOTS[2], 'Muud taastuvad': SLOTS[0] };
+      const colors = { 'Põlevkivi ja põlevkiviproduktid': SLOTS[3], Maagaas: GREY, 'Biomass ja biogaas': SLOTS[1], 'Kivisüsi ja turvas': C.PAL.GREY_HI, 'Jäätmekütus': SLOTS[2], 'Muud taastuvad': SLOTS[0] };
       const FU = H.fuels.filter((r) => r.output_to_fuel == null || r.output_to_fuel <= 1.2);
       if (!FU.length) { host.innerHTML = '<p class="viz-note">Koostootmisjaamade kütuse andmed on kõigil aastatel puudulikud.</p>'; return; }
       stack(host, FU, keys, { scale: 1000, unit: 'PJ', dec: 1, colors, title: 'Koostootmisjaamade kütus', subtitle: 'Koostootmisjaamades tarbitud kütuse energia kütuseliigi järgi, PJ aastas (Statistikaamet, KE035).', note: 'Taastuvaks on loetud biomass, biogaas ja muud taastuvad allikad; jäätmekütust ei loeta taastuvaks (taastuv osa ei ole tabelis eraldatud). Aastad, mil koostootmise kasulik toodang ületab kütuse energia (puudulikud kütuseandmed, nt enne 2011), on välja jäetud. Viimane aasta võib olla esialgne.' });
@@ -117,7 +117,7 @@
       const H = d.heat; if (!H) return;
       const A = H.monthly.annual;
       const mk = (key, label, color) => ({ label, color, data: A.filter((r) => r[key] != null).map((r) => ({ year: r.year, value: r[key], n: 0, extra: '' })) });
-      C.lines(host, { title: 'Soojus- ja elektrienergia toodang', subtitle: 'Kuise toodangu aastasumma (ainult täisaastad), GWh (Statistikaamet, KE20).', unit: 'GWh', dec: 0, axisDec: 0, nName: '–', series: [mk('heat_gwh', 'Soojusenergia', SLOTS[3]), mk('electricity_gwh', 'Elektrienergia', SLOTS[0])],
+      C.lines(host, { title: 'Soojus- ja elektrienergia toodang', subtitle: 'Kuise toodangu aastasumma (ainult täisaastad), GWh (Statistikaamet, KE20).', unit: 'GWh', dec: 0, axisDec: 0, nName: '–', series: [mk('heat_gwh', 'Soojusenergia', SLOTS[1]), mk('electricity_gwh', 'Elektrienergia', SLOTS[0])],
         note: 'KE20 on toodanguindeksi aluseks olev tootmine; ei ole jaotatud tootja tüübi järgi, seega ei ole võrreldav koostootmise tabeliga täpselt. Soojatoodang sõltub talvede külmusest (kütteperiood) ning ei ole kliimakorrigeeritud.' });
       const h = A.filter((r) => r.heat_gwh != null), a = first(h), b = last(h);
       const mn = h.reduce((x, r) => (r.heat_gwh < x.heat_gwh ? r : x), h[0]), mx = h.reduce((x, r) => (r.heat_gwh > x.heat_gwh ? r : x), h[0]);

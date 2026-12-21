@@ -4,9 +4,8 @@
   const C = window.KaurCharts;
   const { fmt, sgn } = C;
   const { el, frame, responsive, niceTicks, wrapLines, multiline, hover, axisY, sequential } = C.kit;
-  // Fixed categorical order (validated palette slots); entity -> colour never changes with filtering.
-  const SLOTS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948'];
-  const GREY = '#8c8b86';
+  // Fixed categorical order; entity -> colour never changes with filtering.
+  const { SLOTS, GREY } = C.PAL;
   const FUEL_COLOR = { 'Põlevkivi': SLOTS[3], 'Põlevkiviõli': SLOTS[5], 'Maagaas': SLOTS[1], 'Puit ja biomass': SLOTS[0], 'Tööstus- ja muud gaasid': SLOTS[2], 'Jäätmed': SLOTS[4], 'Turvas': SLOTS[7], 'Nafta- ja veeldatud gaasid': SLOTS[6] };
 
   /* Stacked bars by year. series: [{key,label,color,values:Map(year->value)}] */

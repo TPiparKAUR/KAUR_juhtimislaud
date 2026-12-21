@@ -18,7 +18,7 @@
   const mt = (t) => `${fmt(t / 1e6, 1)} Mt`;
   const amt = (t) => (t >= 1e6 ? mt(t) : `${fmt(t / 1e3, 0)} kt`);
 
-  const FLOWC = { 'Jäätmeteke': 0, 'Taaskasutamine': 2, 'Ladestatud prügilasse': 3, 'Saadud kodumajapidamistelt': 4 };
+  const FLOWC = { 'Jäätmeteke': 0, 'Taaskasutamine': 2, 'Ladestatud prügilasse': 1, 'Saadud kodumajapidamistelt': 6 };
   function stream(host, key) {
     const st = d.streams && d.streams[key];
     if (!st) { host.innerHTML = '<p class="viz-note">Selle vooluga seotud andmeid ei ole.</p>'; return; }

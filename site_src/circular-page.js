@@ -32,7 +32,7 @@
     cdecouple(host) {
       const mk = (label, color, key) => ({ label, color, data: DC.filter((r) => r[key] != null).map((r) => ({ year: r.year, value: r[key], n: 0, extra: '' })) });
       C.lines(host, { title: 'Majandus, materjalitarbimine ja jäätmeteke', subtitle: `Indeks, ${d.decoupling.base_year} = 100: reaalne SKP, kodumaine materjalitarbimine (DMC), jäätmeteke kokku ning ilma mäetööstuse ja termiliste protsesside jäätmeteta.`, unit: '', dec: 0, axisDec: 0, nName: '–',
-        series: [mk('Reaalne SKP', SLOTS[0], 'gdp'), mk('DMC', SLOTS[2], 'dmc'), mk('Jäätmeteke kokku', GREY, 'waste'), mk('Jäätmeteke ilma 01 ja 10', SLOTS[3], 'waste_other')], ref: { value: 100, label: `${d.decoupling.base_year} = 100` },
+        series: [mk('Reaalne SKP', SLOTS[0], 'gdp'), mk('DMC', SLOTS[2], 'dmc'), mk('Jäätmeteke kokku', GREY, 'waste'), mk('Jäätmeteke ilma 01 ja 10', SLOTS[1], 'waste_other')], ref: { value: 100, label: `${d.decoupling.base_year} = 100` },
         note: 'Indeksite võrdlus on kirjeldav: SKP struktuuri muutus, kaubandus ja jäätmete klassifikatsiooni muutus mõjutavad indekseid. Jäätmeteke sõltub mäetööstuse ja põlevkivisektori mahust, mis ei järgi SKP-d.' });
       const x = last(DC);
       /* The waste series starts at its own minimum, so growth since the base year overstates the trend. */
@@ -58,7 +58,7 @@
       const other = pts((r) => { const m = { treated: r.treated_mining_energy, landfilled: r.landfilled_mining_energy }, t = out(r, m); return t > 0 ? [(100 * (r.recovery - r.recovery_mining_energy)) / t, `ilma 01 ja 10: taaskasutatud ${Mt(r.recovery - r.recovery_mining_energy)}, väljaminek ${Mt(t)}`] : null; });
       const lf = pts((r) => { const m = { treated: r.treated_mining_energy, landfilled: r.landfilled_mining_energy }, t = out(r, m); return t > 0 ? [(100 * (r.landfilled - r.landfilled_mining_energy)) / t, `ilma 01 ja 10: ladestatud ${Mt(r.landfilled - r.landfilled_mining_energy)}, väljaminek ${Mt(t)}`] : null; });
       C.lines(host, { title: 'Jäätmete taaskasutus ja ladestamine', subtitle: 'Taaskasutatud ja ladestatud osa jäätmete väljaminekust (ettevõttes töödeldud + ladestatud prügilasse), %; kõik jäätmed ning ilma peatükkideta 01 ja 10.', unit: '%', dec: 0, axisDec: 0, nName: '–',
-        series: [{ label: 'Taaskasutus, kõik jäätmed', color: SLOTS[1], data: all }, { label: 'Taaskasutus, ilma 01 ja 10', color: SLOTS[0], data: other }, { label: 'Ladestatud, ilma 01 ja 10', color: SLOTS[3], data: lf }],
+        series: [{ label: 'Taaskasutus, kõik jäätmed', color: SLOTS[1], data: all }, { label: 'Taaskasutus, ilma 01 ja 10', color: SLOTS[0], data: other }, { label: 'Ladestatud, ilma 01 ja 10', color: SLOTS[2], data: lf }],
         note: 'Väljaminek = ettevõttes töödeldud kogus (taaskasutus + kõrvaldamine) + prügilasse ladestatud kogus; teistele antud ja eksporditud kogused ei ole nimetajas. Taaskasutus hõlmab kõiki taaskasutustoiminguid (sh energiakasutus); aasta kogus võib sisaldada varasemate aastate varusid. Osakaal ei ole ELi ringlusmäär.' + (skipped.length ? ` Välja on jäetud ${skipped.join(', ')}: töödeldud kogus ei võrdu taaskasutuse ja kõrvaldamise summaga.` : '') });
       const o = last(other), p0 = first(other), l = last(lf);
       C.punch(host, `Taaskasutatud osa jäätmete väljaminekust (ilma peatükkideta 01 ja 10) oli ${fmt(p0.value, 0)}% (${p0.year}) ja ${fmt(o.value, 0)}% (${o.year}), ladestatud osa ${fmt(first(lf).value, 0)}% → ${fmt(l.value, 0)}%; see on tabelist arvutatud osakaal (energiakasutus on taaskasutuses sees), mitte ELi ringlusmäär.`);

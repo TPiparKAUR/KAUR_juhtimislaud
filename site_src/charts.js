@@ -132,6 +132,16 @@
     return mix(css('--seq-lo'), css('--seq-hi'), t);
   }
 
+  /* Palette: CSS variables, so every chart follows the light or dark theme without redrawing. */
+  const v = (name) => `var(--${name})`;
+  const PAL = {
+    SLOTS: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'].map(v),
+    GREY: v('grey'), GREY_LO: v('grey-lo'), GREY_HI: v('grey-hi'),
+    CLS: { 1: v('cls1'), 2: v('cls2'), 3: v('cls3'), 4: v('cls4'), 5: v('cls5') },
+    CONS: { 1: v('cls2'), 2: v('cons2'), 3: v('cls4') },
+    CHANGE: { improved: v('cls2'), same: v('same'), worsened: v('cls5') },
+  };
+
   /* ---- scaffolding: figure with title, svg host, legend, table view ---- */
   function frame(host, { title, subtitle, legend, table, note }) {
     host.innerHTML = '';
@@ -426,7 +436,7 @@
   }
 
   window.KaurCharts = {
-    annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch,
+    annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
     kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, diverging, sequential, median, MINUS },
   };
 })();

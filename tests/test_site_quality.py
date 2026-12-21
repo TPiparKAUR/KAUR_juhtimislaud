@@ -20,13 +20,15 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from itertools import combinations
+from typing import Any, Literal
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import Browser
 
 from tests import test_site_charts as charts
+from tests.color_vision import ciede2000, separation
 
 site = charts.site
 browser = charts.browser
@@ -221,3 +223,43 @@ def test_body_is_revealed_even_if_the_ready_script_fails(browser: Browser, site:
     )
     assert page.locator("main h2").first.is_visible()
     page.close()
+
+
+# Two legend colours of a chart must stay apart for readers with red-green colour blindness too.
+# 10 is commonly read as "distinct at a glance"; 14 leaves room for thin lines and small markers.
+MIN_SEPARATION = 14
+LEGENDS = """() => [...document.querySelectorAll('.viz')].map((v) => [
+  v.querySelector('.viz-title')?.textContent,
+  [...v.querySelectorAll(':scope > .viz-legend .sw:is(.sw-box,.sw-dot,.sw-sq,.sw-dia,.sw-tri)')]
+    .map((s) => getComputedStyle(s).backgroundColor.match(/[\\d.]+/g).slice(0, 3).map(Number)),
+]).filter((x) => x[1].length > 1)"""
+
+
+def test_colour_difference_matches_the_reference_implementation() -> None:
+    """Pairs 1 and 17 of the CIEDE2000 test data of Sharma, Wu & Dalal (2005)."""
+    first = ciede2000((50.0, 2.6772, -79.7751), (50.0, 0.0, -82.7485))
+    assert first == pytest.approx(2.0425, abs=1e-4)
+    large = ciede2000((50.0, 2.5, 0.0), (73.0, 25.0, -18.0))
+    assert large == pytest.approx(27.1492, abs=1e-4)
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_chart_colours_are_told_apart_without_red_green_vision(
+    browser: Browser, site: str, scheme: Literal["light", "dark"]
+) -> None:
+    context = browser.new_context(color_scheme=scheme)
+    too_close, charts_seen = [], 0
+    for path in PAGES:
+        page = context.new_page()
+        page.route("**/public.tableau.com/**", lambda r: r.abort())
+        page.goto(f"{site}/{path}", wait_until="networkidle")
+        for title, colours in page.evaluate(LEGENDS):
+            charts_seen += 1
+            worst = min(separation(tuple(a), tuple(b)) for a, b in combinations(colours, 2))
+            if worst < MIN_SEPARATION:
+                too_close.append(f"{path}: {title} ({worst:.1f})")
+        page.close()
+    context.close()
+    assert charts_seen > 20
+    assert too_close == []

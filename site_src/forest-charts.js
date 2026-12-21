@@ -4,7 +4,8 @@
   const C = window.KaurCharts;
   const { fmt } = C;
   const { el, frame, responsive, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY } = C.kit;
-  const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#4a3aa7', '#008300', '#e34948'];
+  const { SLOTS, GREY } = C.PAL;
+  const COLORS = [0, 1, 2, 3, 4, 6, 5, 7].map((i) => SLOTS[i]);
   const pct = (e) => (e == null ? '–' : `±${fmt(100 * e, 1)}%`);
   const lo = (r) => r.value * (1 - (r.err ?? 0));
   const hi = (r) => r.value * (1 + (r.err ?? 0));
@@ -15,7 +16,7 @@
     const rows = years.map((y) => [String(y), ...o.series.flatMap((s) => { const r = s.data.find((x) => x.year === y); return r ? [fmt(r.value, o.dec), pct(r.err)] : ['–', '–']; })]);
     const stage = frame(host, {
       title: o.title, subtitle: o.subtitle,
-      legend: [...o.series.map((s) => ['dot', s.color, s.label]), ['band', '#8c8b86', 'suhteline viga (±, 95%, eeldatud)']],
+      legend: [...o.series.map((s) => ['dot', s.color, s.label]), ['band', GREY, 'suhteline viga (±, 95%, eeldatud)']],
       table: { head: ['Aasta', ...o.series.flatMap((s) => [`${s.label} (${o.unit})`, `${s.label}: viga`])], rows }, note: o.note,
     });
     responsive(stage, (box, w) => {
@@ -45,7 +46,7 @@
     const rows = o.cats.map((c) => [c.label, ...c.points.flatMap((p) => [fmt(p.value, o.dec), pct(p.err)])]);
     const stage = frame(host, {
       title: o.title, subtitle: o.subtitle,
-      legend: [...names.map((n) => ['box', n.color, n.name]), ['whisk', '#51605a', 'viga (±, 95%, eeldatud)']],
+      legend: [...names.map((n) => ['box', n.color, n.name]), ['whisk', 'var(--ink-2)', 'viga (±, 95%, eeldatud)']],
       table: { head: ['', ...names.flatMap((n) => [`${n.name} (${o.unit})`, `${n.name}: viga`])], rows }, note: o.note,
     });
     responsive(stage, (box, w) => {

@@ -74,7 +74,7 @@
     spgroups(host) {
       const g = ss.by_group.slice(0, 10);
       const cats = g.map((x) => ({ label: x.name, counts: { 1: x.by_category['I kategooria'], 2: x.by_category['II kategooria'], 3: x.by_category['III kategooria'] }, n: x.by_category['I kategooria'] + x.by_category['II kategooria'] + x.by_category['III kategooria'] }));
-      C.natureClasses(host, { cats, names: { 1: 'I kategooria', 2: 'II kategooria', 3: 'III kategooria' }, colors: { 1: '#c8312b', 2: '#ef8a2b', 3: '#e3c32b' }, title: 'Kaitsealuste liikide leiukohad rühmiti ja kaitsekategooriati', subtitle: 'Osakaal rühma kategooriaga leiukohtadest, %; n = leiukohtade arv.', height: 330,
+      C.natureClasses(host, { cats, names: { 1: 'I kategooria', 2: 'II kategooria', 3: 'III kategooria' }, colors: { 1: C.PAL.CLS[5], 2: C.PAL.CLS[4], 3: C.PAL.CLS[3] }, title: 'Kaitsealuste liikide leiukohad rühmiti ja kaitsekategooriati', subtitle: 'Osakaal rühma kategooriaga leiukohtadest, %; n = leiukohtade arv.', height: 330,
         note: 'Kaitsekategooriata liigid (nt täpsustamata) on välja jäetud. Leiukohtade arv ei ole arvukuse mõõt.' });
       const top = g[0], mam = g.find((x) => x.name === 'Imetajad');
       C.punch(host, `Kõige rohkem leiukohti on rühmas ${top.name.toLowerCase()} (${fmt(top.sites, 0)} leiukohta ${fmt(top.species, 0)} liigil)${mam ? `; imetajatel on I kategooria osakaal ${fmt(share(mam.by_category['I kategooria'], mam.sites), 0)}%` : ''}, aga see kirjeldab registreerimist, mitte arvukust.`);

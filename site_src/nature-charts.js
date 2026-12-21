@@ -6,7 +6,7 @@
   const { el, frame, responsive, hover } = C.kit;
   const { stackedBars, SLOTS } = C;
   const pct = (a, b) => (b ? (100 * a) / b : 0);
-  const CONS = { 1: '#2e9e44', 2: '#8cc152', 3: '#ef8a2b' };
+  const { CONS, CHANGE } = C.PAL;
   const CONS_NAMES = { 1: 'Väga hästi säilinud', 2: 'Hästi säilinud', 3: 'Keskmiselt või vähe säilinud' };
   const SP_NAMES = { 1: 'Eeskujulik', 2: 'Hea', 3: 'Keskmine või vähenenud' };
 
@@ -41,7 +41,7 @@
 
   function paired(host, o) {
     const p = o.paired, rows = [{ label: o.label, n: p.n, v: p }];
-    const series = [['improved', 'Paranes', '#2e9e44'], ['same', 'Sama klass', '#a7b1ab'], ['worsened', 'Halvenes', '#c8312b']].map(([key, label, color]) => ({
+    const series = [['improved', 'Paranes', CHANGE.improved], ['same', 'Sama klass', CHANGE.same], ['worsened', 'Halvenes', CHANGE.worsened]].map(([key, label, color]) => ({
       key, label, color, values: new Map(rows.map((r) => [r.label, pct(r.v[key], r.n)])) }));
     stackedBars(host, { years: rows.map((r) => r.label), scale: 1, unit: '%', dec: 0, height: 200, noLabels: true, series, coverage: new Map(rows.map((r) => [r.label, r.n])), title: o.title, subtitle: o.subtitle, note: o.note });
   }
