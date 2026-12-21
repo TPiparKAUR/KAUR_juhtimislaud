@@ -169,7 +169,7 @@ def test_arrow_keys_move_between_marks_and_keep_a_single_tab_stop(
 def test_slow_data_does_not_shift_the_layout(browser: Browser, site: str) -> None:
     """On a slow connection the data arrives late; the visible part must still not move.
 
-    While loading, the heading and lead text are shown (they sit above every chart and so
+    While loading, the heading and contents list are shown (they sit above every chart and so
     cannot move) and the headings below are held back; once the data is in, CLS stays <= 0.1.
     Latency is emulated through the DevTools protocol, which delays every request without
     blocking the test (a sleeping route handler would stall Playwright's own event loop).
@@ -186,7 +186,7 @@ def test_slow_data_does_not_shift_the_layout(browser: Browser, site: str) -> Non
     page.goto(f"{site}/vesi.html", wait_until="domcontentloaded")
     # DOMContentLoaded has fired but the data requests are still 600 ms away.
     assert page.locator("main h1").is_visible()
-    assert page.locator("main .lead").first.is_visible()
+    assert page.locator("main .toc").is_visible()
     assert not page.locator("main h2").first.is_visible()  # held back until charts mount
     page.wait_for_function(
         "!document.documentElement.classList.contains('js-loading')", timeout=9000

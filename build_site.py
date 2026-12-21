@@ -18,9 +18,12 @@ import html
 import logging
 import shutil
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
+
+import site_hub as hub
 
 LOG = logging.getLogger("build_site")
 GROUP_PREFIX = "Keskkonnaülevaade: "
@@ -351,20 +354,26 @@ nav.topics ul{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;ma
 nav.topics a{display:inline-block;padding:.25rem .7rem;border:1px solid var(--line);
 border-radius:1rem;text-decoration:none}
 nav.topics a[aria-current=page]{background:var(--accent);color:var(--bg)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:1rem;
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(19rem,100%),1fr));gap:1rem;
 list-style:none;padding:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:1rem;
 height:100%}
 .card h3{margin-top:0}.muted{color:var(--muted)}
 figure.viz{margin:2rem 0}figure.viz iframe{width:100%;height:42rem;border:1px solid var(--line);
 border-radius:.5rem;background:#fff}
-.js-loading main>:not(h1):not(.lead):not(.chart-first){visibility:hidden}
+.js-loading main>:not(h1):not(.lead):not(.above):not(.chart-first){visibility:hidden}
 .skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--bg);
 padding:.5rem}
 .toc{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.6rem 1rem;
 margin:1rem 0}.toc>b{display:block}.toc ul{list-style:none;margin:0;padding:0}
 .toc>ul>li{padding:.2rem 0}.toc ul ul{display:inline}.toc ul ul li{display:inline-block;
 margin-left:.9rem;font-size:.9rem}h2[id]{scroll-margin-top:.5rem}
+.headlines{list-style:none;margin:.5rem 0 0;padding:0}.headlines li{margin:0 0 .8rem}
+.headlines a{color:var(--fg);text-decoration:none;display:block}
+.headlines a:hover span{text-decoration:underline}
+.headlines b{display:block;font-size:1.6rem;line-height:1.2;color:var(--accent)}
+.headlines .muted{font-size:.9rem}.status{margin:.5rem 0 1rem;color:var(--muted)}
+.status summary{cursor:pointer}
 .kbd{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 main:has(svg[role=img] :focus-visible) .kbd{position:fixed;left:50%;bottom:1rem;width:max-content;
 max-width:90vw;height:auto;clip-path:none;transform:translateX(-50%);background:var(--fg);
@@ -468,6 +477,7 @@ def layout(
     current: str,
     prefix: str,
     features: frozenset[str] = frozenset(),
+    owners: Sequence[str] = (),
 ) -> str:
     links = "".join(
         f'<li><a href="{prefix}{t.slug}.html"'
@@ -507,7 +517,7 @@ def layout(
             "</h1>",
             "</h1>"
             # Read by screen readers here; shown to sighted users once a chart has keyboard focus.
-            '<p class="kbd lead">Klaviatuuriga: Tab liigub graafikult graafikule, '
+            '<p class="kbd above">Klaviatuuriga: Tab liigub graafikult graafikule, '
             "nooleklahvid liiguvad andmepunktide vahel.</p>",
             1,
         )
@@ -521,28 +531,32 @@ def layout(
 <a class="brand" href="{prefix}index.html">Keskkonnaülevaade</a>
 <nav class="topics" aria-label="Teemad"><ul>{links}</ul></nav></div></header>
 <main id="main" class="wrap">{body}</main>
-<footer><div class="wrap">Andmed: Keskkonnaagentuur (KAUR),
+<footer><div class="wrap">Andmed: {e(", ".join(owners) or hub.KAUR)}.
 <a href="https://keskkonnaportaal.ee/">keskkonnaportaal.ee</a>.
 Vaated on Tableau Public sisu.</div></footer>
 {scripts}</body></html>
 """
 
 
-def render_index(topics: list[Topic], features: frozenset[str] = frozenset()) -> str:
+def render_index(
+    topics: list[Topic],
+    features: frozenset[str] = frozenset(),
+    results: hub.Results | None = None,
+) -> str:
+    res = results or {}
+    titles = {t.slug: t.title for t in topics}
     cards = "".join(
         f'<li><div class="card"><h3><a href="{t.slug}.html">{e(t.title)}</a></h3>'
-        f"<p>{e(t.summary) if t.summary else ''}</p>"
-        f'<p class="muted">{len(t.views)} vaadet'
+        + (f"<p>{e(t.summary)}</p>" if t.summary else "")
+        + hub.headlines_html(t.slug, res)
         + (
-            " · seotud: "
-            + ", ".join(
-                f'<a href="{r}.html">{e(next(x.title for x in topics if x.slug == r))}</a>'
-                for r in t.related
-            )
+            '<p class="muted">Seotud: '
+            + ", ".join(f'<a href="{r}.html">{e(titles[r])}</a>' for r in t.related)
+            + "</p>"
             if t.related
             else ""
         )
-        + "</p></div></li>"
+        + "</div></li>"
         for t in topics
     )
     hero = ""
@@ -566,12 +580,15 @@ def render_index(topics: list[Topic], features: frozenset[str] = frozenset()) ->
         )
     body = (
         "<h1>Keskkonnaülevaade</h1>"
-        '<p class="lead">Eesti keskkonnaseisundi teemad ühes kohas: iga teema all on vaated ja '
-        "teemade omavahelised seosed.</p>"
-        f"{hero}<h2>Teemad</h2>"
-        f'<ul class="grid">{cards}</ul>'
+        '<p class="lead">Eesti keskkonnaseisundi peamised näitajad teemade kaupa. Arv viib '
+        "graafikuni, mille lehel on ka andmeallikas, meetod ja piirangud.</p>"
+        + hub.status_html([f for f in hub.DATA if f in features], res)
+        + '<h2 class="above">Teemad ja peamised näitajad</h2>'
+        f'<ul class="grid above">{cards}</ul>'
+        f"{hero}"
     )
-    return layout("Keskkonnaülevaade", body, topics, "", "", features)
+    owners = hub.owners(f for f in hub.DATA if f in features)
+    return layout("Keskkonnaülevaade", body, topics, "", "", features, owners)
 
 
 def contents(blocks: list[tuple[str, list[tuple[str, str]]]], views: bool) -> str:
@@ -589,11 +606,16 @@ def contents(blocks: list[tuple[str, list[tuple[str, str]]]], views: bool) -> st
         )
     if views:
         items += '<li><a href="#tableau">Keskkonnaportaali vaated (Tableau)</a></li>'
-    cls = "toc lead multi" if len(blocks) > 1 else "toc lead"
+    cls = "toc above multi" if len(blocks) > 1 else "toc above"
     return f'<nav class="{cls}" aria-label="Sellel lehel"><b>Sellel lehel</b><ul>{items}</ul></nav>'
 
 
-def render_topic(topic: Topic, topics: list[Topic], features: frozenset[str] = frozenset()) -> str:
+def render_topic(
+    topic: Topic,
+    topics: list[Topic],
+    features: frozenset[str] = frozenset(),
+    results: hub.Results | None = None,
+) -> str:
     figs = "".join(
         f'<figure class="viz"><figcaption><h2>{e(v.title)}</h2></figcaption>'
         f'<iframe src="{e(v.embed_url)}" title="{e(v.title)}" loading="lazy"></iframe>'
@@ -637,6 +659,7 @@ def render_topic(topic: Topic, topics: list[Topic], features: frozenset[str] = f
         f"<h1>{e(topic.title)}</h1>"
         + (f'<p class="lead">{e(topic.summary)}</p>' if topic.summary else "")
         + (f'<dl class="lead">{meta}</dl>' if meta else "")
+        + hub.status_html([k for k, _ in blocks], results or {})
         + sections
         + figs
         + related
@@ -649,6 +672,7 @@ def render_topic(topic: Topic, topics: list[Topic], features: frozenset[str] = f
         topic.slug,
         "",
         used,
+        hub.owners(k for k, _ in blocks),
     )
 
 
@@ -694,10 +718,11 @@ def build(
     if features:
         shutil.copytree(ASSET_DIR, out / "assets", dirs_exist_ok=True)
     feats = frozenset(features)
-    written[0].write_text(render_index(topics, feats), encoding="utf-8")
+    results = hub.load(inputs)
+    written[0].write_text(render_index(topics, feats, results), encoding="utf-8")
     for t in topics:
         path = out / f"{t.slug}.html"
-        path.write_text(render_topic(t, topics, feats), encoding="utf-8")
+        path.write_text(render_topic(t, topics, feats, results), encoding="utf-8")
         written.append(path)
     (out / ".nojekyll").write_text("", encoding="utf-8")
     return written

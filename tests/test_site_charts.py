@@ -5,8 +5,10 @@ from __future__ import annotations
 import functools
 import http.server
 import json
+import re
 import socketserver
 import threading
+import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -405,3 +407,19 @@ def test_minor_waste_flows_open_on_request(browser: Browser, site: str) -> None:
     page.wait_for_timeout(200)
     assert charts.count() == 12
     page.close()
+
+
+def test_hub_links_and_footers_match_the_topic_pages(site: str) -> None:
+    """Headline links lead to existing sections, and each page names its real data publishers."""
+
+    def html_of(path: str) -> str:
+        with urllib.request.urlopen(f"{site}/{path}") as r:
+            return str(r.read().decode("utf-8"))
+
+    hub_html = html_of("index.html")
+    links = re.findall(r'<li><a href="([\w-]+\.html)#([\w-]+)"><b>', hub_html)
+    assert len({page for page, _ in links}) >= 6
+    for page, anchor in links:
+        assert f'id="{anchor}"' in html_of(page), (page, anchor)
+    assert "Andmed: Statistikaamet, Eurostat, Keskkonnaagentuur." in html_of("energeetika.html")
+    assert "Andmed: Keskkonnaagentuur." in html_of("mets.html")
