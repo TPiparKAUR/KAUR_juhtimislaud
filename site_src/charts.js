@@ -31,6 +31,47 @@
     return { ticks: out, step };
   }
 
+  /* Ticks for a scale that ends at the last tick: niceTicks stops *below* the maximum, so a line
+     drawn on that scale would leave the chart and run through the title. */
+  function axisTicks(min, max, n = 5) {
+    const { ticks, step } = niceTicks(min, max, n);
+    if (!ticks.length) ticks.push(Math.floor(min / step) * step);
+    if (ticks[0] > min + 1e-9) ticks.unshift(ticks[0] - step);
+    if (ticks[ticks.length - 1] < max - 1e-9) ticks.push(ticks[ticks.length - 1] + step);
+    return ticks.map((t) => Math.round(t / step) * step);
+  }
+
+  /* Years to label: about n of them and always the last one, without a neighbour that would touch it. */
+  function yearLabels(years, n = 8) {
+    const step = Math.max(1, Math.ceil(years.length / n)), last = years.length - 1;
+    return years.filter((_, i) => i === last || (i % step === 0 && last - i >= step * 0.75));
+  }
+
+  /* Category labels wrapped to the width of their band (about 6.2 px per character). */
+  function wrapLines(text, width) {
+    const cap = Math.max(4, Math.floor(width / 6.2)), lines = [''];
+    for (const word of String(text).split(/\s+/)) {
+      const cur = lines[lines.length - 1], w = word.length > cap ? `${word.slice(0, cap - 1)}…` : word;
+      if (!cur) lines[lines.length - 1] = w;
+      else if (`${cur} ${w}`.length <= cap) lines[lines.length - 1] = `${cur} ${w}`;
+      else lines.push(w);
+    }
+    return lines.length > 3 ? [...lines.slice(0, 2), `${lines[2].slice(0, cap - 1)}…`] : lines;
+  }
+  function multiline(parent, x, y, lines, cls) {
+    const t = el('text', { x, y, 'text-anchor': 'middle', class: cls }, parent);
+    lines.forEach((l, i) => el('tspan', { x, dy: i ? 12 : 0 }, t, l));
+    return t;
+  }
+
+  /* SVG path through [year, value] points; a missing year breaks the line instead of being bridged.
+     Series with a regular longer step (every second or fifth year) are drawn as continuous. */
+  function linePath(pts, x, y) {
+    const gaps = pts.slice(1).map((p, i) => p[0] - pts[i][0]).sort((a, b) => a - b);
+    const usual = gaps.length ? gaps[gaps.length >> 1] : 1;
+    return pts.map((p, i) => `${i && p[0] - pts[i - 1][0] <= usual ? 'L' : 'M'}${x(p[0])},${y(p[1])}`).join('');
+  }
+
   function median(a) {
     const s = a.filter((v) => v !== null && !Number.isNaN(v)).sort((x, y) => x - y);
     if (!s.length) return NaN;
@@ -386,6 +427,6 @@
 
   window.KaurCharts = {
     annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch,
-    kit: { el, frame, responsive, niceTicks, hover, axisY, diverging, sequential, median, MINUS },
+    kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, diverging, sequential, median, MINUS },
   };
 })();

@@ -77,7 +77,8 @@
           if (v !== undefined && v !== null) hover(rect, () => `<b>${r.label}, ${o.colLabel(c)}</b><br>${o.tip(v)}`);
         });
       });
-      o.cols.forEach((c, ci) => { if (o.showCol(c, ci)) el('text', { x: m.l + cw * ci + cw / 2, y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, o.colLabel(c)); });
+      const every = Math.max(1, Math.ceil((Math.max(...o.cols.map((c) => String(o.colLabel(c)).length)) * 6.4 + 5) / cw));
+      o.cols.forEach((c, ci) => { if (o.showCol(c, ci) && ci % every === 0) el('text', { x: m.l + cw * ci + cw / 2, y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, o.colLabel(c)); });
     });
   }
 

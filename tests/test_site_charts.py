@@ -265,3 +265,48 @@ def test_every_chart_has_a_punchline(browser: Browser, site: str, path: str) -> 
     texts = page.eval_on_selector_all(".viz-punch", "els => els.map(e => e.textContent)")
     assert all(t.strip() and "undefined" not in t and "NaN" not in t for t in texts)
     page.close()
+
+
+OVERFLOW_JS = """() => {
+  const bad = [];
+  for (const svg of document.querySelectorAll('svg[role=img]')) {
+    const top = svg.getBoundingClientRect().top;
+    for (const m of svg.querySelectorAll('circle, path, rect'))
+      if (m.getBoundingClientRect().height && m.getBoundingClientRect().top < top - 1) {
+        bad.push(svg.getAttribute('aria-label'));
+        break;
+      }
+  }
+  return bad;
+}"""
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("path", PUNCH_PAGES)
+def test_no_mark_is_drawn_outside_its_chart(browser: Browser, site: str, path: str) -> None:
+    """The value axis must cover the data; otherwise lines run through the chart title."""
+    page = browser.new_page(viewport={"width": 1000, "height": 800})
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.goto(f"{site}/{path}")
+    page.wait_for_function("!document.documentElement.classList.contains('js-loading')")
+    assert page.evaluate(OVERFLOW_JS) == []
+    page.close()
+
+
+@pytest.mark.browser
+def test_axis_helpers(browser: Browser, site: str) -> None:
+    page = browser.new_page()
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.goto(f"{site}/index.html")
+    page.wait_for_selector("svg[role=img]")
+    kit = "window.KaurCharts.kit"
+    assert page.evaluate(f"{kit}.axisTicks(0, 13000, 5)")[-1] >= 13000
+    low_high = page.evaluate(f"{kit}.axisTicks(430, 495, 5)")
+    assert low_high[0] <= 430 and low_high[-1] >= 495
+    years = page.evaluate(f"{kit}.yearLabels(Array.from({{length: 35}}, (_, i) => 1990 + i), 8)")
+    assert years[-1] == 2024 and years[-1] - years[-2] >= 3
+    # A missing year breaks the line; a regular two-year step does not.
+    path = f"{kit}.linePath({{pts}}, (v) => v, (v) => v)"
+    assert page.evaluate(path.format(pts="[[2017,1],[2018,1],[2020,1],[2021,1]]")).count("M") == 2
+    assert page.evaluate(path.format(pts="[[2016,1],[2018,1],[2020,1]]")).count("M") == 1
+    page.close()

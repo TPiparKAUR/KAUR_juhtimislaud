@@ -3,7 +3,7 @@
   'use strict';
   const C = window.KaurCharts;
   const { fmt, sgn } = C;
-  const { el, frame, responsive, niceTicks, hover, axisY, sequential } = C.kit;
+  const { el, frame, responsive, niceTicks, wrapLines, multiline, hover, axisY, sequential } = C.kit;
   // Fixed categorical order (validated palette slots); entity -> colour never changes with filtering.
   const SLOTS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948'];
   const GREY = '#8c8b86';
@@ -21,7 +21,13 @@
       table: { head: ['Aasta', ...o.series.map((s) => s.label), 'Kokku'], rows }, note: o.note,
     });
     responsive(stage, (box, w) => {
-      const m = { l: 52, r: 12, t: 24, b: 40 }, h = o.height || 300;
+      const m = { l: 52, r: 12, t: 24, b: 40 };
+      // Categories (not years) keep every label: wrap it to the band and make room below the axis.
+      const named = years.some((v) => !/^\d{4}$/.test(String(v)));
+      const slant = named && (w - m.l - m.r) / years.length < 52; // too narrow to wrap: slanted text
+      const labels = named && !slant ? years.map((v) => wrapLines(v, (w - m.l - m.r) / years.length - 4)) : [];
+      const extra = slant ? 72 : 12 * (Math.max(1, ...labels.map((l) => l.length)) - 1), h = (o.height || 300) + extra;
+      m.b += extra;
       const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': o.title }, box);
       const hi = Math.max(...totals) * 1.08 / o.scale;
       const { ticks } = niceTicks(0, hi, 5);
@@ -35,12 +41,14 @@
           const v = (s.values.get(yr) || 0) / o.scale;
           if (v <= 0) return;
           const r = el('rect', { x: cx - bw / 2, width: bw, y: y(acc + v), height: Math.max(1, y(acc) - y(acc + v) - 2), rx: 2, fill: s.color, tabindex: 0 }, svg);
-          hover(r, () => `<b>${yr}</b><br>${s.label}: <b>${fmt(v, o.dec)} ${o.unit}</b><br>Kokku: ${fmt(totals[i] / o.scale, o.dec)} ${o.unit}${o.coverage ? `<br>${o.coverage.get(yr)} aruannet` : ''}`);
+          hover(r, () => `<b>${yr}</b><br>${s.label}: <b>${fmt(v, o.dec)} ${o.unit}</b><br>Kokku: ${fmt(totals[i] / o.scale, o.dec)} ${o.unit}${o.coverage ? `<br>n = ${o.coverage.get(yr)}` : ''}`);
           acc += v;
         });
-        if (!o.noLabels) el('text', { x: cx, y: y(acc) - 5, 'text-anchor': 'middle', class: 'lbl' }, svg, fmt(acc, o.dec));
-        if (i % Math.max(1, Math.ceil(30 / ((w - m.l - m.r) / years.length))) === 0) el('text', { x: cx, y: h - 22, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr));
-        if (o.coverage && i % Math.max(1, Math.ceil(72 / ((w - m.l - m.r) / years.length))) === 0) el('text', { x: cx, y: h - 8, 'text-anchor': 'middle', class: 'unit' }, svg, `n=${o.coverage.get(yr)}`);
+        if (!o.noLabels && band >= 30) el('text', { x: cx, y: y(acc) - 5, 'text-anchor': 'middle', class: 'lbl' }, svg, fmt(acc, o.dec));
+        if (slant) el('text', { x: cx + 4, y: h - 26 - extra, 'text-anchor': 'end', class: 'tick', transform: `rotate(-45 ${cx + 4} ${h - 26 - extra})` }, svg, yr.length > 17 ? `${yr.slice(0, 16)}…` : yr);
+        else if (named) multiline(svg, cx, h - 22 - extra, labels[i], 'tick');
+        else if (i % Math.max(1, Math.ceil(30 / ((w - m.l - m.r) / years.length))) === 0) el('text', { x: cx, y: h - 22, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr));
+        if (o.coverage && !slant && i % Math.max(1, Math.ceil((named ? 40 : 72) / ((w - m.l - m.r) / years.length))) === 0) el('text', { x: cx, y: h - 8, 'text-anchor': 'middle', class: 'unit' }, svg, `n=${o.coverage.get(yr)}`);
       });
     });
   }

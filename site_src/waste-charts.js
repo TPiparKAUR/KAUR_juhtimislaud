@@ -97,10 +97,11 @@
       el('line', { x1: m.l, x2: w - m.r, y1: y(1), y2: y(1), class: 'grid' }, svg);
       el('text', { x: m.l - 6, y: y(1) + 4, 'text-anchor': 'end', class: 'tick' }, svg, '1,00');
       const band = (w - m.l - m.r) / rows.length;
+      const shown = new Set(C.kit.yearLabels(rows.map((r) => r.aasta), Math.max(3, Math.floor((w - m.l - m.r) / 45))));
       rows.forEach((r, i) => {
         const cx = m.l + band * (i + 0.5);
         if (r.ratio != null) { const c = el('circle', { cx, cy: y(r.ratio), r: 5, fill: SLOTS[0], tabindex: 0 }, svg); hover(c, () => `<b>${r.aasta} → ${r.aasta + 1}</b><br>Suhe: ${fmt(r.ratio, 2)}`); }
-        el('text', { x: cx, y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(r.aasta));
+        if (shown.has(r.aasta)) el('text', { x: cx, y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(r.aasta));
       });
     });
   }
@@ -135,15 +136,15 @@
     const frm = frame(host, { title: o.title, subtitle: o.subtitle, legend: series.map((s) => ['dot', s.color, s.label]),
       table: { head: ['Aasta', ...series.map((s) => `${s.label} (${unit})`)], rows: years.map((y) => [String(y), ...series.map((s) => { const r = s.data.find((x) => x.aasta === y); return r ? fmt(r.tonnes / scale, dec) : '–'; })]) }, note: o.note });
     responsive(frm, (box, w) => {
-      const m = { l: 56, r: 14, t: 16, b: 28 }, h = o.height || 280;
+      const m = { l: 56, r: 14, t: 26, b: 28 }, h = o.height || 280;
       const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': o.title }, box);
-      const { ticks } = C.kit.niceTicks(0, Math.max(...all, 1) / scale * 1.05, 5);
+      const ticks = C.kit.axisTicks(0, Math.max(...all, 1) / scale * 1.02, 5);
       const x = (yr) => m.l + (w - m.l - m.r) * ((yr - years[0]) / (years[years.length - 1] - years[0] || 1));
       const y = (v) => m.t + (h - m.t - m.b) * (1 - (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0] || 1));
       C.kit.axisY(el('g', {}, svg), y, ticks, w, m, unit, dec);
-      for (const yr of years.filter((v, i) => i % Math.ceil(years.length / 8) === 0 || i === years.length - 1)) el('text', { x: x(yr), y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr));
+      for (const yr of C.kit.yearLabels(years, w < 500 ? 5 : 8)) el('text', { x: x(yr), y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr));
       for (const s of series) {
-        el('path', { d: s.data.map((r, i) => `${i ? 'L' : 'M'}${x(r.aasta)},${y(r.tonnes / scale)}`).join(''), fill: 'none', stroke: s.color, 'stroke-width': 2.4 }, svg);
+        el('path', { d: C.kit.linePath(s.data.map((r) => [r.aasta, r.tonnes / scale]), x, y), fill: 'none', stroke: s.color, 'stroke-width': 2.4 }, svg);
         for (const r of s.data) { const c = el('circle', { cx: x(r.aasta), cy: y(r.tonnes / scale), r: 3, fill: s.color, tabindex: 0 }, svg); hover(c, () => `<b>${r.aasta}</b><br>${s.label}: <b>${fmt(r.tonnes / scale, dec)} ${unit}</b>${r.negative_tonnes < 0 ? `<br>sh negatiivseid ${fmt(r.negative_tonnes / scale, dec)} ${unit}` : ''}`); }
       }
     });
