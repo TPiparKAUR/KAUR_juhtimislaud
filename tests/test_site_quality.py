@@ -52,7 +52,8 @@ TAB_STOPS_PER_CHART = """() => [...document.querySelectorAll('.viz-stage > svg')
 UNNAMED_MARKS = """() => [...document.querySelectorAll('.viz-stage > svg')]
   .filter((svg) => [...svg.querySelectorAll('[tabindex]')]
     .some((m) => svg.getAttribute('role') !== 'group' || m.getAttribute('role') !== 'img'
-      || !(m.getAttribute('aria-label') || '').match(/\\d/)))
+      || !(m.getAttribute('aria-label') || '').match(/\\d/)
+      || /undefined|NaN|null/.test(m.getAttribute('aria-label'))))
   .map((svg) => svg.getAttribute('aria-label'))"""
 
 

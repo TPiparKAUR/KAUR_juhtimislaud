@@ -32,7 +32,7 @@
       for (const yr of yearLabels(years, w < 500 ? 5 : 8)) el('text', { x: x(yr), y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr));
       for (const [si, s] of series.entries()) {
         el('path', { d: linePath(s.data.map((r) => [r.year, r.value]), x, y), fill: 'none', stroke: s.color, 'stroke-width': 2.4 }, svg);
-        for (const r of s.data) { const c = marker(svg, SHAPES[si % SHAPES.length], x(r.year), y(r.value), { fill: s.color, tabindex: 0 }); hover(c, () => `<b>${r.year}</b><br>${s.label}: <b>${fmt(r.value, o.dec ?? 1)} ${o.unit ?? '%'}</b><br>${r.extra || `${fmt(r.n, 0)} puud, ${r.plots} prooviala`}`); }
+        for (const r of s.data) { const c = marker(svg, SHAPES[si % SHAPES.length], x(r.year), y(r.value), { fill: s.color, tabindex: 0 }); hover(c, () => `<b>${r.year}</b><br>${s.label}: <b>${fmt(r.value, o.dec ?? 1)} ${o.unit ?? '%'}</b>${r.extra ? `<br>${r.extra}` : r.plots ? `<br>${fmt(r.n, 0)} puud, ${r.plots} prooviala` : ''}`); }
       }
     });
   }
