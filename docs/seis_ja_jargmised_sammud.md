@@ -21,7 +21,15 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 | jaatmed | riigi jäätmestatistika (waste); ringmajandus (circular) |
 
 `pages.yml` ehitab lehe tulemusharudest ja peatub, kui mõni tulemus või plokk puudub. Andmed on seisuga
-05.–28.10.2026; uuendamine on käsitsi.
+05.–28.10.2026.
+
+**Andmete uuendamine:** ainult kasutaja käsul. `uv run python refresh.py all` näitab plaani, `--run` käivitab selle;
+GitHubis on sama nupp „Refresh analyses (on command)“. Kõik analüüsid kestavad hinnanguliselt neli tundi. Uuendajat on
+testitud ainult võltsitud GitHubiga: alusta esimesel korral ühest väikesest analüüsist (`energy`). Ajastus on ainult
+varasemal roomajal `crawl.yml` (kord kuus); see ei muuda lehe andmeid.
+
+Plokk „Küsimused ja vastused“ (`derived_analysis.py`, `site_src/derived-page.js`) arvutatakse lehe ehitamisel avaldatud
+tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`.
 
 ## Uurimisdokumendid
 
@@ -43,11 +51,11 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 
 ## Järgmised valdkonnad (prioriteedi järjekorras; põhjendus `keskkonnaulevaated_analuus.md`)
 
-1. **Vesi (tehtud 2026-10-06)**: veekasutus, veevõtt, heitvesi, reoveekogumisalad, põhjaveevarud. Avatud:
-   põhjaveebilanss (varu vs võtt vajab veehaarde ja varu seost), eutrofeerumine (FÜKE N/P, ühik kinnitamata),
-   nitraat põhjavees, reostuskoormus merre (merre jõudev osa).
+1. **Vesi (tehtud 2026-10-12)**: veekasutus, veevõtt, heitvesi, reoveekogumisalad, põhjaveebilanss. Avatud:
+   eutrofeerumine (FÜKE N/P, ühik kinnitamata),
+   reostuskoormus merre (merre jõudev osa).
 2. **Jäätmed (tehtud 2026-10-06)**: olmejäätmed (ch 20), pakend (15 01), biojäätmete märge. Avatud:
-   ringleva materjali määr ja jäätmed vs SKP (välised allikad), biojäätmete täpne definitsioon, olmejäätmete
+   biojäätmete täpne definitsioon, olmejäätmete
    ametlik määratlus (võib erineda peatükist 20), märgete (sete, metall, probleemtooted) tähendus.
 3. **Liigid / seire (osaliselt tehtud 2026-10-06)**: allikas leitud: `f_keskkonnaseire` (~10 mln rida, KESE
    keskkonnaseire pikk tabel: 2,9 mln liigiga ridu, 8,1 mln arvväärtust, 0,2 mln mõõtemääramatusega; ridu
@@ -72,6 +80,10 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 - Välisõhu seire: jaama tüüp (linn/liiklus/taust) ja mõõtmise samm tabelis puuduvad; plii µg/m³ märgisega read on tõenäoliselt ng/m³ (ühiku märgistus tuleb andmeomanikul kinnitada); ppbv read on välja jäetud.
 - Lindude indeks: lihtsustatud ahelindeks punktloendustest; ekspert peab kinnitama meetodi (TRIM vs ahelindeks), punktide valiku, liigivaliku ja äärmuslike liikide (nt piiritaja, aed-roolind) käsitluse.
 - Suurkiskjad: jahipiirkondade vaatlustabelis muutub aruandluse struktuur (aruandvaid piirkondi sadadest üheni, indikaatorid ainult mõnel aastal); vaja meetodi kirjeldust ja struktuurimuutuste selgitust Keskkonnaagentuurilt.
+- Metsa bilanss: tagavara muutus 2019–2024 on umbes 10 mln m³ aastas (±2,2) väiksem kui juurdekasv miinus raie. Kas juurdekasv on bruto ja kas looduslik suremus on eraldi? Enne vastust graafikut ei avaldata.
+- Korela jaama jõetemperatuur nihkub 2017 (jaam on jõgede soojenemise graafikust välja jäetud); põhjus vajab hüdroloogi selgitust.
+- Soojatoodangu hüpped 2003 ja 2018 ei ole ilmaga seletatavad (sirgest välja jäetud); vajab Statistikaameti selgitust.
+- Litsentsid: Statistikaameti ja Eurostati tingimused on loetud otsingutulemusest, mitte lehelt; KAUR-i litsents on „reeglina“ CC BY 4.0, andmestikuti kinnitamata.
 - Üraskid: allikat avaandmetes ei leitud (otsitud API tabelite ja KESE kataloogi nimedest); vajab Metsaameti/Keskkonnaagentuuri metsakaitse seire andmeallikat.
 - Energeetika: taastuvate osakaal ja energiasõltuvus on bilansist arvutatud (mitte SHARES / Eurostat); ekspert peab kinnitama definitsioonid ja Statistikaameti andmete litsentsi ja viitamise. Koostootmise maagaasi hüpe 2025 (275 → 7934 TJ) vajab Statistikaameti selgitust.
 - Ringmajandus: jäätmete ühik (t) ja jäätmenimistu peatükkide 01/10 tõlgendus on eeldatud; ringleva materjali määr on Eurostatilt (ei ole Statistikaameti tabelist arvutatav). Soojatootmise kütuseandmed enne 2011 on puudulikud (Statistikaameti selgitus vajalik).

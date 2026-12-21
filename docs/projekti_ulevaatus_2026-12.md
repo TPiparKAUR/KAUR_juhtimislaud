@@ -41,8 +41,8 @@ järjestas üks koostaja. „Kontrollitud“ tähendab mõõdetud, arvutatud võ
 
 ## 3. Uued uurimisküsimused
 
-Arvud on arvutatud avaldatud JSON-ist (oktoober 2026) ja vajavad enne avaldamist eksperdi kinnitust. Graafikuid ei ole
-veel tehtud.
+Arvud on arvutatud avaldatud JSON-ist (oktoober 2026) ja vajavad eksperdi kinnitust. Graafikud on tehtud teises voorus
+(vt 6. osa); arvutus on failis `derived_analysis.py`.
 
 | # | Küsimus ja miks | Vastus andmetest | Graafik ja telg | Mida lugeja näeb; mida ei tohi väita |
 |---|---|---|---|---|
@@ -71,12 +71,12 @@ Skaala 1–5; töömaht 5 = väike, risk 5 = väike. Võrdse summa korral on ees
 | 3 | Sisukord, plokkide järjekord, minigraafikud kokku | 5 | 4 | 4 | 4 | **17** | tehtud |
 | 4 | Avalehele 9 teema näitajad, lehtedele andmeseis ja allikas | 5 | 4 | 3 | 4 | **16** | tehtud |
 | 5 | Avaldamise kontroll ja andmevoogude retsept | 3 | 5 | 4 | 4 | **16** | tehtud |
-| 6 | Värvipimedale sobiv palett | 4 | 4 | 3 | 4 | 15 | järgmine |
-| 7 | Andmepunktidele ja tabelitele nimi ekraanilugeja jaoks | 3 | 4 | 4 | 4 | 15 | järgmine |
-| 8 | CSV allalaadimine ja viitamissoovitus | 3 | 3 | 4 | 5 | 15 | järgmine |
-| 9 | Uute uurimisküsimuste graafikud (3. osa) | 4 | 3 | 3 | 4 | 14 | järgmine |
-| 10 | Printstiil | 2 | 2 | 5 | 5 | 14 | |
-| 11 | Ajastatud andmeuuendus | 4 | 4 | 3 | 2 | 13 | vajab luba |
+| 6 | Värvipimedale sobiv palett | 4 | 4 | 3 | 4 | 15 | tehtud (2. voor) |
+| 7 | Andmepunktidele ja tabelitele nimi ekraanilugeja jaoks | 3 | 4 | 4 | 4 | 15 | tehtud (2. voor) |
+| 8 | CSV allalaadimine ja viitamissoovitus | 3 | 3 | 4 | 5 | 15 | tehtud (2. voor) |
+| 9 | Uute uurimisküsimuste graafikud (3. osa) | 4 | 3 | 3 | 4 | 14 | tehtud (2. voor) |
+| 10 | Printstiil | 2 | 2 | 5 | 5 | 14 | tehtud (2. voor) |
+| 11 | Ajastatud andmeuuendus | 4 | 4 | 3 | 2 | 13 | asendatud: käsu peale käivitatav `refresh.py` |
 | 12 | Tulemuse JSON-i käivituse number ja commit | 1 | 4 | 4 | 4 | 13 | |
 | 13 | Vaadete roomaja töökindlus (`crawl.yml` kukkus 01.11) | 1 | 3 | 4 | 4 | 12 | |
 | 14 | Uue analüüsi lisamine ühest kohast | 1 | 4 | 3 | 3 | 11 | |
@@ -108,6 +108,27 @@ Hind: sisukord ja andmete rida lisavad teistele lehtedele 1–4% kõrgust ja lü
 allapoole. Avaleht on telefonis 5 096 → 6 707 px ja selle esimene graafik 1 396 → 4 340 px kaugusel, sest leht algab nüüd
 üheksa teema näitajatega.
 
-**Kontrollimata:** päris kasutajad ja ekraanilugeja, Tableau raamid, avaldamine GitHubis (muudatused on harus, mitte `main`-is).
+**Kontrollimata:** päris kasutajad ja ekraanilugeja, Tableau raamid. Muudatused on `main`-is ja avaldamise töövoog õnnestus 21.12.2026.
 Parandused, mis on Pythoni koodis (energia allikaloend, veekasutuse ja õhu meetodilause), jõuavad andmetesse alles
 analüüsi järgmisel käivitusel.
+
+## 6. Teine voor (21.12.2026)
+
+| Mõõdik (päris andmed) | Enne | Pärast |
+|---|---|---|
+| Mitmevärvilised graafikud, mille värvid on värvipimedale liiga sarnased (ΔE < 10) | 28 / 56 | 0 / 62 |
+| Väikseim legendivärvide vahe (hele / tume teema) | 4,7 / – | 15,1 / 15,0 |
+| Nimeta andmepunkte ekraanilugeja jaoks | 4905 / 5024 | 0 / 4670 |
+| Andmepunkte vigase selgitusega („undefined prooviala“) | 448 | 0 |
+| Graafikuid, mille all on allikas, litsents ja CSV | 16 / 170 | 184 / 184 |
+| Graafikuid teemalehtedel | 170 | 184 |
+| Metsa lehe trükk (A4) | 10 lk, tumedalt ekraanilt loetamatu | 8 lk |
+
+Lisaks 3. osa kümnele küsimusele said graafiku: tuule ja päikese võrdlus põlevkiviga, majandus ja energiakasutus,
+jäätmed ja põlevkivi ning madalvesi ja suve temperatuur.
+
+**Avaldamata jäetud analüüsid:** metsa bilanss (tagavara muutus võrreldes juurdekasvu ja raie vahega erineb umbes
+10 mln m³ aastas, definitsioonid kinnitamata) ja olmejäätmete ladestamise võrdlus EL-i sihtmääraga (vood võivad kattuda).
+
+**Järgmised kandidaadid** (kõik vajavad uut andmepäringut või eksperti): ametlik taastuvenergia osakaal (Eurostat
+SHARES), elektri import ja eksport, õhuseirejaama tüüp, tulemuse JSON-i käivituse number, roomaja töökindlus.
