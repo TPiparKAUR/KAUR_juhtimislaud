@@ -78,3 +78,6 @@
 .viz .line.thick { stroke-width: 3; }
 .viz-select { display: block; margin: 1rem 0 .3rem; font-size: .9rem; color: var(--ink-2); }
 .viz-select select { font: inherit; padding: .2rem .4rem; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.more { margin: 1rem 0; }
+.more > summary { cursor: pointer; padding: .5rem .8rem; border: 1px solid var(--line, #cfdad3); border-radius: .4rem; font-weight: 600; }
+.more[open] > summary { margin-bottom: 1rem; }

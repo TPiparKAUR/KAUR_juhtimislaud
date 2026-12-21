@@ -36,16 +36,29 @@
   }
 
   /* Small multiples: each flow type on its own axis; never added together. */
+  const MAIN_FLOWS = 8; // flow_order lists generation, treatment and trade first; the rest open on request
+
   function flows(host, d) {
-    const order = d.meta.flow_order;
+    const peak = (f) => Math.max(...d.flows.filter((r) => r.maht_liik === f).map((r) => r.tonnes), 0);
+    const order = d.meta.flow_order.filter((f) => peak(f) > 0);
+    const rest = order.slice(MAIN_FLOWS);
     host.innerHTML = '<div class="panels"></div>';
-    const grid = host.firstChild;
+    flowPanels(host.firstChild, d, order.slice(0, MAIN_FLOWS));
+    if (!rest.length) return;
+    const more = document.createElement('details');
+    more.className = 'more';
+    more.innerHTML = `<summary>Näita ülejäänud ${rest.length} voogu</summary><div class="panels"></div>`;
+    host.appendChild(more);
+    // Charts measure their width, which is zero while hidden, so they are drawn on first opening.
+    more.addEventListener('toggle', () => { if (more.open && !more.lastChild.childElementCount) flowPanels(more.lastChild, d, rest); });
+  }
+
+  function flowPanels(grid, d, names) {
     const years = d.meta.years;
-    for (const f of order) {
+    for (const f of names) {
       const rows = d.flows.filter((r) => r.maht_liik === f);
       const m = new Map(rows.map((r) => [r.aasta, r.tonnes]));
       const mx = Math.max(...m.values(), 0);
-      if (!(mx > 0)) continue;
       const [unit, scale, dec] = unitFor(mx);
       const div = document.createElement('div'); grid.appendChild(div);
       const negYears = rows.filter((r) => r.negative_tonnes < 0).length;

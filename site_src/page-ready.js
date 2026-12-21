@@ -23,6 +23,9 @@
     clearTimeout(timer);
     if (observer) observer.disconnect();
     root.classList.remove('js-loading');
+    // The browser jumped to #section while the charts above it were still empty: go there again.
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) target.scrollIntoView();
     window.dispatchEvent(new Event('kaur:charts-ready'));
   }
 

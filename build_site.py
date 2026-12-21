@@ -46,6 +46,27 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
     ],
     "vesi": [
         (
+            "water",
+            [
+                ("findings", "Veekogumite seisund: peamised tulemused"),
+                ("status", "Pinnaveekogumite seisund"),
+                ("paired", ""),
+                ("sectors", "Survetegurid"),
+                ("impacts", ""),
+                ("groundwater", "Põhjavesi"),
+                ("methods", ""),
+            ],
+        ),
+        (
+            "monitoring",
+            [
+                ("wqfindings", "Veekvaliteet: seireandmed"),
+                ("wqnitrate", ""),
+                ("wqnutrients", ""),
+                ("wqmethods", ""),
+            ],
+        ),
+        (
             "hydro",
             [
                 ("findings", "Jõgede vooluhulk: peamised tulemused"),
@@ -57,18 +78,6 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
                 ("extremes", "Suur- ja madalvesi"),
                 ("temp", "Veetemperatuur"),
                 ("coverage", "Andmete kvaliteet ja katvus"),
-                ("methods", ""),
-            ],
-        ),
-        (
-            "water",
-            [
-                ("findings", "Veekogumite seisund: peamised tulemused"),
-                ("status", "Pinnaveekogumite seisund"),
-                ("paired", ""),
-                ("sectors", "Survetegurid"),
-                ("impacts", ""),
-                ("groundwater", "Põhjavesi"),
                 ("methods", ""),
             ],
         ),
@@ -89,17 +98,17 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
                 ("wmethods", ""),
             ],
         ),
+    ],
+    "valisohk": [
         (
             "monitoring",
             [
-                ("wqfindings", "Veekvaliteet: seireandmed"),
-                ("wqnitrate", ""),
-                ("wqnutrients", ""),
-                ("wqmethods", ""),
+                ("afindings", "Välisõhu kvaliteedi seire: jaamade mõõtmised"),
+                ("anorm", ""),
+                ("apm10", ""),
+                ("amethods", ""),
             ],
         ),
-    ],
-    "valisohk": [
         (
             "airenergy",
             [
@@ -114,27 +123,8 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
                 ("methods", ""),
             ],
         ),
-        (
-            "monitoring",
-            [
-                ("afindings", "Välisõhu kvaliteedi seire: jaamade mõõtmised"),
-                ("anorm", ""),
-                ("apm10", ""),
-                ("amethods", ""),
-            ],
-        ),
     ],
     "energeetika": [
-        (
-            "airenergy",
-            [
-                ("efindings", "Soojus- ja elektritoodang: peamised tulemused"),
-                ("fuel", ""),
-                ("electricity", ""),
-                ("heatclimate", "Talv ja soojatoodang"),
-                ("methods", ""),
-            ],
-        ),
         (
             "energy",
             [
@@ -152,6 +142,16 @@ ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
                 ("ghgen", ""),
                 ("ghgidx", ""),
                 ("enmethods", ""),
+            ],
+        ),
+        (
+            "airenergy",
+            [
+                ("efindings", "Soojus- ja elektritoodang: peamised tulemused"),
+                ("fuel", ""),
+                ("electricity", ""),
+                ("heatclimate", "Talv ja soojatoodang"),
+                ("methods", ""),
             ],
         ),
     ],
@@ -361,8 +361,17 @@ border-radius:.5rem;background:#fff}
 .js-loading main>:not(h1):not(.lead):not(.chart-first){visibility:hidden}
 .skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--bg);
 padding:.5rem}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.6rem 1rem;
+margin:1rem 0}.toc>b{display:block}.toc ul{list-style:none;margin:0;padding:0}
+.toc>ul>li{padding:.2rem 0}.toc ul ul{display:inline}.toc ul ul li{display:inline-block;
+margin-left:.9rem;font-size:.9rem}h2[id]{scroll-margin-top:.5rem}
+.kbd{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+main:has(svg[role=img] :focus-visible) .kbd{position:fixed;left:50%;bottom:1rem;width:max-content;
+max-width:90vw;height:auto;clip-path:none;transform:translateX(-50%);background:var(--fg);
+color:var(--bg);padding:.4rem .8rem;border-radius:.4rem;z-index:20}
 footer{border-top:1px solid var(--line);margin-top:3rem;padding:1rem 0;color:var(--muted)}
-@media (max-width:40rem){figure.viz iframe{height:30rem}}
+@media (max-width:40rem){figure.viz iframe{height:30rem}
+.toc.multi ul ul{display:none}}
 """
 
 
@@ -497,7 +506,8 @@ def layout(
         body = body.replace(
             "</h1>",
             "</h1>"
-            '<p class="muted lead">Klaviatuuriga: Tab liigub graafikult graafikule, '
+            # Read by screen readers here; shown to sighted users once a chart has keyboard focus.
+            '<p class="kbd lead">Klaviatuuriga: Tab liigub graafikult graafikule, '
             "nooleklahvid liiguvad andmepunktide vahel.</p>",
             1,
         )
@@ -564,6 +574,25 @@ def render_index(topics: list[Topic], features: frozenset[str] = frozenset()) ->
     return layout("Keskkonnaülevaade", body, topics, "", "", features)
 
 
+def contents(blocks: list[tuple[str, list[tuple[str, str]]]], views: bool) -> str:
+    """In-page navigation: one line per analysis block, its other headings after it."""
+    items = ""
+    for kind, parts in blocks:
+        heads = [(f"{kind}-{key}", heading) for key, heading in parts if heading]
+        if not heads:
+            continue
+        rest = "".join(f'<li><a href="#{i}">{e(h)}</a></li>' for i, h in heads[1:])
+        items += (
+            f'<li><a href="#{heads[0][0]}">{e(heads[0][1].split(": ")[0])}</a>'
+            + (f"<ul>{rest}</ul>" if rest else "")
+            + "</li>"
+        )
+    if views:
+        items += '<li><a href="#tableau">Keskkonnaportaali vaated (Tableau)</a></li>'
+    cls = "toc lead multi" if len(blocks) > 1 else "toc lead"
+    return f'<nav class="{cls}" aria-label="Sellel lehel"><b>Sellel lehel</b><ul>{items}</ul></nav>'
+
+
 def render_topic(topic: Topic, topics: list[Topic], features: frozenset[str] = frozenset()) -> str:
     figs = "".join(
         f'<figure class="viz"><figcaption><h2>{e(v.title)}</h2></figcaption>'
@@ -600,9 +629,10 @@ def render_topic(topic: Topic, topics: list[Topic], features: frozenset[str] = f
                 cls = "chart-slot chart-first" if first_slot else "chart-slot"
                 first_slot = False
                 sections += (
-                    f"<h2>{e(heading)}</h2>" if heading else ""
+                    f'<h2 id="{kind}-{key}">{e(heading)}</h2>' if heading else ""
                 ) + f'<div class="{cls}" data-{kind}="{key}"></div>'
-        figs = "<h2>Keskkonnaportaali vaated (Tableau)</h2>" + figs
+        sections = contents(blocks, bool(topic.views)) + sections
+        figs = '<h2 id="tableau">Keskkonnaportaali vaated (Tableau)</h2>' + figs
     body = (
         f"<h1>{e(topic.title)}</h1>"
         + (f'<p class="lead">{e(topic.summary)}</p>' if topic.summary else "")

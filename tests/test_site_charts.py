@@ -366,3 +366,42 @@ def test_water_quality_statements_use_enough_sites_and_years(browser: Browser, s
     assert "2,00 (2013-2015) → 2,00 (2023-2025)" in nutrients  # 2012 had one site
     nitrate = punch_with(*args, "[data-monitoring=wqnitrate] .viz-punch")
     assert "2013-2015 keskmiselt 2,0% ja 2023-2025 6,0%" in nitrate
+
+
+@pytest.mark.browser
+def test_in_page_links_lead_to_their_sections(browser: Browser, site: str) -> None:
+    """Every link of the contents list has a target, also when it is opened from another page."""
+    page = browser.new_page(viewport={"width": 1000, "height": 800})
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    ready = "!document.documentElement.classList.contains('js-loading')"
+    for path in PUNCH_PAGES[1:]:
+        page.goto(f"{site}/{path}")
+        page.wait_for_function(ready)
+        hrefs = page.eval_on_selector_all(".toc a", "els => els.map((a) => a.getAttribute('href'))")
+        ids = page.eval_on_selector_all("main h2[id]", "els => els.map((h) => '#' + h.id)")
+        assert hrefs and hrefs == ids, path
+    page.goto("about:blank")
+    page.goto(f"{site}/vesi.html#wateruse-wreserves")
+    page.wait_for_function(ready)
+    top = page.evaluate("document.getElementById('wateruse-wreserves').getBoundingClientRect().top")
+    assert -5 <= top < 200
+    page.close()
+
+
+@pytest.mark.browser
+def test_minor_waste_flows_open_on_request(browser: Browser, site: str) -> None:
+    js = """const f = d.flows[0]; d.meta.flow_order = Array.from({ length: 12 }, (_, i) => `voog ${i}`);
+      d.flows = d.meta.flow_order.map((n) => ({ ...f, maht_liik: n, tonnes: 1000 }))"""
+    page = browser.new_page(viewport={"width": 1000, "height": 800})
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    data = page.request.get(f"{site}/data/waste.json").json()
+    changed = page.evaluate(f"(d) => {{ {js}; return d; }}", data)
+    page.route("**/data/waste.json", lambda r: r.fulfill(json=changed))
+    page.goto(f"{site}/jaatmed.html")
+    charts = page.locator("[data-waste=flows] svg[role=img]")
+    page.wait_for_function("!document.documentElement.classList.contains('js-loading')")
+    assert charts.count() == 8
+    page.get_by_text("Näita ülejäänud 4 voogu").click()
+    page.wait_for_timeout(200)
+    assert charts.count() == 12
+    page.close()
