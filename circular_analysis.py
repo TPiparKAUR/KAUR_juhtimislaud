@@ -199,8 +199,7 @@ def build(
                 "Statistikaameti tabelitest seda arvutada ei saa.",
                 "Lahtisidumise (decoupling) hinnang on kirjeldav (indeksite võrdlus), mitte "
                 "põhjuslik; SKP struktuuri muutus ja kaubandus mõjutavad indekseid.",
-                "Litsents ja viitamise nõue (Statistikaamet, Eurostat) tuleb enne taaskasutust "
-                "üle kontrollida.",
+                "Taaskasutus: Statistikaamet CC BY-SA 4.0, Eurostat CC BY 4.0; viita allikale.",
             ],
         },
         "materials": mat,

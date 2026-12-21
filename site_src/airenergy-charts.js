@@ -17,7 +17,7 @@
     const stage = frame(host, {
       title: o.title, subtitle: o.subtitle,
       legend: o.series.map((s) => ['box', s.color, s.label]),
-      table: { head: ['Aasta', ...o.series.map((s) => s.label), 'Kokku'], rows }, note: o.note,
+      table: { head: [years.every((y) => /^\d{4}$/.test(String(y))) ? 'Aasta' : 'Rühm', ...[...o.series.map((s) => s.label), 'Kokku'].map((l) => (o.unit ? `${l} (${o.unit})` : l)), ...(o.coverage ? ['n'] : [])], rows: o.coverage ? rows.map((r, i) => [...r, String(o.coverage.get(years[i]) ?? '–')]) : rows }, note: o.note,
     });
     responsive(stage, (box, w) => {
       const m = { l: 52, r: 12, t: 24, b: 40 };

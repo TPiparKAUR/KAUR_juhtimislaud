@@ -22,7 +22,7 @@
   const builders = {
     cfindings(host) {
       const li = [], w = last(W), c = last(CMU), x = last(DC), m = last(MAT);
-      li.push(`<li><b>Mida see on:</b> Statistikaameti materjalivoo arvepidamine (DMC, ressursitootlikkus), jäätmebilanss ja SKP (aheldatud väärtus, 2020. aasta hindades) ning Eurostati ringleva materjali määr. Jäätmed on eeldatud tonnides (tabelis ühikut ei ole). Ametlik statistika, mitte Keskkonnaagentuuri mõõtmine; litsents ja viitamise nõue on kinnitamata.</li>`);
+      li.push(`<li><b>Mida see on:</b> Statistikaameti materjalivoo arvepidamine (DMC, ressursitootlikkus), jäätmebilanss ja SKP (aheldatud väärtus, 2020. aasta hindades) ning Eurostati ringleva materjali määr. Jäätmed on eeldatud tonnides (tabelis ühikut ei ole). Ametlik statistika, mitte Keskkonnaagentuuri mõõtmine.</li>`);
       li.push(`<li><b>Jäätmeteke ${w.year}:</b> ${Mt(w.generated)}, millest ${fmt(share(w.mining_energy, w.generated), 0)}% on mäetööstuse (jäätmenimistu peatükk 01) ja termiliste protsesside (peatükk 10) jäätmed; ilma nendeta ${Mt(w.generated_other)}.</li>`);
       li.push(`<li><b>Lahtisidumine (${DC[0].year} = 100, viimane ${x.year}):</b> reaalne SKP ${fmt(x.gdp, 0)}, kodumaine materjalitarbimine (DMC) ${fmt(x.dmc, 0)}, jäätmeteke kokku ${fmt(x.waste, 0)}, jäätmeteke ilma peatükkideta 01 ja 10 ${fmt(x.waste_other, 0)}. Indeksite võrdlus on kirjeldav, mitte põhjuslik.</li>`);
       li.push(`<li><b>Ringleva materjali määr (Eurostat):</b> Eesti ${fmt(c.ee, 1)}% (${c.year}), EL27 ${c.eu != null ? `${fmt(c.eu, 1)}%` : 'andmeid ei ole'}; Eesti ${fmt(first(CMU).ee, 1)}% (${first(CMU).year}) → ${fmt(c.ee, 1)}%. Määr on Eurostati arvutatud ega ole siin tuletatud.</li>`);

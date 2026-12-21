@@ -157,6 +157,59 @@
     CHANGE: { improved: v('cls2'), same: v('same'), worsened: v('cls5') },
   };
 
+  /* ---- source, licence and download of a chart ---- */
+  let sources;
+  function sourceOf(host) {
+    if (sources === undefined) {
+      try { sources = JSON.parse(document.getElementById('sources').textContent); } catch (e) { sources = null; }
+    }
+    if (!sources) return null;
+    for (let n = host; n; n = n.parentElement) {
+      const kind = Object.keys(n.dataset).find((k) => sources.analyses[k]);
+      if (!kind) continue;
+      const a = sources.analyses[kind], owner = a.owners[n.dataset[kind]] || a.owners[''];
+      return { kind, day: a.day, owner, licences: [...new Set(owner.split(' ja '))].map((o) => ({ owner: o, ...sources.licences[o] })) };
+    }
+    return null;
+  }
+
+  /* Table cell -> CSV field: plain minus sign, no thousands separator, empty for a missing value.
+     Semicolon and decimal comma are what a spreadsheet with Estonian settings expects. */
+  function csvCell(text, head = '') {
+    let t = String(text).trim();
+    if (t === '–') return '';
+    if (/^[+−-]?[\d\s]+(,\d+)?%?$/.test(t)) t = t.replace(/\s/g, '').replace('−', '-').replace(/^\+/, '').replace('%', head.includes('%') ? '' : '%');
+    return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  }
+  const csvText = (table) => `\uFEFF${[table.head.map((h) => csvCell(h)), ...table.rows.map((r) => r.map((c, i) => csvCell(c, table.head[i])))].map((r) => r.join(';')).join('\r\n')}\r\n`;
+  const fileName = (title) => `${title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}.csv`;
+
+  function download(name, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function reuse(title, table, src) {
+    const div = Object.assign(document.createElement('div'), { className: 'viz-reuse' });
+    const btn = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Laadi alla CSV' });
+    btn.addEventListener('click', () => download(fileName(title || 'andmed'), csvText(table)));
+    div.appendChild(btn);
+    if (src) {
+      const lic = src.licences.map((l) => `${src.licences.length > 1 ? `${l.owner}: ` : ''}${l.name}`).join('; ');
+      const p = document.createElement('p');
+      p.append(`Viide: ${src.owner}. ${String(title).replace(/[.?]$/, '')}. Töödeldud: Keskkonnaülevaade, ${src.day}. ${lic}. ${location.href.split('#')[0]}`);
+      const all = Object.assign(document.createElement('a'), { href: `data/${src.kind}.json`, textContent: 'kogu analüüsi tulemused (JSON)' });
+      const q = document.createElement('p');
+      q.append('Tabeli väärtused on ümardatud; ümardamata: ', all, '.');
+      div.append(p, q);
+    }
+    return div;
+  }
+
   /* ---- scaffolding: figure with title, svg host, legend, table view ---- */
   function frame(host, { title, subtitle, legend, table, note }) {
     host.innerHTML = '';
@@ -177,10 +230,18 @@
       host.appendChild(lg);
     }
     if (note) host.appendChild(Object.assign(document.createElement('p'), { className: 'viz-note', textContent: note }));
+    const src = sourceOf(host);
+    if (src) {
+      const p = Object.assign(document.createElement('p'), { className: 'viz-src' });
+      p.append(`Allikas: ${src.owner}; analüüsitud ${src.day}. Litsents: `);
+      src.licences.forEach((l, i) => p.append(i ? ', ' : '', Object.assign(document.createElement('a'), { href: l.url, textContent: l.name })));
+      p.append('.');
+      host.appendChild(p);
+    }
     if (table) {
       const d = document.createElement('details');
       d.className = 'viz-table';
-      d.appendChild(Object.assign(document.createElement('summary'), { textContent: 'Tabelivaade' }));
+      d.appendChild(Object.assign(document.createElement('summary'), { textContent: 'Tabel, CSV ja viide' }));
       const t = document.createElement('table');
       const head = document.createElement('tr');
       for (const h of table.head) head.appendChild(Object.assign(document.createElement('th'), { textContent: h, scope: 'col' }));
@@ -192,7 +253,7 @@
         tb.appendChild(tr);
       }
       t.appendChild(tb);
-      d.appendChild(t);
+      d.append(t, reuse(title, table, src));
       host.appendChild(d);
     }
     return stage;
@@ -452,6 +513,6 @@
 
   window.KaurCharts = {
     annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
-    kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, diverging, sequential, median, MINUS },
+    csvText, kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, diverging, sequential, median, MINUS },
   };
 })();

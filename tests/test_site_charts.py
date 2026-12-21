@@ -314,6 +314,43 @@ def test_axis_helpers(browser: Browser, site: str) -> None:
     page.close()
 
 
+@pytest.mark.browser
+def test_csv_has_plain_numbers_and_keeps_text(browser: Browser, site: str) -> None:
+    page = browser.new_page()
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.goto(f"{site}/index.html")
+    page.wait_for_function("!document.documentElement.classList.contains('js-loading')")
+    text = page.evaluate(
+        """() => KaurCharts.csvText({ head: ['Aasta', 'Osa, %', 'Kogus (t)', 'Vahemik'],
+          rows: [['2024', '12,5%', '1\u00a0234\u202f567,8', '1,0 … 2,0'], ['2025', '\u2212 3', '\u2013', 'a;"b"']] })"""
+    )
+    assert text == (
+        "\ufeffAasta;Osa, %;Kogus (t);Vahemik\r\n"
+        '2024;12,5;1234567,8;1,0 … 2,0\r\n2025;-3;;"a;""b"""\r\n'
+    )
+    page.close()
+
+
+@pytest.mark.browser
+def test_every_chart_names_its_source_and_can_be_downloaded(browser: Browser, site: str) -> None:
+    page = browser.new_page()
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.goto(f"{site}/energeetika.html")
+    page.wait_for_function("!document.documentElement.classList.contains('js-loading')")
+    charts = page.locator(".viz-stage > svg").count()
+    assert page.locator(".viz-src").count() == charts
+    assert page.locator(".viz-reuse button").count() == charts
+    greenhouse = page.locator("[data-energy=ghgsec] .viz-src").inner_text()
+    assert "Eurostat" in greenhouse and "CC BY 4.0" in greenhouse
+    electricity = page.locator("[data-energy=enelec]")
+    assert "Statistikaamet" in electricity.locator(".viz-src").inner_text()
+    electricity.locator("summary").click()
+    with page.expect_download() as download:
+        electricity.locator(".viz-reuse button").click()
+    assert download.value.suggested_filename == "elektritootmine-kutuse-ja-allika-jargi.csv"
+    page.close()
+
+
 def punch_with(browser: Browser, site: str, path: str, name: str, js: str, selector: str) -> str:
     """Text of ``selector`` after ``data/<name>.json`` has been changed by the JS body ``js``."""
     page = browser.new_page(viewport={"width": 1000, "height": 800})

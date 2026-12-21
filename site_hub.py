@@ -60,6 +60,35 @@ DATA: dict[str, DataInfo] = {
 }
 
 
+@dataclass(frozen=True)
+class Licence:
+    """Reuse terms of a publisher; checked 21.12.2026, see docs/litsentsid.md."""
+
+    name: str
+    url: str
+
+
+LICENCES: dict[str, Licence] = {
+    KAUR: Licence("CC BY 4.0", "https://keskkonnaportaal.ee/et/avaandmed"),
+    "Statistikaamet": Licence(
+        "CC BY-SA 4.0",
+        "https://stat.ee/en/statistics-estonia/about-us/strategy/"
+        "principles-dissemination-official-statistics",
+    ),
+    "Eurostat": Licence("CC BY 4.0", "https://ec.europa.eu/eurostat/help/copyright-notice"),
+}
+# Analyses that mix publishers: which one is behind a chart (first match wins, "" is the rest).
+CHART_OWNERS: dict[str, dict[str, str]] = {
+    "energy": {
+        "ghgsec": "Eurostat",
+        "ghgen": "Eurostat",
+        "ghgidx": "Eurostat",
+        "": "Statistikaamet",
+    },
+    "circular": {"ccmu": "Eurostat", "": "Statistikaamet"},
+}
+
+
 def num(value: float, dec: int = 0) -> str:
     """Estonian number format: decimal comma, no-break space between thousands."""
     text = f"{abs(value):,.{dec}f}".replace(",", "\u00a0").replace(".", ",")
@@ -339,6 +368,23 @@ def owners(features: Iterable[str]) -> list[str]:
 
 def analysis_day(result: dict[str, Any]) -> date:
     return date.fromisoformat(result["meta"]["generated_utc"][:10])
+
+
+def sources_json(features: Iterable[str], res: Results) -> str:
+    """Publisher, licence and date of every analysis on a page, read by the chart footers."""
+    out = {
+        f: {
+            "owners": CHART_OWNERS.get(f, {"": " ja ".join(DATA[f].owners)}),
+            "day": f"{analysis_day(res[f]):%d.%m.%Y}",
+        }
+        for f in sorted(features)
+        if f in res
+    }
+    data = {
+        "analyses": out,
+        "licences": {k: {"name": v.name, "url": v.url} for k, v in LICENCES.items()},
+    }
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
 def status_html(features: list[str], res: Results) -> str:

@@ -87,7 +87,7 @@ def build(df: pl.DataFrame, generated: str) -> dict[str, Any]:
                 "lennundus ja laevandus on memo-kirjed ja kogusummas ei sisaldu.",
                 "Võrdlus EL27-ga on indeksina (1990 = 100), mitte absoluutse tasemena; "
                 "baasaasta tulemuste muutused ja metoodikaparandused mõjutavad indekseid.",
-                "Litsents ja viitamise nõue (Eurostat) tuleb enne taaskasutust üle kontrollida.",
+                "Taaskasutus: Eurostat CC BY 4.0, viita allikale.",
             ],
         },
         "sectors": rows(df, "EE", MAIN),

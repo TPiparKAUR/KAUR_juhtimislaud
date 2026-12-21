@@ -27,7 +27,7 @@
   const builders = {
     enfindings(host) {
       const li = [], l = last(B), f = first(B), r = last(R), lp = last(P), fe = last(E);
-      li.push(`<li><b>Mida see on:</b> Statistikaameti energiabilanss (Eurostati metoodika, TJ) ${f.year}–${l.year}, elektrijaamade toodang ja võimsused. Need on ametlikud statistilised andmed, mitte Keskkonnaagentuuri mõõtmised; osakaalud on siin <b>bilansist arvutatud</b> ega ole ametlikud SHARES-osakaalud. Litsents ja viitamise nõue on kinnitamata.</li>`);
+      li.push(`<li><b>Mida see on:</b> Statistikaameti energiabilanss (Eurostati metoodika, TJ) ${f.year}–${l.year}, elektrijaamade toodang ja võimsused. Need on ametlikud statistilised andmed, mitte Keskkonnaagentuuri mõõtmised; osakaalud on siin <b>bilansist arvutatud</b> ega ole ametlikud SHARES-osakaalud.</li>`);
       li.push(`<li><b>Taastuvate osakaal energiabilansi kogu energiaressursis (GAE):</b> ${fmt(first(R).share_pct, 0)}% (${first(R).year}) → ${fmt(r.share_pct, 0)}% (${r.year}); primaarenergia tootmises ${fmt(100 * lp.renewable / lp.total, 0)}% (${lp.year}).</li>`);
       li.push(`<li><b>Energiasõltuvus (netoimport / GAE):</b> ${fmt(l.dependency_pct, 1)}% (${l.year}); ${fmt(Math.min(...B.filter((x) => x.year >= l.year - 9).map((x) => x.dependency_pct)), 1)}–${fmt(Math.max(...B.filter((x) => x.year >= l.year - 9).map((x) => x.dependency_pct)), 1)}% viimase kümne aasta jooksul; elektri- ja soojuskaubandus on netona sees.</li>`);
       li.push(`<li><b>Elektritootmine (${fe.year}):</b> ${fmt(fe.total / 1000, 1)} TWh, taastuvate osakaal ${fmt(fe.renewable_share_pct, 0)}%; põlevkivi ${fmt(100 * fe['Põlevkivi ja põlevkiviproduktid'] / fe.total, 0)}%. Viimane aasta võib olla esialgne.</li>`);

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -87,3 +88,14 @@ def test_every_analysis_has_a_publisher_and_every_headline_a_section() -> None:
         if heading
     }
     assert len(anchors) >= 12 and anchors <= sections
+
+
+def test_sources_name_publisher_licence_and_day_and_cannot_close_the_script() -> None:
+    res = {"energy": {"meta": {"generated_utc": "2026-10-28T10:00:00Z"}}}
+    text = hub.sources_json(["energy", "forest"], res)
+    data = json.loads(text)
+    assert "<" not in text
+    assert set(data["analyses"]) == {"energy"}
+    assert data["analyses"]["energy"]["day"] == "28.10.2026"
+    assert data["analyses"]["energy"]["owners"]["ghgsec"] == "Eurostat"
+    assert {o for i in hub.DATA.values() for o in i.owners} <= set(data["licences"])

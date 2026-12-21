@@ -233,8 +233,8 @@ def build(b0: pl.DataFrame, e: pl.DataFrame, c: pl.DataFrame, generated: str) ->
                 "seetõttu elektrikaubanduse saldot.",
                 "Elektritootmine jaguneb kütuse järgi tabelist KE033 (kõik elektrijaamad); "
                 "jäätmekütust ei loeta taastuvaks, sest taastuv osa ei ole tabelis eraldatud.",
-                "Litsents (Statistikaameti avaandmed) ja viitamise nõue tuleb enne taaskasutust "
-                "üle kontrollida; andmed on ametlik statistika, mitte Keskkonnaagentuuri mõõtmine.",
+                "Taaskasutus: Statistikaamet CC BY-SA 4.0, viita allikale; "
+                "andmed on ametlik statistika, mitte Keskkonnaagentuuri mõõtmine.",
             ],
         },
         "signs": signs,

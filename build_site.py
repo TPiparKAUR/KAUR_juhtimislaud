@@ -483,6 +483,7 @@ def layout(
     prefix: str,
     features: frozenset[str] = frozenset(),
     owners: Sequence[str] = (),
+    sources: str = "",
 ) -> str:
     links = "".join(
         f'<li><a href="{prefix}{t.slug}.html"'
@@ -508,6 +509,7 @@ def layout(
     if names:
         names = ["page-ready.js", "chart-keys.js", *names]
     scripts = "".join(f'<script src="assets/{n}"></script>' for n in names)
+    data = f'<script type="application/json" id="sources">{sources}</script>' if sources else ""
     # Pages with charts hold their body back until the charts are mounted (see page-ready.js).
     # The timer is the failsafe if that script never runs; without JS the class is never set.
     loading = (
@@ -539,7 +541,7 @@ def layout(
 <footer><div class="wrap">Andmed: {e(", ".join(owners) or hub.KAUR)}.
 <a href="https://keskkonnaportaal.ee/">keskkonnaportaal.ee</a>.
 Vaated on Tableau Public sisu.</div></footer>
-{scripts}</body></html>
+{data}{scripts}</body></html>
 """
 
 
@@ -593,7 +595,16 @@ def render_index(
         f"{hero}"
     )
     owners = hub.owners(f for f in hub.DATA if f in features)
-    return layout("Keskkonnaülevaade", body, topics, "", "", features, owners)
+    return layout(
+        "Keskkonnaülevaade",
+        body,
+        topics,
+        "",
+        "",
+        features,
+        owners,
+        hub.sources_json(features, res),
+    )
 
 
 def contents(blocks: list[tuple[str, list[tuple[str, str]]]], views: bool) -> str:
@@ -678,6 +689,7 @@ def render_topic(
         "",
         used,
         hub.owners(k for k, _ in blocks),
+        hub.sources_json(used, results or {}),
     )
 
 
