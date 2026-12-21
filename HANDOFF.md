@@ -1,5 +1,7 @@
 # KAUR Tableau → teenuste veebileht: üleandmise kokkuvõte (Claude Code)
 
+> **Ajalooline dokument.** Kirjeldab projekti algust; praegune seis on failides `CLAUDE.md` ja `docs/seis_ja_jargmised_sammud.md`.
+
 Koostatud 2026-10-02 Cowork-sessioonis. Eesmärk: võtta KAUR-i Tableau töölauad, ehitada neist paremini sisustatud, asjalikum ja automaatselt uuenev veebileht, kasutades teaduskirjandust, GitHub Actionsi (või GitLab CI) ja Pagesi.
 
 ## 1. Eesmärk ja piirangud

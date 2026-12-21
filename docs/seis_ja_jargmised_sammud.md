@@ -1,4 +1,4 @@
-# Seis ja järgmised sammud (salvestatud 2026-10-06)
+# Seis ja järgmised sammud (uuendatud 2026-12-21)
 
 Selle faili eesmärk on lasta jätkata ilma varasemat vestlust lugemata. Kõik analüüsid jooksevad GitHub
 Actionsis (sandbox ei pääse Eesti hostidele); tulemused loetakse harudest `git fetch origin <haru>` +
@@ -6,19 +6,27 @@ Actionsis (sandbox ei pääse Eesti hostidele); tulemused loetakse harudest `git
 
 ## Valmis analüüsilehed (saidil)
 
-| Lehe slug | Analüüs | Töövoog (andmed → analüüs) | Tulemuse haru |
-|---|---|---|---|
-| ilm-ja-kliima | kliima | climate_* | climate-results |
-| vesi | hüdroloogia + veekogumite seisund + veekasutus/heitvesi | hydro_data, water_explore → water_analyse, wateruse_explore → wateruse_analyse | hydro-analysis, water-analysis, wateruse-analysis |
-| valisohk, energeetika | käitiste õhuheited, soojus | airenergy_* | airenergy-analysis |
-| mets | SMI metsainventuur | forest_explore → forest_analyse | forest-analysis |
-| jaatmed | riigi jäätmestatistika (22 aastat) | waste_data (maatriks) → waste_analyse | waste-data-log, waste-analysis |
-| okosusteemid, liigid | kaitsealad, Natura, leiukohad, vääriselupaigad | nature_explore → nature_analyse | nature-analysis |
+Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrollitud testiga).
 
-Leht ehitatakse `pages.yml` poolt kõigist harudest; lisatud tulemused ilmuvad automaatselt.
+| Leht | Analüüsid (plokkide järjekorras) |
+|---|---|
+| ilm-ja-kliima | kliima |
+| energeetika | energiabilanss, elekter, soojus ja KHG (energy); käitiste soojus ja elekter (airenergy) |
+| valisohk | õhuseire (monitoring); käitiste õhuheited (airenergy) |
+| mets | SMI metsainventuur (forest); puude võrad (monitoring) |
+| liigid | Natura ja võõrliigid (nature); suurkiskjad, linnud, seire ulatus (monitoring) |
+| okosusteemid | kaitsealad, elupaigad, vääriselupaigad (nature) |
+| vesi | veekogumite seisund (water); veekvaliteet (monitoring); jõed (hydro); veekasutus (wateruse) |
+| muld-ja-maahoive | mullaseire (monitoring) |
+| jaatmed | riigi jäätmestatistika (waste); ringmajandus (circular) |
+
+`pages.yml` ehitab lehe tulemusharudest ja peatub, kui mõni tulemus või plokk puudub. Andmed on seisuga
+05.–28.10.2026; uuendamine on käsitsi.
 
 ## Uurimisdokumendid
 
+- `docs/projekti_ulevaatus_2026-12.md`: vaatenurgad, kümme uut uurimisküsimust, prioriteetide tabel.
+- `docs/head-tavad.md`: reeglid ja arendusvoorude logi (täiendada iga vooru lõpus).
 - `docs/aastaraamatute_oppetunnid.md`: aastaraamatute ülesehitus, kümme põhimõtet (tõend/üldpraktika).
 - `docs/aastaraamatute_graafikud.md`: jooniste ülevaade ja analüüs pealkirjade põhjal, soovitused.
 - `docs/keskkonnaulevaated_analuus.md` + `docs/ulevaated_kaetus.md`: Tableau vaated, kasutus ja katvus.
@@ -65,7 +73,7 @@ Leht ehitatakse `pages.yml` poolt kõigist harudest; lisatud tulemused ilmuvad a
 - Lindude indeks: lihtsustatud ahelindeks punktloendustest; ekspert peab kinnitama meetodi (TRIM vs ahelindeks), punktide valiku, liigivaliku ja äärmuslike liikide (nt piiritaja, aed-roolind) käsitluse.
 - Suurkiskjad: jahipiirkondade vaatlustabelis muutub aruandluse struktuur (aruandvaid piirkondi sadadest üheni, indikaatorid ainult mõnel aastal); vaja meetodi kirjeldust ja struktuurimuutuste selgitust Keskkonnaagentuurilt.
 - Üraskid: allikat avaandmetes ei leitud (otsitud API tabelite ja KESE kataloogi nimedest); vajab Metsaameti/Keskkonnaagentuuri metsakaitse seire andmeallikat.
-- Energeetika: taastuvate osakaal ja energiasõltuvus on bilansist arvutatud (mitte SHARES / Eurostat); ekspert peab kinnitama definitsioonid ja Statistikaameti andmete litsentsi ja viitamise. Energiasektori KHG ja soojatootmise tabelid (KE20–KE23) on kasutamata.
+- Energeetika: taastuvate osakaal ja energiasõltuvus on bilansist arvutatud (mitte SHARES / Eurostat); ekspert peab kinnitama definitsioonid ja Statistikaameti andmete litsentsi ja viitamise. Koostootmise maagaasi hüpe 2025 (275 → 7934 TJ) vajab Statistikaameti selgitust.
 - Ringmajandus: jäätmete ühik (t) ja jäätmenimistu peatükkide 01/10 tõlgendus on eeldatud; ringleva materjali määr on Eurostatilt (ei ole Statistikaameti tabelist arvutatav). Soojatootmise kütuseandmed enne 2011 on puudulikud (Statistikaameti selgitus vajalik).
 - KHG inventuur: viimase aasta (proxy) ja LULUCF-i (netoallikas 2024) tõlgendus vajab kliimaeksperdi kinnitust; EL27 võrdlus on indeksina.
 - Aastaraamatute PDF-id ei ole repos (artefakt `yearbooks-raw`, 30 päeva); Soome, Island, Rootsi Skogsdata puuduvad.

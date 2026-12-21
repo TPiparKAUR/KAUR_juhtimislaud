@@ -1,7 +1,11 @@
 # KAUR juhtimislaud
 
-Inventory and tooling for turning KAUR Tableau dashboards into an annotated, automatically
-updated public web page. Context and decisions: see [HANDOFF.md](HANDOFF.md).
+Public web page "Keskkonnaülevaade": analyses of Estonian environmental data with annotated charts,
+and the inventory of the KAUR Tableau dashboards they complement. The site is rebuilt on every push
+to `main`; the data are refreshed by hand (see "Refreshing the data").
+
+Start with [CLAUDE.md](CLAUDE.md) (commands, rules) and [docs/head-tavad.md](docs/head-tavad.md)
+(good practices, log of development rounds). [HANDOFF.md](HANDOFF.md) is the original brief.
 
 ## Setup
 
@@ -23,16 +27,26 @@ uv run python merge_inventory.py --out data/kaur_viz_inventar.csv
 
 ## Status of the live crawl
 
-The crawler logic is tested against fixtures (including shadow DOM and lazy iframes). The
-live crawl of `keskkonnaportaal.ee`, `tableau.envir.ee` and `public.tableau.com` has **not** been
-run yet: the cloud sandbox network policy returns HTTP 403 for those hosts. Run it from a KAUR
-machine (or allow the hosts) and then merge. Chromium can be supplied with `--chromium PATH`.
+The crawler is tested against fixtures and runs in GitHub Actions (`crawl.yml`), not in the cloud
+sandbox. So far it has given no usable inventory: the run of 2026-10-02 was a five-page trial and
+the scheduled run of 2026-11-01 failed on the sitemap request. The site uses the inventory in
+`data/kaur_viz_inventar.csv`, which was compiled separately.
 
 ## Site (variant A: Keskkonnaülevaade) and GitHub Actions
 
 ```bash
-uv run python build_site.py --out _site   # hub + one page per topic; open _site/index.html
+git fetch origin                                      # published results are on branches
+uv run python build_site.py --published --out _site   # hub + one page per topic
+python -m http.server -d _site                        # charts load data over HTTP
 ```
+
+`--published` stops with an error if the result of an analysis, or a section the pages need, is
+missing. Without it the build shows only the analyses given as options (`--climate FILE`, ...).
+
+### Refreshing the data
+
+`data/andmevood.toml` lists for each analysis the workflows, their exact inputs and their order.
+Raw artifacts expire after 30 days, so a refresh always starts with the data steps.
 
 Topic metadata (summary, source, provenance level, update frequency, verified references) lives in
 `data/teemad.toml`; the build warns about every unfilled field and renders only filled ones. The
