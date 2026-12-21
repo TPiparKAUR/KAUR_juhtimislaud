@@ -216,11 +216,11 @@ def test_pages_render_charts_without_errors(
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.route("**/public.tableau.com/**", lambda r: r.abort())  # embeds are not under test
     page.goto(f"{site}/{path}")
-    page.wait_for_selector("svg[role=img]")
+    page.wait_for_selector(".viz-stage > svg")
     page.wait_for_timeout(300)
     real_errors = [e for e in errors if "tableau" not in e.lower() and "ERR_FAILED" not in e]
     assert real_errors == []
-    assert page.locator("svg[role=img]").count() >= min_svgs
+    assert page.locator(".viz-stage > svg").count() >= min_svgs
     assert page.locator(".viz-table table").count() >= 1  # text/table view exists
     assert page.locator(".viz-title").count() >= min_svgs - 1
     assert "Graafikut ei saanud joonistada" not in page.content()
@@ -233,7 +233,7 @@ def test_hover_shows_tooltip(browser: Browser, site: str) -> None:
     page = browser.new_page(viewport={"width": 1000, "height": 800})
     page.route("**/public.tableau.com/**", lambda r: r.abort())
     page.goto(f"{site}/index.html")
-    page.wait_for_selector("svg[role=img]")
+    page.wait_for_selector(".viz-stage > svg")
     svg = page.locator("[data-climate=annual] svg").first
     svg.scroll_into_view_if_needed()  # the chart may start below the fold, depending on fonts
     box = svg.bounding_box()
@@ -256,11 +256,11 @@ def test_every_chart_has_a_punchline(browser: Browser, site: str, path: str) -> 
     page = browser.new_page(viewport={"width": 1000, "height": 800})
     page.route("**/public.tableau.com/**", lambda r: r.abort())
     page.goto(f"{site}/{path}")
-    page.wait_for_selector("svg[role=img]")
+    page.wait_for_selector(".viz-stage > svg")
     page.wait_for_timeout(300)
     missing = page.evaluate(
         """() => [...document.querySelectorAll('[data-climate],[data-hydro],[data-airenergy],[data-waste],[data-forest],[data-water],[data-nature],[data-wateruse],[data-monitoring],[data-energy],[data-circular]')]
-            .filter((h) => h.querySelector('svg[role=img]') && !h.querySelector('.viz-punch'))
+            .filter((h) => h.querySelector('.viz-stage > svg') && !h.querySelector('.viz-punch'))
             .map((h) => Object.values(h.dataset).join(':'))"""
     )
     assert missing == []
@@ -271,7 +271,7 @@ def test_every_chart_has_a_punchline(browser: Browser, site: str, path: str) -> 
 
 OVERFLOW_JS = """() => {
   const bad = [];
-  for (const svg of document.querySelectorAll('svg[role=img]')) {
+  for (const svg of document.querySelectorAll('.viz-stage > svg')) {
     const top = svg.getBoundingClientRect().top;
     for (const m of svg.querySelectorAll('circle, path, rect'))
       if (m.getBoundingClientRect().height && m.getBoundingClientRect().top < top - 1) {
@@ -300,7 +300,7 @@ def test_axis_helpers(browser: Browser, site: str) -> None:
     page = browser.new_page()
     page.route("**/public.tableau.com/**", lambda r: r.abort())
     page.goto(f"{site}/index.html")
-    page.wait_for_selector("svg[role=img]")
+    page.wait_for_selector(".viz-stage > svg")
     kit = "window.KaurCharts.kit"
     assert page.evaluate(f"{kit}.axisTicks(0, 13000, 5)")[-1] >= 13000
     low_high = page.evaluate(f"{kit}.axisTicks(430, 495, 5)")
@@ -400,7 +400,7 @@ def test_minor_waste_flows_open_on_request(browser: Browser, site: str) -> None:
     changed = page.evaluate(f"(d) => {{ {js}; return d; }}", data)
     page.route("**/data/waste.json", lambda r: r.fulfill(json=changed))
     page.goto(f"{site}/jaatmed.html")
-    charts = page.locator("[data-waste=flows] svg[role=img]")
+    charts = page.locator("[data-waste=flows] .viz-stage > svg")
     page.wait_for_function("!document.documentElement.classList.contains('js-loading')")
     assert charts.count() == 8
     page.get_by_text("Näita ülejäänud 4 voogu").click()

@@ -45,8 +45,15 @@ new PerformanceObserver((list) => {
 }).observe({ type: 'layout-shift', buffered: true });
 """
 
-TAB_STOPS_PER_CHART = """() => [...document.querySelectorAll('svg[role=img]')]
+TAB_STOPS_PER_CHART = """() => [...document.querySelectorAll('.viz-stage > svg')]
   .map((svg) => svg.querySelectorAll('[tabindex="0"]').length)"""
+
+
+UNNAMED_MARKS = """() => [...document.querySelectorAll('.viz-stage > svg')]
+  .filter((svg) => [...svg.querySelectorAll('[tabindex]')]
+    .some((m) => svg.getAttribute('role') !== 'group' || m.getAttribute('role') !== 'img'
+      || !(m.getAttribute('aria-label') || '').match(/\\d/)))
+  .map((svg) => svg.getAttribute('aria-label'))"""
 
 
 @dataclass(frozen=True)
@@ -54,6 +61,7 @@ class Measured:
     cls: float
     violations: list[dict[str, Any]]
     tab_stops: list[int]
+    unnamed: list[str]
     charts_ready: bool
     hidden: bool
 
@@ -78,6 +86,7 @@ def measure(browser: Browser, site: str) -> Measure:
                 cls=float(page.evaluate("window.__cls")),
                 violations=axe.response["violations"],
                 tab_stops=page.evaluate(TAB_STOPS_PER_CHART),
+                unnamed=page.evaluate(UNNAMED_MARKS),
                 charts_ready=not page.evaluate(
                     "document.documentElement.classList.contains('js-loading')"
                 ),
@@ -130,6 +139,13 @@ def test_each_chart_is_one_tab_stop(measure: Measure, path: str) -> None:
 
 @pytest.mark.browser
 @pytest.mark.parametrize("path", PAGES)
+def test_every_data_mark_has_a_name(measure: Measure, path: str) -> None:
+    """A screen reader must hear the value of a mark (WCAG 4.1.2), not only "graphic"."""
+    assert measure(path, "desktop").unnamed == []
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("path", PAGES)
 def test_body_is_shown_once_charts_are_mounted(measure: Measure, path: str) -> None:
     m = measure(path, "desktop")
     assert m.charts_ready
@@ -143,7 +159,7 @@ def test_arrow_keys_move_between_marks_and_keep_a_single_tab_stop(
     page = browser.new_page(viewport=VIEWPORTS["desktop"])  # type: ignore[arg-type]
     page.route("**/public.tableau.com/**", lambda r: r.abort())
     page.goto(f"{site}/ilm-ja-kliima.html", wait_until="networkidle")
-    page.focus("svg[role=img] [tabindex='0']")
+    page.focus(".viz-stage > svg [tabindex='0']")
     state = """() => {
         const svg = document.activeElement.closest('svg');
         const marks = [...svg.querySelectorAll('[tabindex]')];

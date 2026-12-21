@@ -29,6 +29,8 @@
     if (done.has(svg)) return;
     done.add(svg);
     const marks = [...svg.querySelectorAll('[tabindex="0"]')];
+    // role=img hides everything inside from a screen reader; a chart with marks is a named group.
+    if (marks.length) svg.setAttribute('role', 'group');
     if (marks.length < 2) return; // a single mark is already a single Tab stop
     marks.forEach((m, i) => m.setAttribute('tabindex', i === 0 ? '0' : '-1'));
     let current = 0;

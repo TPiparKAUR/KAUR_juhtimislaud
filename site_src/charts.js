@@ -85,7 +85,7 @@
     if (!tip) {
       tip = document.createElement('div');
       tip.className = 'viz-tip';
-      tip.setAttribute('role', 'status');
+      tip.setAttribute('aria-hidden', 'true'); // the same text is the accessible name of the mark
       document.body.appendChild(tip);
     }
     return tip;
@@ -103,16 +103,31 @@
     t.style.top = `${Math.max(4, y)}px`;
   }
   const hideTip = () => { if (tip) tip.style.display = 'none'; };
-  function hover(node, htmlFn, { mouse = true } = {}) {
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+
+  /* Tooltip text as a plain sentence, for the accessible name of a mark. */
+  const plain = (html) => html.replace(/<br\s*\/?>/g, ', ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+,/g, ',').replace(/(,\s*)+$/, '').trim();
+
+  /* Tooltip on hover and on keyboard focus. The focusable element (the node or the group around it)
+     also gets the tooltip text as its name, so a screen reader hears the value and not "graphic". */
+  function hover(node, content, { mouse = true } = {}) {
+    const htmlFn = () => content().replace(/(\d) %/g, '$1%'); // units come as "value unit"; Estonian writes 32%
+    const stop = node.closest('[tabindex]');
+    const named = stop && stop !== node && stop.hasAttribute('aria-label');
+    if (stop && !stop.hasAttribute('aria-label')) {
+      stop.setAttribute('role', 'img');
+      stop.setAttribute('aria-label', plain(htmlFn()));
+    }
     if (mouse) {
       node.addEventListener('mousemove', (e) => showTip(e, htmlFn()));
       node.addEventListener('mouseleave', hideTip);
     }
-    node.addEventListener('focus', () => {
+    if (!stop || named) return;
+    stop.addEventListener('focus', () => {
       const r = node.getBoundingClientRect();
       showTip({ clientX: r.left + r.width / 2, clientY: r.top }, htmlFn());
     });
-    node.addEventListener('blur', hideTip);
+    stop.addEventListener('blur', hideTip);
   }
 
   /* ---- colour helpers (palette tokens are CSS variables) ---- */
