@@ -401,7 +401,7 @@ EMBED_QUERY = ":showVizHome=no&:embed=true&:toolbar=yes"
 
 CSS = """
 :root{--bg:#fff;--fg:#1b2a22;--muted:#51605a;--accent:#0b6b3a;--card:#f3f7f4;--line:#cfdad3}
-@media (prefers-color-scheme:dark){:root{--bg:#121a16;--fg:#e8f0eb;--muted:#a9b8b0;
+@media screen and (prefers-color-scheme:dark){:root{--bg:#121a16;--fg:#e8f0eb;--muted:#a9b8b0;
 --accent:#6fcf97;--card:#1a2520;--line:#2f3f37}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
 font:16px/1.55 system-ui,sans-serif}
@@ -439,6 +439,10 @@ color:var(--bg);padding:.4rem .8rem;border-radius:.4rem;z-index:20}
 footer{border-top:1px solid var(--line);margin-top:3rem;padding:1rem 0;color:var(--muted)}
 @media (max-width:40rem){figure.viz iframe{height:30rem}
 .toc.multi ul ul{display:none}}
+/* Paper: light colours whatever the screen theme, no navigation, no empty Tableau frames. */
+@media print{body{font-size:10.5pt}
+header.site nav,.skip,.kbd,.toc,#tableau,#tableau~*{display:none!important}
+.wrap{max-width:none}h1,h2,h3{break-after:avoid}p,li{orphans:3;widows:3}}
 """
 
 

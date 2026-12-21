@@ -13,7 +13,7 @@
   --cls1: #1f63ad; --cls2: #4ba583; --cls3: #f2d94e; --cls4: #e8690b; --cls5: #a8322f;
   --cons2: #c9f0dc; --same: #c3c8c5;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ink: #ffffff; --ink-2: #c3c2b7; --surface: #1a1a19; --line: #3a3a37;
     --pos: #e66767; --neg: #3987e5;
@@ -109,3 +109,11 @@
 .more { margin: 1rem 0; }
 .more > summary { cursor: pointer; padding: .5rem .8rem; border: 1px solid var(--line, #cfdad3); border-radius: .4rem; font-weight: 600; }
 .more[open] > summary { margin-bottom: 1rem; }
+
+/* On paper: a chart stays on one page with its legend colours; controls are left out. */
+@media print {
+  .viz { break-inside: avoid; margin: 1.2rem 0; }
+  .viz-punch, .viz-title, .viz-sub { break-after: avoid; }
+  .viz, .viz * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .viz-tip, .viz-table:not([open]), .viz-reuse button { display: none !important; }
+}

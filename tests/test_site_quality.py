@@ -279,3 +279,20 @@ def test_chart_colours_are_told_apart_without_red_green_vision(
     context.close()
     assert charts_seen > 20
     assert too_close == []
+
+
+@pytest.mark.browser
+def test_print_is_light_and_keeps_charts_whole(browser: Browser, site: str) -> None:
+    context = browser.new_context(color_scheme="dark")
+    page = context.new_page()
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.goto(f"{site}/mets.html", wait_until="networkidle")
+    get = "([q, p]) => getComputedStyle(document.querySelector(q))[p]"
+    assert page.evaluate(get, ["body", "backgroundColor"]) != "rgb(255, 255, 255)"
+    page.emulate_media(media="print")
+    assert page.evaluate(get, ["body", "backgroundColor"]) == "rgb(255, 255, 255)"
+    assert page.evaluate(get, [".viz .viz-punch", "color"]) == "rgb(11, 11, 11)"
+    assert page.evaluate(get, [".viz", "breakInside"]) == "avoid"
+    assert page.evaluate(get, [".viz-legend .sw", "printColorAdjust"]) == "exact"
+    assert page.evaluate(get, ["header.site nav", "display"]) == "none"
+    context.close()
