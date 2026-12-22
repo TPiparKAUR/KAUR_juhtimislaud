@@ -1,0 +1,21 @@
+{
+ "stations_measured": 13,
+ "stations_in_register": 13,
+ "types": {
+  "tyyp": {
+   "None": 13
+  },
+  "seirejaam_tyyp_selg": {
+   "None": 13
+  },
+  "seiretyyp": {
+   "None": 13
+  },
+  "seiretyyp_selg": {
+   "None": 13
+  },
+  "sj_tase_nimi": {
+   "seirejaam või seireala": 13
+  }
+ }
+}
