@@ -56,7 +56,19 @@ kui sellel on põhjendus.
 - **Pärast uuendust vaata viimase aasta hüppeid.** Põhjus: 2025. aastal kasvas primaarenergia tootmine 23%, kuid 31 PJ läks
   varudesse; ilma selgituseta näeks see välja nagu tarbimise kasv.
 
+- **Kontrolli „teadmata“ väiteid andmetest.** Põhjus: jäätmete leht ütles, et voogude kattuvus on teadmata, kuigi
+  bilanss klapib kõigil 22 aastal 36 tonni täpsusega. Liitmise kontroll võttis ühe päringu.
+- **Üks graafik iga küsimuse, mitte iga andmerühma kohta.** Põhjus: 51 voograafikul oli sama põhisõnum ja olulist ei leidnud.
+
 ## Arendusvoorude logi
+
+### 2026-12-22: jäätmete lehe ülevaatus
+
+- **Mis tehti:** 70 graafikust sai 20; 51 voograafiku asemel „Kuhu jäätmed läksid“ ja „Kuidas jäätmeid taaskasutati“; põhisõnumid,
+  värvid ja metoodika ümber kirjutatud.
+- **Mis toimis:** põhisõnumite järjest lugemine ja arvude omavaheline liitmine.
+- **Mis ei toiminud:** lühendades kadus olmejäätmete 2013. aasta madalseis, mille varasem voor oli teadlikult lisanud; taastasin.
+- **Järgmisel korral teisiti:** enne lause lühendamist vaata logist ja testidest, miks iga osa seal on, ning kaitse see testiga.
 
 ### 2026-12-22: energeetika uuendus ja lehe ülevaatus
 

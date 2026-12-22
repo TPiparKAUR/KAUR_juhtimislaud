@@ -7,76 +7,86 @@
   const { stackedBars, seriesOf, SLOTS, GREY } = C;
 
   const unitFor = (max) => (max >= 2e6 ? ['Mt', 1e6, 1] : max >= 2e3 ? ['kt', 1e3, 0] : ['t', 1, 0]);
-  const yearSum = (rows, years) => years.map((y) => rows.filter((r) => r.aasta === y).reduce((a, r) => a + r.tonnes, 0));
 
-  /* Stacked bars by catalogue chapter; top chapters get colours, the rest are grouped as 'Muu'. */
+  /* Stacked bars by catalogue chapter; a chapter keeps its colour when others are left out. */
+  const TOP_CHAPTERS = 7;
   function chapters(host, d, o) {
-    const rows = d[o.key].filter((r) => !(o.exclude || []).includes(r.pohigrupp));
-    const by = seriesOf(rows.map((r) => ({ ...r, aruanne_aasta: r.aasta })), 'pohigrupp', 'tonnes');
+    const by = seriesOf(d.generation_by_chapter.map((r) => ({ ...r, aruanne_aasta: r.aasta })), 'pohigrupp', 'tonnes');
     const tot = (k) => [...by.get(k).values()].reduce((a, b) => a + b, 0);
     const keys = [...by.keys()].filter((k) => tot(k) > 0).sort((a, b) => tot(b) - tot(a));
-    const top = keys.slice(0, 7), rest = keys.slice(7);
-    const label = (k) => `${k} ${d.meta.chapter_labels_short[k] || ''}`.trim();
-    const series = top.map((k, i) => ({ key: k, label: label(k), color: SLOTS[i], values: by.get(k) }));
+    const color = new Map(keys.slice(0, TOP_CHAPTERS).map((k, i) => [k, SLOTS[i]]));
+    const shown = keys.filter((k) => !(o.exclude || []).includes(k));
+    const rest = shown.filter((k) => !color.has(k));
+    const series = shown.filter((k) => color.has(k)).map((k) => ({ key: k, label: `${k} ${d.meta.chapter_labels_short[k] || ''}`.trim(), color: color.get(k), values: by.get(k) }));
     if (rest.length) {
       const m = new Map();
       for (const k of rest) for (const [y, v] of by.get(k)) m.set(y, (m.get(y) || 0) + v);
-      series.push({ key: 'Muu', label: `Muud peatükid (${rest.length})`, color: GREY, values: m });
+      series.push({ key: 'Muu', label: `Muud jäätmed (${rest.length} peatükki)`, color: GREY, values: m });
     }
     const years = d.meta.years;
-    const [unit, scale, dec] = unitFor(Math.max(...yearSum(rows, years)));
-    stackedBars(host, { years, scale, unit, dec, height: 320, title: o.title, subtitle: o.subtitle, series, note: o.note });
+    const [unit, scale, dec] = unitFor(Math.max(...years.map((y) => series.reduce((a, x) => a + (x.values.get(y) || 0), 0))));
+    stackedBars(host, { years, scale, unit, dec, height: 320, title: o.title, subtitle: `${o.subtitle}, ${unit} aastas (ühik tonn on eeldatud).`, series, note: o.note });
   }
 
-  function generation(host, d) {
-    chapters(host, d, { key: 'generation_by_chapter', title: 'Jäätmeteke peatükkide kaupa', subtitle: 'Netokogus (sh negatiivsed parandused), eeldatud ühik t; jäätmekataloogi peatükk andmetest.', note: 'Allpool on sama ilma peatükita 10 (termilised protsessid, sh põlevkivituhk). Peatükkide nimed on lühendatud ja kontrollimata.' });
-  }
-  function generationRest(host, d) {
-    chapters(host, d, { key: 'generation_by_chapter', exclude: ['10'], title: 'Jäätmeteke ilma peatükita 10', subtitle: 'Netokogus, eeldatud ühik t; peatükk 10 (termilised protsessid) on välja jäetud, et teised peatükid oleksid nähtavad.', note: 'Peatüki 10 väljajätmine on esituse valik, mitte andmete parandus.' });
-  }
+  const flowMap = (d, names) => {
+    const m = new Map();
+    for (const r of d.flows) if (names(r.maht_liik)) m.set(r.aasta, (m.get(r.aasta) || 0) + r.tonnes);
+    return m;
+  };
 
-  /* Small multiples: each flow type on its own axis; never added together. */
-  const MAIN_FLOWS = 8; // flow_order lists generation, treatment and trade first; the rest open on request
-
-  function flows(host, d) {
-    const peak = (f) => Math.max(...d.flows.filter((r) => r.maht_liik === f).map((r) => r.tonnes), 0);
-    const order = d.meta.flow_order.filter((f) => peak(f) > 0);
-    const rest = order.slice(MAIN_FLOWS);
-    host.innerHTML = '<div class="panels"></div>';
-    flowPanels(host.firstChild, d, order.slice(0, MAIN_FLOWS));
-    if (!rest.length) return;
-    const more = document.createElement('details');
-    more.className = 'more';
-    more.innerHTML = `<summary>Näita ülejäänud ${rest.length} voogu</summary><div class="panels"></div>`;
-    host.appendChild(more);
-    // Charts measure their width, which is zero while hidden, so they are drawn on first opening.
-    more.addEventListener('toggle', () => { if (more.open && !more.lastChild.childElementCount) flowPanels(more.lastChild, d, rest); });
+  /* Where the waste of a year went. The table is a closed balance (see wasteBalanceError), so the
+     parts do not overlap and may be stacked. */
+  const OUT = [['Taaskasutamine', 'Taaskasutatud', SLOTS[2]], ['Ladestatud prügilasse', 'Prügilasse ladestatud', SLOTS[1]], ['Eksport', 'Eksporditud', SLOTS[0]]];
+  const OUT_REST = ['Kõrvaldamine', 'Määratlemata käitlemine'];
+  function treatment(host, d) {
+    const series = OUT.map(([f, label, color]) => ({ key: f, label, color, values: flowMap(d, (n) => n === f) }));
+    series.push({ key: 'Muu', label: 'Muul viisil kõrvaldatud või määratlemata', color: GREY, values: flowMap(d, (n) => OUT_REST.includes(n)) });
+    const years = d.meta.years, total = (y) => series.reduce((a, s) => a + (s.values.get(y) || 0), 0);
+    const [unit, scale, dec] = unitFor(Math.max(...years.map(total)));
+    stackedBars(host, { years, scale, unit, dec, height: 320, title: 'Kuhu jäätmed läksid', subtitle: `Aasta jooksul käideldud ja eksporditud jäätmed, ${unit} aastas (ühik tonn on eeldatud).`, series,
+      note: 'Käideldakse ka varasemate aastate jäätmeid laost, seepärast võib aasta summa erineda jäätmetekkest. Taaskasutamine hõlmab ka sortimist, tagasitäidet ja energiaks põletamist; see ei ole ELi ringlussevõtu määr.' });
+    return { years, share: (f, y) => (100 * (series.find((s) => s.key === f).values.get(y) || 0)) / total(y) };
   }
 
-  function flowPanels(grid, d, names) {
-    const years = d.meta.years;
-    for (const f of names) {
-      const rows = d.flows.filter((r) => r.maht_liik === f);
-      const m = new Map(rows.map((r) => [r.aasta, r.tonnes]));
-      const mx = Math.max(...m.values(), 0);
-      const [unit, scale, dec] = unitFor(mx);
-      const div = document.createElement('div'); grid.appendChild(div);
-      const negYears = rows.filter((r) => r.negative_tonnes < 0).length;
-      const short = f.length > 52 ? `${f.slice(0, 50).trim()}…` : f;
-      const note = [f.length > 52 ? f : '', negYears ? `Negatiivseid väärtusi on ${negYears} aastal (netokogus).` : ''].filter(Boolean).join(' ');
-      stackedBars(div, { years, scale, unit, dec, height: 200, noLabels: true, title: short, subtitle: `Suurim: ${fmt(mx / scale, dec)} ${unit} (${[...m].find(([, v]) => v === mx)[0]})`, series: [{ key: f, label: short, color: SLOTS[0], values: m }], note });
-    }
+  /* Opening stock + generation + import − everything that left − closing stock: largest gap in tonnes. */
+  function balanceError(d) {
+    const sign = { 'Laoseis aasta alguses': 1, 'Jäätmeteke': 1, Import: 1, 'Laoseis aasta lõpul': -1 };
+    for (const f of [...OUT.map((o) => o[0]), ...OUT_REST]) sign[f] = -1;
+    const gap = new Map();
+    for (const r of d.flows) if (sign[r.maht_liik]) gap.set(r.aasta, (gap.get(r.aasta) || 0) + sign[r.maht_liik] * r.tonnes);
+    return Math.max(...[...gap.values()].map(Math.abs));
+  }
+
+  /* Recovery by operation: names in the data are long legal texts, so they are matched by their start. */
+  const OPERATIONS = [
+    ['Ehitus- ja mineraalmaterjaliks', SLOTS[0], ['mehaaniline ringlussevõtt, sealhulgas anorgaaniliste']],
+    ['Tagasitäiteks (nt karjääride täitmine)', SLOTS[1], ['jäätmete taaskasutamine tagasitäitena']],
+    ['Sortimine ja muu eeltöötlus', GREY, ['Jäätmete sortimine või muu eeltöötlus']],
+    ['Muu ringlussevõtt (kompost, metall, plast jm)', SLOTS[2], ['bioloogiline ringlussevõtt', 'mehaaniline ringlussevõtt ehk', 'metallide või metalliühendite', 'ringlussevõtt toormevaruna', 'keemiline ringlussevõtt', 'pinnase puhastamine', 'jäätmeteks muutunud']],
+    ['Põldudele ja haljastusse', SLOTS[4], ['pinnastöötlus põllumajanduses']],
+    ['Energiaks', SLOTS[3], ['jäätmete kasutamine peamiselt kütusena']],
+  ];
+  function operations(host, d) {
+    const total = flowMap(d, (n) => n === 'Taaskasutamine');
+    const series = OPERATIONS.map(([label, color, starts]) => ({ key: label, label, color, values: flowMap(d, (n) => starts.some((s) => n.startsWith(s))) }));
+    const named = (y) => series.reduce((a, s) => a + (s.values.get(y) || 0), 0);
+    // Early years have much recovery without an operation; they would show reporting, not treatment.
+    const years = d.meta.years.filter((y) => total.get(y) > 0 && Math.abs(named(y) / total.get(y) - 1) < 0.01);
+    if (!years.length) return null;
+    const [unit, scale, dec] = unitFor(Math.max(...years.map(named)));
+    stackedBars(host, { years, scale, unit, dec, height: 320, title: 'Kuidas jäätmeid taaskasutati', subtitle: `Taaskasutatud jäätmed toimingu järgi, ${unit} aastas (ühik tonn on eeldatud).`, series,
+      note: `Rühmad on koostatud selle lehe jaoks andmetabeli toimingutest. Näidatud on aastad, kus peaaegu kogu taaskasutusel on toiming märgitud (alates ${years[0]}).` });
+    return { year: years[years.length - 1], parts: series.map((s) => [s.label, (100 * (s.values.get(years[years.length - 1]) || 0)) / named(years[years.length - 1])]) };
   }
 
   function hazardous(host, d) {
     const years = d.meta.years;
     const haz = new Map(d.hazardous_generation.map((r) => [r.aasta, r.hazardous]));
     const oth = new Map(d.hazardous_generation.map((r) => [r.aasta, r.total - r.hazardous]));
-    const share = new Map(d.hazardous_generation.map((r) => [r.aasta, r.share]));
     const mx = Math.max(...d.hazardous_generation.map((r) => r.total));
     const [unit, scale, dec] = unitFor(mx);
-    stackedBars(host, { years, scale, unit, dec, height: 280, title: 'Ohtlike jäätmete teke', subtitle: 'Jäätmeteke, ohtlikuks märgitud osa eraldi; eeldatud ühik t.', series: [{ key: 'haz', label: 'Ohtlik', color: SLOTS[7], values: haz }, { key: 'oth', label: 'Muu', color: SLOTS[0], values: oth }],
-      note: `Ohtlike osakaal: ${years.filter((y) => share.get(y) != null).map((y) => `${y} ${fmt(100 * share.get(y), 1)}%`).join(', ')}. Osakaal sõltub väga peatükist 10 (põlevkivituhk) ja selle ohtlikkuse märkimisest.` });
+    stackedBars(host, { years, scale, unit, dec, height: 280, title: 'Ohtlike jäätmete teke', subtitle: `Jäätmeteke, ${unit} aastas (ühik tonn on eeldatud).`, series: [{ key: 'haz', label: 'Ohtlikud jäätmed', color: SLOTS[7], values: haz }, { key: 'oth', label: 'Muud jäätmed', color: SLOTS[0], values: oth }],
+      note: 'Ohtlikuks märkimist mõjutab kõige rohkem põlevkivituhk (peatükk 10).' });
   }
 
   function trade(host, d, punchFn) {
@@ -90,42 +100,25 @@
       C.matrix(holder, { title: groups.find((g) => g[0] === key)[1], subtitle: 'Kümme suurimat partnerit kogu perioodi summa järgi; värv = kogus ruutjuure skaalal.', rowHead: 'Riik', cols: d.meta.years,
         rows: keys.map((k) => ({ label: k, cells: by.get(k) })), color: (v) => C.kit.sequential(Math.sqrt(Math.max(v, 0)), Math.sqrt(max)), colLabel: String, showCol: () => true,
         fmtCell: (v) => (v === undefined ? '–' : fmt(v / scale, scale === 1 ? 0 : 1)), tip: (v) => `${fmt(v / scale, scale === 1 ? 0 : 1)} ${unit}`, labelW: 130, rowH: 22,
-        ramp: `<span>0</span><i class="seq"></i><span>${fmt(max / scale, 0)} ${unit}</span>`, note: 'Partnerriik on märgitud ainult piiriülese liikumise ridadel; "Määramata" tähendab, et riiki ei ole teada.' });
+        ramp: `<span>0</span><i class="seq"></i><span>${fmt(max / scale, 0)} ${unit}</span>`, note: '„Määramata“ tähendab, et riik ei ole andmetes kirjas.' });
       if (punchFn) C.punch(holder, punchFn(key, by, keys));
     });
   }
 
   function stocks(host, d) {
-    const rows = d.stock_continuity;
-    if (!rows.length) return;
-    const frm = frame(host, { title: 'Laoseisu järjepidevus', subtitle: 'Aasta Y lõpu laoseis ja aasta Y+1 alguse laoseis peaksid ühtima, kui aruandjad ja andmed on täielikud.',
-      table: { head: ['Aasta', 'Lõpu laoseis', 'Järgmise aasta algus', 'Suhe'], rows: rows.map((r) => [String(r.aasta), fmt(r.closing, 0), fmt(r.next_opening, 0), r.ratio == null ? '–' : fmt(r.ratio, 2)]) },
-      note: 'Suhe 1,00 = täielik kooskõla. Kõrvalekalle viitab aruandjate koosseisu muutusele või parandustele; see on andmekvaliteedi näitaja, mitte jäätmevoog.' });
-    responsive(frm, (box, w) => {
-      const m = { l: 44, r: 12, t: 14, b: 26 }, h = 200;
-      const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': 'Laoseisu suhe' }, box);
-      const vals = rows.map((r) => r.ratio ?? 1);
-      const lo = Math.min(0.5, ...vals) - 0.05, hi = Math.max(1.5, ...vals) + 0.05;
-      const y = (v) => m.t + (h - m.t - m.b) * (1 - (v - lo) / (hi - lo));
-      el('line', { x1: m.l, x2: w - m.r, y1: y(1), y2: y(1), class: 'grid' }, svg);
-      el('text', { x: m.l - 6, y: y(1) + 4, 'text-anchor': 'end', class: 'tick' }, svg, '1,00');
-      const band = (w - m.l - m.r) / rows.length;
-      const shown = new Set(C.kit.yearLabels(rows.map((r) => r.aasta), Math.max(3, Math.floor((w - m.l - m.r) / 45))));
-      rows.forEach((r, i) => {
-        const cx = m.l + band * (i + 0.5);
-        if (r.ratio != null) { const c = el('circle', { cx, cy: y(r.ratio), r: 5, fill: SLOTS[0], tabindex: 0 }, svg); hover(c, () => `<b>${r.aasta} → ${r.aasta + 1}</b><br>Suhe: ${fmt(r.ratio, 2)}`); }
-        if (shown.has(r.aasta)) el('text', { x: cx, y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(r.aasta));
-      });
-    });
+    const data = d.stock_continuity.filter((r) => r.ratio != null).map((r) => ({ year: r.aasta, value: r.ratio, extra: `lõpus ${fmt(r.closing / 1e3, 0)} kt, järgmise aasta alguses ${fmt(r.next_opening / 1e3, 0)} kt` }));
+    if (!data.length) return;
+    C.lines(host, { title: 'Kas laoseis klapib aastast aastasse', subtitle: 'Järgmise aasta alguse laoseis jagatud aasta lõpu laoseisuga; 1 tähendab, et need klapivad.', unit: 'korda', dec: 2, axisDec: 0, nName: '–', height: 220, series: [{ label: 'Laoseisude suhe', color: SLOTS[0], data }], ref: { value: 1, label: 'klapib' },
+      note: 'See näitab andmete kvaliteeti, mitte jäätmete liikumist. Vahe võib tulla aruandjate vahetumisest või parandustest (kinnitamata).' });
   }
 
   function topTypes(host, d) {
     const rows = d.top_generation;
     const max = Math.max(...rows.map((r) => r.tonnes), 1);
     const [unit, scale, dec] = unitFor(max);
-    const frm = frame(host, { title: `Suurimad jäätmeliigid ${d.meta.latest_year}`, subtitle: 'Jäätmeteke, jäätmeliigi kood ja nimetus andmetest; eeldatud ühik t.',
+    const frm = frame(host, { title: `Suurimad jäätmeliigid ${d.meta.latest_year}`, subtitle: `Jäätmeteke jäätmeliigi järgi, ${unit} (ühik tonn on eeldatud).`,
       table: { head: ['Kood', 'Nimetus', `Kogus, ${unit}`], rows: rows.map((r) => [r.jaatmeliik, r.jaatmeliik_nimi, fmt(r.tonnes / scale, dec)]) },
-      note: `Aasta ${d.meta.latest_year} andmed võivad olla täienemas.` });
+      note: `${d.meta.latest_year}. aasta andmed võivad veel täieneda.` });
     responsive(frm, (box, w) => {
       const rowH = 24, labelW = Math.min(340, w * 0.55), m = { t: 8, r: 70 }, h = m.t + rowH * rows.length + 8;
       const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': 'Suurimad jäätmeliigid' }, box);
@@ -140,28 +133,5 @@
     });
   }
 
-  /* Several flows of one stream as lines on one axis (side by side, never summed). */
-  function streamLines(host, o) {
-    const series = o.series.filter((s) => s.data.length);
-    const years = [...new Set(series.flatMap((s) => s.data.map((r) => r.aasta)))].sort((a, b) => a - b);
-    const all = series.flatMap((s) => s.data.map((r) => r.tonnes));
-    const [unit, scale, dec] = unitFor(Math.max(...all, 0));
-    const frm = frame(host, { title: o.title, subtitle: o.subtitle, legend: series.map((s) => ['dot', s.color, s.label]),
-      table: { head: ['Aasta', ...series.map((s) => `${s.label} (${unit})`)], rows: years.map((y) => [String(y), ...series.map((s) => { const r = s.data.find((x) => x.aasta === y); return r ? fmt(r.tonnes / scale, dec) : '–'; })]) }, note: o.note });
-    responsive(frm, (box, w) => {
-      const m = { l: 56, r: 14, t: 26, b: 28 }, h = o.height || 280;
-      const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': o.title }, box);
-      const ticks = C.kit.axisTicks(0, Math.max(...all, 1) / scale * 1.02, 5);
-      const x = (yr) => m.l + (w - m.l - m.r) * ((yr - years[0]) / (years[years.length - 1] - years[0] || 1));
-      const y = (v) => m.t + (h - m.t - m.b) * (1 - (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0] || 1));
-      C.kit.axisY(el('g', {}, svg), y, ticks, w, m, unit, dec);
-      for (const yr of C.kit.yearLabels(years, w < 500 ? 5 : 8)) el('text', { x: x(yr), y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr));
-      for (const s of series) {
-        el('path', { d: C.kit.linePath(s.data.map((r) => [r.aasta, r.tonnes / scale]), x, y), fill: 'none', stroke: s.color, 'stroke-width': 2.4 }, svg);
-        for (const r of s.data) { const c = el('circle', { cx: x(r.aasta), cy: y(r.tonnes / scale), r: 3, fill: s.color, tabindex: 0 }, svg); hover(c, () => `<b>${r.aasta}</b><br>${s.label}: <b>${fmt(r.tonnes / scale, dec)} ${unit}</b>${r.negative_tonnes < 0 ? `<br>sh negatiivseid ${fmt(r.negative_tonnes / scale, dec)} ${unit}` : ''}`); }
-      }
-    });
-  }
-
-  Object.assign(window.KaurCharts, { wasteStreamLines: streamLines, wasteGeneration: generation, wasteGenerationRest: generationRest, wasteFlows: flows, wasteHazardous: hazardous, wasteTrade: trade, wasteStocks: stocks, wasteTopTypes: topTypes });
+  Object.assign(window.KaurCharts, { wasteUnit: unitFor, wasteChapters: chapters, wasteTreatment: treatment, wasteOperations: operations, wasteBalanceError: balanceError, wasteHazardous: hazardous, wasteTrade: trade, wasteStocks: stocks, wasteTopTypes: topTypes });
 })();

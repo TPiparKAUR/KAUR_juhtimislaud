@@ -580,23 +580,32 @@ def test_in_page_links_lead_to_their_sections(browser: Browser, site: str) -> No
     page.close()
 
 
+WASTE_BALANCE = """const y = d.meta.years, L = d.meta.latest_year, row = (aasta, maht_liik, tonnes) => (
+        { aasta, maht_liik, tonnes, negative_tonnes: 0, rows: 1, negative_rows: 0 });
+      d.flows = y.flatMap((a) => [row(a, 'Laoseis aasta alguses', 10), row(a, 'Jäätmeteke', 100),
+        row(a, 'Import', 5), row(a, 'Taaskasutamine', a === L ? 60 : 20), row(a, 'Kõrvaldamine', 2),
+        row(a, 'Ladestatud prügilasse', a === L ? 20 : 60), row(a, 'Eksport', 10),
+        row(a, 'Määratlemata käitlemine', 8), row(a, 'Laoseis aasta lõpul', a === L ? 12 : 15),
+        row(a, 'jäätmete taaskasutamine tagasitäitena, mille korral', a === L ? 45 : 1),
+        row(a, 'jäätmete kasutamine peamiselt kütusena või energiaallikana', a === L ? 15 : 1)])"""
+
+
 @pytest.mark.browser
-def test_minor_waste_flows_open_on_request(browser: Browser, site: str) -> None:
-    js = """const f = d.flows[0]; d.meta.flow_order = Array.from({ length: 12 }, (_, i) => `voog ${i}`);
-      d.flows = d.meta.flow_order.map((n) => ({ ...f, maht_liik: n, tonnes: 1000 }))"""
-    page = browser.new_page(viewport={"width": 1000, "height": 800})
-    page.route("**/public.tableau.com/**", lambda r: r.abort())
-    data = page.request.get(f"{site}/data/waste.json").json()
-    changed = page.evaluate(f"(d) => {{ {js}; return d; }}", data)
-    page.route("**/data/waste.json", lambda r: r.fulfill(json=changed))
-    page.goto(f"{site}/jaatmed.html")
-    charts = page.locator("[data-waste=flows] .viz-stage > svg")
-    page.wait_for_function("!document.documentElement.classList.contains('js-loading')")
-    assert charts.count() == 8
-    page.get_by_text("Näita ülejäänud 4 voogu").click()
-    page.wait_for_timeout(200)
-    assert charts.count() == 12
-    page.close()
+def test_waste_treatment_uses_the_closed_balance(browser: Browser, site: str) -> None:
+    args = (browser, site, "jaatmed.html", "waste", WASTE_BALANCE)
+    treatment = punch_with(*args, "[data-waste=treatment] .viz-punch")
+    assert "osa langes 60%-lt (2021) 20%-ni (2022)" in treatment
+    assert "osa tõusis 20%-lt 60%-ni" in treatment
+    # Only the last year names the operation of all recovered waste.
+    operations = punch_with(*args, "[data-waste=operations] .viz-punch")
+    assert "tagasitäiteks 75%" in operations and "Energiaks läks 25%" in operations
+    assert "(alates 2022)" in punch_with(*args, "[data-waste=operations] .viz-note")
+    dip = """const g = d.streams.municipal.flows['Jäätmeteke']; g.length = 0;
+      [[2021, 6e5], [2021.5, 3e5], [2022, 6e5]].forEach(([aasta, tonnes]) => g.push({ aasta, tonnes }))"""
+    municipal = punch_with(*args[:4], dip, "[data-waste=smunicipal] .viz-punch")
+    assert "(2021: 600 kt, madalaim 2021.5: 300 kt)" in municipal
+    # The largest gap of the balance is 3 t (2022: 115 in, 112 out and in stock).
+    assert "ühel aastal on 3 tonni" in punch_with(*args, "[data-waste=methods] .methods")
 
 
 def test_hub_links_and_footers_match_the_topic_pages(site: str) -> None:

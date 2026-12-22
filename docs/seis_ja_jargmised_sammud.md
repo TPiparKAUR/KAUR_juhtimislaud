@@ -80,6 +80,8 @@ tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`
 - ~~Veevõtu ja veekasutuse veeliikide erinevus~~ lahendatud 2026-10-12: registri veeliigi järgi on põhjaveevõtust enamus kaevandus- ja karjäärivesi.
 - Põhjaveebilanss: varu (`varu_t1_olme`) ühik m³/ööpäevas kinnitamata; varu kehtib veemaardlatele; ekspert peab kinnitama, kas suhe võtt/varu on kasutatav näitaja.
 - Jäätmetabeli märked (`biojaatmed_lipp` jt) hõlmavad kirjeid, mille liik pole selle voo jäätmed (nt segaolmejäätmed ja sõnnik biojäätmete märkega).
+- Jäätmebilanss klapib (laoseis + teke + import = käitlus + eksport + laoseis, vahe kuni 36 t aastas), seega käitlusviise võib liita.
+  Eksperdilt: kas taaskasutuse toimingute rühmad jäätmete lehel on sobivad ja miks 2014. aasta laoseis ei klapi (4,5 korda).
 - Jäätmetabeli ühik (t), negatiivsed read, ohtlike jäätmete osakaalu hüpe 2019 → 2020.
 - Natura SDF säilimishinnangu seos EL aruandluse seisundiga.
 - Mullaseire meetodimuutused (pH, P, Cu, Corg): mediaan 2002–2006 → 2022–2026 pH 6,6 → 6,3 ja Corg 1,86% → 2,60% ei ole paarisvõrdlus (alad ja meetodid erinevad); ekspert peab kinnitama.

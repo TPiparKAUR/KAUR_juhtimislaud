@@ -130,8 +130,8 @@ võrdub serveri arvuga). Puänt-sõnumid tulevad andmetest; ühik (t) on eeldatu
 - Jäätmeteke: peatükk 10 (termilised protsessid, sh põlevkivituhk) on ~26% ja juhib aastatevahelist muutust;
   graafik näitab ka kogumit ilma selleta.
 - Netokogused sisaldavad negatiivseid ridu (2025: −12,5 Mt); põhjus andmetest nähtamatu.
-- Voogusid (teke, taaskasutus, ladestus, eksport jt) ei liideta ega suhestata: kattuvus teadmata
-  (nt taaskasutus 2024 on suurem kui teke 2024).
+- Bilanss klapib kõigil aastatel (vahe kuni 36 t), seega käitlusviise võib liita ja võrrelda (parandatud 22.12.2026; varem oli
+  siin „kattuvus teadmata“). Taaskasutus 2024 on tekkest suurem, sest käideldi ka laos olnud jäätmeid.
 - Ohtlike jäätmete osakaal langeb 2019 → 2020 u 40%-lt 10%-le; see viitab märkimise või klassifikatsiooni
   muutusele (põhjus kinnitamata), mitte tegelikule vähenemisele.
 - Laoseisu lõpp vs. järgmise aasta algus erineb mediaanis suurelt: aruandjate koosseis/parandused piiravad

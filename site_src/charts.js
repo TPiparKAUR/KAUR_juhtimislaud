@@ -544,8 +544,11 @@
     }
   }
 
+  /* The verb follows the data: a refresh can turn a rise into a fall. */
+  const moved = (a, b) => (b > a ? 'tõusis' : b < a ? 'langes' : 'püsis');
+
   window.KaurCharts = {
-    mount, annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
+    mount, moved, annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
     csvText, kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, tickDec, diverging, sequential, median, MINUS },
   };
 })();

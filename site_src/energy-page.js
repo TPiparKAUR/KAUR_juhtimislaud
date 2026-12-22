@@ -1,11 +1,9 @@
 /* Renders the energy balance, electricity and capacity charts from data/energy.json. */
 window.KaurCharts.mount('energy', (d) => {
   'use strict';
-  const C = window.KaurCharts, { fmt, SLOTS, GREY } = C;
+  const C = window.KaurCharts, { fmt, moved, SLOTS, GREY } = C;
   const first = (a) => a[0], last = (a) => a[a.length - 1];
   const sgn = (v, n = 0) => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), n)}`;
-  /* The verb follows the data: a refresh can turn a rise into a fall. */
-  const moved = (a, b) => (b > a ? 'tõusis' : b < a ? 'langes' : 'püsis');
   const MONTHS = ['jaan', 'veebr', 'märts', 'apr', 'mai', 'juuni', 'juuli', 'aug', 'sept', 'okt', 'nov', 'dets'];
   /* Production of the last year that went into stocks, when it is more than a tenth of it. */
   const stockNote = () => {
