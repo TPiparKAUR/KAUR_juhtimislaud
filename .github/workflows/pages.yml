@@ -8,6 +8,8 @@ on:
       - build_site.py
       - site_hub.py
       - site_inputs.py
+      - site_pages.py
+      - derived_analysis.py
       - site_src/**
       - data/**
       - .github/workflows/pages.yml

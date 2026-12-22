@@ -147,3 +147,15 @@ def test_workflows_that_query_the_shared_api_take_turns_and_stay_polite() -> Non
             parallel = job.get("strategy", {}).get("max-parallel", 1)
             workers = [int(m) for c in commands(doc) for m in re.findall(r"--workers (\d+)", c)]
             assert parallel * max(workers or [1]) <= 8, f"{p.name}:{name} too many requests at once"
+
+
+def test_the_site_is_deployed_when_any_of_its_modules_changes() -> None:
+    """A module missing from the path filter would leave the public page behind ``main``."""
+    doc: dict[Any, Any] = load(ROOT / ".github" / "workflows" / "pages.yml")
+    paths = doc[True]["push"]["paths"]  # YAML reads the key "on" as true
+    used = {"build_site.py"}
+    for name in ("build_site.py", "site_hub.py", "site_inputs.py", "site_pages.py"):
+        text = Path(name).read_text(encoding="utf-8")
+        found = re.findall(r"^(?:import|from) (\w+)", text, re.M)
+        used |= {f"{m}.py" for m in found if Path(f"{m}.py").exists()}
+    assert used <= set(paths), used - set(paths)
