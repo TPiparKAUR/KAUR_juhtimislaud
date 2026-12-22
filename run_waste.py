@@ -50,7 +50,8 @@ def build(
             "chapter_labels_short": wa.CHAPTERS,
             "limits": [
                 "Flow types (generation, recovery, landfilling, export, stock, ...) are shown "
-                "separately and never added up: the table does not say whether they overlap.",
+                "separately. Opening stock + generation + import equal treatment + export + "
+                "closing stock nationally (checked for 2004-2025); single streams are not checked.",
                 "The unit is assumed to be tonnes.",
                 "Negative values exist; totals are net and the sum of negative values is shown.",
             ],
