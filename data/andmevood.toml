@@ -101,8 +101,7 @@ analuus = { toovoog = "monitoring_analyse.yml", sisendid = { run_ids = "@vorad_v
 nimi = "energy"
 haru = "energy-analysis"
 fail = "energy.json"
-plokid = ["balance", "production", "renewable_gae", "final", "electricity", "capacity", "heat.fuels", "heat.monthly.annual", "ghg.sectors", "ghg.comparison"]
-# After the first refresh with them add "electricity_trade" and "shares.years" (required = site stops).
+plokid = ["balance", "production", "renewable_gae", "final", "electricity", "capacity", "heat.fuels", "heat.monthly.annual", "ghg.sectors", "ghg.comparison", "electricity_trade", "shares.years"]
 andmed = [
   { id = "energiabilanss", toovoog = "statee_fetch.yml", sisendid = { tables = "majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE0240.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE033.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE032.PX" } },
   { id = "soojus", toovoog = "statee_fetch.yml", sisendid = { tables = "majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE034.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE035.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/luhiajastatistika/KE20.PX" } },

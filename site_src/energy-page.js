@@ -81,7 +81,7 @@ window.KaurCharts.mount('energy', (d) => {
       const mk = (key, label, color) => ({ label, color, data: S.filter((r) => r[key] != null).map((r) => ({ year: r.year, value: r[key] })) });
       C.lines(host, { title: 'Taastuvenergia ametlik osakaal', subtitle: '% energia lõpptarbimisest, elektril ja küttel vastava valdkonna tarbimisest; ELi eesmärkide näitaja (SHARES).', unit: '%', dec: 1, axisDec: 0, nName: '–',
         series: [mk('total', 'Eesti kokku', SLOTS[0]), mk('eu_total', 'EL27 kokku', GREY), mk('electricity', 'Eesti elekter', SLOTS[2]), mk('heating', 'Eesti küte ja jahutus', SLOTS[1])],
-        note: 'Eurostati avaldatud arvud, siin ümber arvutamata. Näitaja erineb energiabilansist arvutatud osakaalust, sest nimetaja on lõpptarbimine, tuule- ja hüdroenergia on ühtlustatud ning arvesse lähevad ka soojuspumbad.' });
+        note: 'Eurostati avaldatud arvud, siin ümber arvutamata. Näitaja erineb energiabilansist arvutatud osakaalust, sest nimetaja on lõpptarbimine, tuule- ja hüdroenergia on ühtlustatud ning arvesse lähevad ka soojuspumbad. Viimane aasta võib olla esialgne.' });
       const a = first(S), b = last(S);
       C.punch(host, `Taastuvenergia ametlik osakaal Eestis ${moved(a.total, b.total)} ${fmt(a.total, 0)}%-lt (${a.year}) ${fmt(b.total, 0)}%-ni (${b.year})${b.eu_total != null ? `; ELis oli see ${fmt(b.eu_total, 0)}%` : ''}.`);
     },

@@ -28,13 +28,9 @@ GitHubis on sama nupp „Refresh analyses (on command)“. Kõik analüüsid kes
 varasemal roomajal `crawl.yml` (kord kuus); see ei muuda lehe andmeid. Töövood avaldavad tulemuse skriptiga
 `publish_result.py`. Esimene päris uuendus oli 22.12.2026 (`energy`, 2 minutit): õnnestus.
 
-**Järgmised sammud (kood valmis, käivitatakse kasutaja käsul, pärast liitmist `main`-i):**
-
-1. `uv run python refresh.py energy --run` (2–3 minutit): toob elektri impordi ja ekspordi (KE0240, E7000) ning taastuvenergia
-   ametliku osakaalu (Eurostat `nrg_ind_ren`). Kaks graafikut ilmuvad energeetika lehele alles siis. Seejärel lisa
-   `electricity_trade` ja `shares.years` kohustuslike plokkide hulka (`data/andmevood.toml`).
-2. Töövoog „Air station probe“: kas seirejaamade registris on õhujaamade tüüp (linn, liiklus, taust). Lehte see ei muuda. Kui
-   tüüpi ei ole, tuleb see küsida õhuseire andmete haldajalt; alles siis tasub graafikut teha.
+**Kontrollitud 22.12.2026:** energeetika teine uuendus tõi elektri impordi ja ekspordi ning taastuvenergia ametliku osakaalu.
+Töövoog „Air station probe“ näitas, et kõik 13 õhuseirejaama on seirejaamade registris (`f_seirejaamad`), kuid tüübi väljad on
+tühjad. Jaama tüüp (linn, liiklus, taust) tuleb küsida õhuseire andmete haldajalt; enne seda graafikut ei tee.
 
 **Ekspertide ülevaatus:** `uv run python review_sheet.py --site _site` teeb iga teema kohta CSV kõigi põhisõnumitega.
 
