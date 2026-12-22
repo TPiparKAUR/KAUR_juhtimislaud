@@ -102,12 +102,14 @@ nimi = "energy"
 haru = "energy-analysis"
 fail = "energy.json"
 plokid = ["balance", "production", "renewable_gae", "final", "electricity", "capacity", "heat.fuels", "heat.monthly.annual", "ghg.sectors", "ghg.comparison"]
+# After the first refresh with them add "electricity_trade" and "shares.years" (required = site stops).
 andmed = [
   { id = "energiabilanss", toovoog = "statee_fetch.yml", sisendid = { tables = "majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE0240.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE033.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE032.PX" } },
   { id = "soojus", toovoog = "statee_fetch.yml", sisendid = { tables = "majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE034.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/aastastatistika/KE035.PX|majandus/energeetika/energia-tarbimine-ja-tootmine/luhiajastatistika/KE20.PX" } },
   { id = "khg", toovoog = "eurostat_fetch.yml", sisendid = { datasets = "env_air_gge", filters = "geo=EE geo=EU27_2020 airpol=GHG unit=MIO_T" } },
+  { id = "taastuv", toovoog = "eurostat_fetch.yml", sisendid = { datasets = "nrg_ind_ren", filters = "geo=EE geo=EU27_2020 unit=PC" } },
 ]
-analuus = { toovoog = "energy_analyse.yml", sisendid = { run_ids = "@energiabilanss @soojus", eurostat_run_id = "@khg" } }
+analuus = { toovoog = "energy_analyse.yml", sisendid = { run_ids = "@energiabilanss @soojus", eurostat_run_id = "@khg @taastuv" } }
 
 [[voog]]
 nimi = "circular"

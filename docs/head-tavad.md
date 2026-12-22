@@ -65,6 +65,9 @@ kui sellel on põhjendus.
 - **Mis toimis:** vana ja uue JSON-i võrdlus näitas kohe, et ajalugu ei muutunud ja lisandus üks aasta.
 - **Mis ei toiminud:** uus moodul `site_pages.py` ei olnud avaldamise käivitusloendis, seega ei oleks selle muutmine lehte
   uuendanud; nüüd on selle kohta test. Tulpade summa ja lause summa erinesid, ilma et ükski test seda märkaks.
+- **Lisaks ette valmistatud:** elektri import ja eksport, taastuvenergia ametlik osakaal ning õhujaamade tüübi kontroll. Koodi
+  proovisin näidisandmetega; päris andmed tulevad järgmise uuendusega. Elektrikaubandus oli juba loetavas tabelis: enne uue
+  päringu tegemist kontrolli, kas vajalik rida on olemas.
 - **Järgmisel korral teisiti:** loe iga lehe põhisõnumid ülevaatustabelist järjest läbi; nii paistavad žargoon ja vastuolud silma.
 
 ### 2026-12-22: kolmas voor – ühised moodulid, töökindlus ja ekspertide tabel

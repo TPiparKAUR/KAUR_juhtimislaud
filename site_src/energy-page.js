@@ -67,6 +67,24 @@ window.KaurCharts.mount('energy', (d) => {
       const os = (row) => 100 * row['Põlevkivi ja põlevkiviproduktid'] / row.total;
       C.punch(host, `Taastuvate osakaal elektritootmises ${moved(a.renewable_share_pct, b.renewable_share_pct)} ${fmt(a.renewable_share_pct, 0)}%-lt (${a.year}) ${fmt(b.renewable_share_pct, 0)}%-ni (${b.year}) ja põlevkivi osa ${moved(os(a), os(b))} ${fmt(os(a), 0)}%-lt ${fmt(os(b), 0)}%-ni. Samal ajal ${moved(a.total, b.total)} kogutoodang ${fmt(a.total / 1000, 1)} TWh-lt ${fmt(b.total / 1000, 1)} TWh-ni.`);
     },
+    entrade(host) {
+      const T = d.electricity_trade; if (!T || !T.length) return;
+      const twh = (v) => fmt(v / 1000, 1), use = (r) => r.production + r.imports - r.exports;
+      C.lines(host, { title: 'Elektri toodang ja vajadus', subtitle: 'TWh aastas; vajadus = toodang + import − eksport.', unit: 'TWh', dec: 1, axisDec: 0, nName: '–',
+        series: [{ label: 'Toodang', color: SLOTS[0], data: T.map((r) => ({ year: r.year, value: r.production / 1000, extra: `import ${twh(r.imports)}, eksport ${twh(r.exports)} TWh` })) }, { label: 'Vajadus', color: SLOTS[1], data: T.map((r) => ({ year: r.year, value: use(r) / 1000, extra: `import ${twh(r.imports)}, eksport ${twh(r.exports)} TWh` })) }],
+        note: 'Vajaduse sees on ka elektrijaamade omatarve ja võrgukadu. Kui toodang on vajadusest väiksem, tuli puudujääk impordist. Import ja eksport hõlmavad ka Eestit läbivat elektrit. Viimane aasta võib olla esialgne.' });
+      const l = last(T), net = l.imports - l.exports, exporter = T.filter((r) => r.exports > r.imports);
+      C.punch(host, `${l.year}. aastal ${net > 0 ? `kattis netoimport ${fmt(100 * net / use(l), 0)}% Eesti elektrivajadusest` : `müüs Eesti elektrit rohkem, kui ostis: ${twh(-net)} TWh`}.${net > 0 && exporter.length ? ` Viimati oli eksport impordist suurem ${last(exporter).year}. aastal.` : ''}`);
+    },
+    enshares(host) {
+      const S = d.shares && d.shares.years; if (!S || !S.length) return;
+      const mk = (key, label, color) => ({ label, color, data: S.filter((r) => r[key] != null).map((r) => ({ year: r.year, value: r[key] })) });
+      C.lines(host, { title: 'Taastuvenergia ametlik osakaal', subtitle: '% energia lõpptarbimisest, elektril ja küttel vastava valdkonna tarbimisest; ELi eesmärkide näitaja (SHARES).', unit: '%', dec: 1, axisDec: 0, nName: '–',
+        series: [mk('total', 'Eesti kokku', SLOTS[0]), mk('eu_total', 'EL27 kokku', GREY), mk('electricity', 'Eesti elekter', SLOTS[2]), mk('heating', 'Eesti küte ja jahutus', SLOTS[1])],
+        note: 'Eurostati avaldatud arvud, siin ümber arvutamata. Näitaja erineb energiabilansist arvutatud osakaalust, sest nimetaja on lõpptarbimine, tuule- ja hüdroenergia on ühtlustatud ning arvesse lähevad ka soojuspumbad.' });
+      const a = first(S), b = last(S);
+      C.punch(host, `Taastuvenergia ametlik osakaal Eestis ${moved(a.total, b.total)} ${fmt(a.total, 0)}%-lt (${a.year}) ${fmt(b.total, 0)}%-ni (${b.year})${b.eu_total != null ? `; ELis oli see ${fmt(b.eu_total, 0)}%` : ''}.`);
+    },
     encap(host) {
       const mk = (code, label, color) => ({ label, color, data: CAP.filter((r) => r[code] != null).map((r) => ({ year: r.year, value: r[code], n: 0, extra: '' })) });
       C.lines(host, { title: 'Elektrijaamade paigaldatud võimsus', subtitle: 'Paigaldatud elektrivõimsus, MW; kõik elektrijaamad peale päikeseelektrijaamade.', unit: 'MW', dec: 0, axisDec: 0, nName: '–', series: [mk('ELCAP_I_THRM', 'Soojuselektrijaamad', SLOTS[1]), mk('CAP_I_WIND', 'Tuuleelektrijaamad', SLOTS[0]), mk('CAP_I_HYDR', 'Hüdroelektrijaamad', SLOTS[2])],
@@ -144,7 +162,7 @@ window.KaurCharts.mount('energy', (d) => {
     enmethods(host) {
       const day = d.meta.generated_utc.slice(0, 10).split('-').reverse().join('.');
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas:</b> Statistikaamet (tabelid KE0240, KE033, KE032, KE034, KE035, KE20) ja Eurostat (env_air_gge, riiklik kasvuhoonegaaside inventuur). Need on ametlik statistika, mitte Keskkonnaagentuuri mõõtmised. Analüüsitud ${day}.</p>
+        <p><b>Allikas:</b> Statistikaamet (tabelid KE0240, KE033, KE032, KE034, KE035, KE20) ja Eurostat (env_air_gge, riiklik kasvuhoonegaaside inventuur${d.shares ? '; nrg_ind_ren, taastuvenergia ametlik osakaal' : ''}). Need on ametlik statistika, mitte Keskkonnaagentuuri mõõtmised. Analüüsitud ${day}.</p>
         <p><b>Taastuvad allikad:</b> hüdro, tuul, päike, biomass, biogaas, vedelad biokütused ja olmejäätmete taastuv osa. Elektri ja koostootmise tabelites ei ole jäätmekütuse taastuv osa eraldi, seepärast seal jäätmeid taastuvaks ei loeta. Ametlik ELi näitaja (SHARES) arvestab lisaks soojuspumpasid ning normaliseerib tuule- ja hüdroenergiat.</p>
         <p><b>Energiabilanss:</b> ekspordi ja varude märk on tuletatud bilansi enda summast (jääk ${fmt(100 * d.signs.residual_share, 3)}%). Elekter ja soojus on kaubanduse saldona.</p>
         <p><b>Soojus:</b> kuutabel hõlmab kõiki tootjaid ja aastasumma on arvutatud ainult 12 kuu olemasolul. Koostootmise kütuse graafikult on välja jäetud aastad, mil toodang ületas kütuse energiat rohkem kui 1,2 korda.</p>

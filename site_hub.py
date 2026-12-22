@@ -82,6 +82,7 @@ LICENCES: dict[str, Licence] = {
 # Analyses that mix publishers: which one is behind a chart (first match wins, "" is the rest).
 CHART_OWNERS: dict[str, dict[str, str]] = {
     "energy": {
+        "enshares": "Eurostat",
         "ghgsec": "Eurostat",
         "ghgen": "Eurostat",
         "ghgidx": "Eurostat",

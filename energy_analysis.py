@@ -27,6 +27,8 @@ from typing import Any
 import polars as pl
 
 TOTAL = "TOTAL"
+ELECTRICITY = "E7000"
+TJ_PER_GWH = 3.6
 RENEWABLE = (
     "RA100",
     "RA300",
@@ -210,6 +212,24 @@ def electricity(e: pl.DataFrame) -> list[dict[str, Any]]:
     return out
 
 
+def electricity_trade(b: pl.DataFrame, e: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Gross production, import and export of electricity (GWh), years with all three.
+
+    The size of the export is used: the sign in the balance is only a convention.
+    """
+    imp, exp = (item_series(b, item, ELECTRICITY) for item in ("IMP", "EXP"))
+    return [
+        {
+            "year": r["year"],
+            "production": r["total"],
+            "imports": imp[r["year"]] / TJ_PER_GWH,
+            "exports": abs(exp[r["year"]]) / TJ_PER_GWH,
+        }
+        for r in e
+        if r["year"] in imp and r["year"] in exp
+    ]
+
+
 def capacity(c: pl.DataFrame) -> list[dict[str, Any]]:
     d = c.filter(pl.col("Elektritootja liik") == "_T").drop_nulls("value")
     out = []
@@ -225,11 +245,12 @@ def capacity(c: pl.DataFrame) -> list[dict[str, Any]]:
 def build(b0: pl.DataFrame, e: pl.DataFrame, c: pl.DataFrame, generated: str) -> dict[str, Any]:
     b = balance(b0)
     signs = detect_signs(b)
+    plants = electricity(e)
     return {
         "meta": {
             "generated_utc": generated,
             "source": "Statistikaamet (andmed.stat.ee, PxWeb): KE0240, KE033, KE032, KE034, "
-            "KE035, KE20; Eurostat: env_air_gge",
+            "KE035, KE20; Eurostat: env_air_gge, nrg_ind_ren",
             "interpretation": [
                 "Energiabilanss on Eurostati metoodikaga (TJ); ekspordi ja varude muutuse märk "
                 "tuvastatakse samasusest GAE = PPRD + IMP ± EXP ± STK ja jääk on kontrollides.",
@@ -250,7 +271,8 @@ def build(b0: pl.DataFrame, e: pl.DataFrame, c: pl.DataFrame, generated: str) ->
         "production": production(b),
         "renewable_gae": renewable_share_gae(b),
         "final": final_consumption(b),
-        "electricity": electricity(e),
+        "electricity": plants,
+        "electricity_trade": electricity_trade(b, plants),
         "capacity": capacity(c),
         "checks": {"balance_rows": b.height, "electricity_rows": e.height},
     }

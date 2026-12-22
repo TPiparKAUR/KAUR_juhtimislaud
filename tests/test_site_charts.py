@@ -34,6 +34,7 @@ import run_monitoring as rmo
 import run_nature as rna
 import run_waste as rw
 import run_water as rwa
+import shares_analysis as sa
 import site_pages as sp
 from tests import test_air_analysis as tai
 from tests import test_bird_analysis as tbi
@@ -46,6 +47,7 @@ from tests import test_heat_analysis as the
 from tests import test_monitoring_catalog as tma
 from tests import test_nature_analysis as tna
 from tests import test_predator_analysis as tpr
+from tests import test_shares_analysis as tsh
 from tests import test_soil_analysis as tso
 from tests import test_water_analysis as twa
 from tests import test_wateruse_analysis as twu
@@ -167,6 +169,7 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
             )
             | {"heat": ha.build(the.ke034(), the.ke035(), the.ke20())}
             | {"ghg": ga.build(tg.frame(), "2026-01-01")}
+            | {"shares": sa.build(tsh.frame())}
         ),
         encoding="utf-8",
     )
@@ -394,6 +397,7 @@ def test_every_chart_names_its_source_and_can_be_downloaded(browser: Browser, si
     assert page.locator(".viz-src").count() == charts
     assert page.locator(".viz-reuse button").count() == charts
     greenhouse = page.locator("[data-energy=ghgsec] .viz-src").inner_text()
+    assert "Eurostat" in page.locator("[data-energy=enshares] .viz-src").inner_text()
     assert "Eurostat" in greenhouse and "CC BY 4.0" in greenhouse
     electricity = page.locator("[data-energy=enelec]")
     assert "Statistikaamet" in electricity.locator(".viz-src").inner_text()
@@ -504,6 +508,16 @@ def test_energy_page_follows_the_data(browser: Browser, site: str) -> None:
     assert "ressursis langes 50%-lt" in punch_with(*args, "[data-energy=endep] .viz-punch")
     assert "40 PJ toodetust" in punch_with(*args, "[data-energy=enprod] .viz-note")
     assert "transport +100%" in punch_with(*args, "[data-energy=enfinal] .viz-note")
+
+
+@pytest.mark.browser
+def test_trade_and_official_shares(browser: Browser, site: str) -> None:
+    args = (browser, site, "energeetika.html", "energy")
+    trade, shares = "[data-energy=entrade] .viz-punch", "[data-energy=enshares] .viz-punch"
+    assert "2021. aastal kattis netoimport 29%" in punch_with(*args, "", trade)
+    assert "18%-lt (2004) 36%-ni (2024); ELis oli see 18%" in punch_with(*args, "", shares)
+    seller = "d.electricity_trade.forEach((r) => { r.exports = r.imports + 500; })"
+    assert "rohkem, kui ostis: 0,5 TWh" in punch_with(*args, seller, trade)
 
 
 @pytest.mark.browser

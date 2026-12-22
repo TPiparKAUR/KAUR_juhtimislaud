@@ -19,6 +19,7 @@ import polars as pl
 import energy_analysis as ea
 import ghg_analysis as ga
 import heat_analysis as ha
+import shares_analysis as sa
 
 LOG = logging.getLogger("run_energy")
 
@@ -26,7 +27,9 @@ LOG = logging.getLogger("run_energy")
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw", type=Path, default=Path("out/statee"))
-    ap.add_argument("--eurostat", type=Path, default=None, help="dir with env_air_gge.parquet")
+    ap.add_argument(
+        "--eurostat", type=Path, default=None, help="dir with the Eurostat Parquet files"
+    )
     ap.add_argument("--out", type=Path, default=Path("out/energy"))
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -40,6 +43,9 @@ def main(argv: list[str] | None = None) -> None:
     ghg_file = None if args.eurostat is None else args.eurostat / "env_air_gge.parquet"
     if ghg_file is not None and ghg_file.exists():
         result["ghg"] = ga.build(pl.read_parquet(ghg_file), result["meta"]["generated_utc"])
+    shares_file = None if args.eurostat is None else args.eurostat / f"{sa.DATASET}.parquet"
+    if shares_file is not None and shares_file.exists():
+        result["shares"] = sa.build(pl.read_parquet(shares_file))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "energy.json").write_text(
         json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"

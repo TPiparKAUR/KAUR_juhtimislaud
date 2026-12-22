@@ -40,6 +40,8 @@ def balance_frame(exp_sign: int = 1) -> pl.DataFrame:
             year, "PPRD", "O4680", 1 * scale
         )  # unclassified product -> "Muu" together with the rest
         add(year, "GAE", "RA300", 10 * scale)
+        add(year, "IMP", "E7000", 1080 * scale)
+        add(year, "EXP", "E7000", exp_sign * 720.0)
         add(year, "GAE", "R5110-5150_W6000RI", 15 * scale)
     return pl.DataFrame(rows)
 
@@ -112,6 +114,17 @@ def test_dependency_production_groups_and_renewable_share() -> None:
     f = r["final"][1]
     assert f["Tööstus"] == 60.0 and f["Kodumajapidamised"] == 40.0
     json.dumps(r)
+
+
+@pytest.mark.parametrize("exp_sign", [1, -1])
+def test_electricity_trade_is_in_gwh_whatever_the_sign_of_exports(exp_sign: int) -> None:
+    r = ea.build(balance_frame(exp_sign), electricity_frame(), capacity_frame(), "2026-01-01")
+    assert r["electricity_trade"][0] == {
+        "year": 2020,
+        "production": 1000.0,
+        "imports": pytest.approx(300.0),
+        "exports": pytest.approx(200.0),
+    }
 
 
 def test_electricity_groups_ignore_other_plant_types_and_capacity_uses_all_plants() -> None:

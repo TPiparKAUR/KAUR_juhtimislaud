@@ -10,7 +10,7 @@ on:
         description: "Run ids of successful 'Statistics Estonia fetch' runs, separated by spaces"
         required: true
       eurostat_run_id:
-        description: "Optional: run id of an 'Eurostat fetch' run with env_air_gge (greenhouse gases)"
+        description: "Optional: run ids of 'Eurostat fetch' runs (env_air_gge, nrg_ind_ren), separated by spaces"
         required: false
         default: ""
 
@@ -47,7 +47,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EUROSTAT_ID: ${{ inputs.eurostat_run_id }}
-        run: gh run download "$EUROSTAT_ID" --repo "$GITHUB_REPOSITORY" -n eurostat-raw -D out/eurostat
+        run: |
+          mkdir -p out/eurostat
+          for id in $EUROSTAT_ID; do
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" -n eurostat-raw -D "out/dl/$id"
+            cp -f "out/dl/$id"/*.parquet out/eurostat/
+          done
       - name: Analyse
         run: |
           extra=()
