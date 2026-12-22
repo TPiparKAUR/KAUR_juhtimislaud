@@ -1,0 +1,66 @@
+{
+ "nrg_ind_ren": {
+  "label": "Renewable energy share",
+  "updated": "2026-12-18T11:00:00+0100",
+  "rows": 264,
+  "dimensions": {
+   "freq": {
+    "label": "Time frequency",
+    "values": {
+     "A": "Annual"
+    }
+   },
+   "nrg_bal": {
+    "label": "Energy balance",
+    "values": {
+     "REN": "Renewable energy - overall",
+     "REN_TRA": "Renewable energy - transport",
+     "REN_ELC": "Renewable energy - electricity",
+     "REN_HEAT_CL": "Renewable energy - heating and cooling",
+     "REN_HEAT_CL_WHC": "Renewable energy - heating and cooling - waste heat and cold",
+     "REN_WHC_DHEAT_DCL": "Renewable energy and waste heat and cold - district heating and cooling"
+    }
+   },
+   "unit": {
+    "label": "Unit of measure",
+    "values": {
+     "PC": "Percentage"
+    }
+   },
+   "geo": {
+    "label": "Geopolitical entity (reporting)",
+    "values": {
+     "EU27_2020": "European Union - 27 countries (from 2020)",
+     "EE": "Estonia"
+    }
+   },
+   "time": {
+    "label": "Time",
+    "values": {
+     "2004": "2004",
+     "2005": "2005",
+     "2006": "2006",
+     "2007": "2007",
+     "2008": "2008",
+     "2009": "2009",
+     "2010": "2010",
+     "2011": "2011",
+     "2012": "2012",
+     "2013": "2013",
+     "2014": "2014",
+     "2015": "2015",
+     "2016": "2016",
+     "2017": "2017",
+     "2018": "2018",
+     "2019": "2019",
+     "2020": "2020",
+     "2021": "2021",
+     "2022": "2022",
+     "2023": "2023",
+     "2024": "2024",
+     "2025": "2025"
+    }
+   }
+  }
+ }
+}
