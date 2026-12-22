@@ -29,7 +29,7 @@ import os
 import re
 import time
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
@@ -41,6 +41,9 @@ LOG = logging.getLogger("crawl_kaur_viz")
 SITEMAP_INDEX = "https://keskkonnaportaal.ee/sitemap.xml"
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 VIZ_HOSTS = ("tableau", "powerbi.com", "arcgis.com", "arcg.is", "storymaps")
+TRIES = 4  # the site drops a connection now and then
+MAX_FAILED = 0.1  # share of pages that may fail before the crawl is not usable
+SAVE_EVERY = 50
 EMBED_KINDS = ("tableau-viz", "iframe", "img")
 PORTAL_FIELDS = ["page_url", "kind", "host", "workbook", "view", "src"]
 SERVER_FIELDS = ["type", "project", "workbook", "name", "content_url", "updated_at"]
@@ -139,12 +142,20 @@ def parse_sitemap(xml_text: str) -> tuple[bool, list[str]]:
     return is_index, locs
 
 
-def fetch_text(page: Page, url: str) -> str:
-    """GET ``url`` through the browser context and fail loudly on HTTP errors."""
-    resp = page.context.request.get(url)
-    if not resp.ok:
-        raise RuntimeError(f"GET {url} -> HTTP {resp.status}")
-    return resp.text()
+def fetch_text(page: Page, url: str, wait_s: float = 5.0) -> str:
+    """GET ``url`` through the browser context; a dropped connection or HTTP error is retried."""
+    for attempt in range(TRIES):
+        if attempt:
+            time.sleep(wait_s * 2 ** (attempt - 1))
+        try:
+            resp = page.context.request.get(url)
+            if resp.ok:
+                return resp.text()
+            problem = f"HTTP {resp.status}"
+        except PlaywrightError as exc:
+            problem = str(exc).splitlines()[0]
+        LOG.warning("GET %s: %s (try %d of %d)", url, problem, attempt + 1, TRIES)
+    raise RuntimeError(f"GET {url}: {problem}")
 
 
 def sitemap_urls(page: Page) -> list[str]:
@@ -172,34 +183,68 @@ def write_csv(path: Path, fields: list[str], rows: Iterable[dict[str, Any]]) -> 
     return n
 
 
+def read_page(page: Page, url: str) -> list[dict[str, str]]:
+    """Render one page and return its embeds."""
+    page.goto(url, wait_until="load", timeout=60_000)
+    try:  # embeds are injected after load; never fail the page on a busy network
+        page.wait_for_load_state("networkidle", timeout=15_000)
+    except PlaywrightError:
+        LOG.debug("%s: network not idle, continuing", url)
+    return to_rows(url, page.evaluate(JS_COLLECT))
+
+
+def crawl_pages(
+    urls: Sequence[str],
+    read: Callable[[str], list[dict[str, str]]],
+    save: Callable[[list[dict[str, str]]], object],
+    delay: float,
+) -> None:
+    """Read every page, the failed ones once more at the end; save what is known on the way."""
+    done: dict[str, list[dict[str, str]]] = {}
+    failed: dict[str, str] = {}
+
+    def rows() -> list[dict[str, str]]:
+        errors = [{"page_url": u, "kind": "ERROR", "src": e} for u, e in failed.items()]
+        return [row for found in done.values() for row in found] + errors
+
+    def visit(todo: Sequence[str]) -> None:
+        for i, url in enumerate(todo, 1):
+            try:
+                done[url] = read(url)
+                failed.pop(url, None)
+                LOG.info("[%d/%d] %s", i, len(todo), url)
+            except PlaywrightError as exc:
+                failed[url] = str(exc)
+                LOG.warning("%s failed: %s", url, exc)
+            if i % SAVE_EVERY == 0:
+                save(rows())
+            time.sleep(delay)
+
+    visit(urls)
+    visit(list(failed))
+    save(rows())
+    if len(failed) > MAX_FAILED * len(urls):
+        raise RuntimeError(f"{len(failed)} of {len(urls)} pages failed")
+
+
 def crawl_portal(
     out: Path, delay: float, max_pages: int | None, chromium: Path | None = None
 ) -> None:
     """Render every sitemap page and write ``portal_embeds.csv``."""
-    rows: list[dict[str, str]] = []
+    path = out / "portal_embeds.csv"
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=str(chromium) if chromium else None)
         page = browser.new_page()
         urls = sitemap_urls(page)[:max_pages]
         LOG.info("%d pages in sitemap", len(urls))
-        for i, url in enumerate(urls, 1):
-            try:
-                page.goto(url, wait_until="load", timeout=60_000)
-                try:  # embeds are injected after load; never fail the page on a busy network
-                    page.wait_for_load_state("networkidle", timeout=15_000)
-                except PlaywrightError:
-                    LOG.debug("%s: network not idle, continuing", url)
-                found = page.evaluate(JS_COLLECT)
-            except PlaywrightError as exc:
-                LOG.warning("%s failed: %s", url, exc)
-                rows.append({"page_url": url, "kind": "ERROR", "src": str(exc)})
-                continue
-            rows += to_rows(url, found)
-            LOG.info("[%d/%d] %s", i, len(urls), url)
-            time.sleep(delay)
+        crawl_pages(
+            urls,
+            lambda url: read_page(page, url),
+            lambda rows: write_csv(path, PORTAL_FIELDS, rows),
+            delay,
+        )
         browser.close()
-    n = write_csv(out / "portal_embeds.csv", PORTAL_FIELDS, rows)
-    LOG.info("wrote %s (%d rows)", out / "portal_embeds.csv", n)
+    LOG.info("wrote %s", path)
 
 
 def inventory_tableau_server(out: Path) -> None:
@@ -258,7 +303,7 @@ def main() -> None:
     if not args.skip_portal:
         try:
             crawl_portal(args.out, args.delay, args.max_pages, args.chromium)
-        except RuntimeError as exc:  # sitemap unreachable: report cleanly, no traceback
+        except RuntimeError as exc:  # sitemap unreachable or too many failed pages
             LOG.error("portal crawl aborted: %s", exc)
             raise SystemExit(1) from exc
     inventory_tableau_server(args.out)

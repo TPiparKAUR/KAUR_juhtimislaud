@@ -6,6 +6,7 @@ import csv
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from playwright.sync_api import Browser, sync_playwright
@@ -138,6 +139,56 @@ def test_server_inventory_skipped_without_credentials(
     monkeypatch.delenv("TABLEAU_PAT_SECRET", raising=False)
     c.inventory_tableau_server(tmp_path)
     assert not (tmp_path / "tableau_envir_inventory.csv").exists()
+
+
+class FlakySite:
+    """Stands in for a page: the first ``drops`` requests lose the connection."""
+
+    def __init__(self, drops: int) -> None:
+        self.drops = drops
+        self.context = self.request = self
+        self.ok = True
+
+    def get(self, url: str) -> FlakySite:
+        self.drops -= 1
+        if self.drops >= 0:
+            raise PlaywrightError("socket hang up")
+        return self
+
+    def text(self) -> str:
+        return "<x/>"
+
+
+def test_a_dropped_connection_is_retried() -> None:
+    assert c.fetch_text(cast(Any, FlakySite(c.TRIES - 1)), "https://p/", 0) == "<x/>"
+    with pytest.raises(RuntimeError, match="socket hang up"):
+        c.fetch_text(cast(Any, FlakySite(c.TRIES)), "https://p/", 0)
+
+
+def test_failed_pages_are_read_again_and_a_mostly_failed_crawl_is_an_error() -> None:
+    urls = [f"https://p/{i}" for i in range(20)]
+    seen: list[str] = []
+    saved: list[list[dict[str, str]]] = []
+
+    def read(url: str) -> list[dict[str, str]]:
+        seen.append(url)
+        if url == urls[3] and seen.count(url) == 1:
+            raise PlaywrightError("timeout")
+        if url == urls[5]:
+            raise PlaywrightError("gone")
+        return [{"page_url": url, "kind": "iframe"}]
+
+    c.crawl_pages(urls, read, saved.append, 0)
+    assert seen[-2:] == [urls[3], urls[5]]
+    assert [r["page_url"] for r in saved[-1] if r["kind"] == "ERROR"] == [urls[5]]
+    assert len(saved[-1]) == 20
+
+    def broken(url: str) -> list[dict[str, str]]:
+        raise PlaywrightError("down")
+
+    with pytest.raises(RuntimeError, match="20 of 20 pages failed"):
+        c.crawl_pages(urls, broken, saved.append, 0)
+    assert len(saved[-1]) == 20  # what is known is saved all the same
 
 
 @pytest.fixture(scope="module")
