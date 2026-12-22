@@ -60,7 +60,18 @@ kui sellel on põhjendus.
   bilanss klapib kõigil 22 aastal 36 tonni täpsusega. Liitmise kontroll võttis ühe päringu.
 - **Üks graafik iga küsimuse, mitte iga andmerühma kohta.** Põhjus: 51 voograafikul oli sama põhisõnum ja olulist ei leidnud.
 
+- **Jääk ei ole „jaotamata“ enne, kui tabeli teised veerud on läbi vaadatud.** Põhjus: veekasutuse jääk oli kuupmeetri
+  täpsusega sama tabeli veerg `veekadu`, mida meie enda tulemusfail juba sisaldas.
+
 ## Arendusvoorude logi
+
+### 2026-12-22: vee lehe ülevaatus
+
+- **Mis tehti:** 34 graafikust sai 23. Kattuvad nitraadi-, veevõtu- ja veetemperatuuri graafikud koondati, heitvee viis graafikut on
+  ühes valikuga graafikus, seisundi graafikul on ainult täielikult hinnatud aastad.
+- **Mis toimis:** jäägi võrdlemine tabeli teiste veergudega; ühe lause otsimine mitme graafiku alt.
+- **Mis ei toiminud:** pikk muutmisskript katkes poole peal ja osa faile jäi muutmata.
+- **Järgmisel korral teisiti:** salvesta pikk muutmisskript faili ja kirjuta failid alles siis, kui kõik asendused on leitud.
 
 ### 2026-12-22: jäätmete lehe ülevaatus
 

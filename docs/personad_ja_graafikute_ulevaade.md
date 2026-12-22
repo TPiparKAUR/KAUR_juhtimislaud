@@ -43,12 +43,9 @@ Skaala: **Kindel** = kontrollitud andmete või testidega; **Eeldus** = lehel mä
 |---|---|---|---|---|
 | Kuuregiim + jooksev aasta | kas jooksev aasta on tavavahemikus? | **Kindel:** P10/mediaan/P90 testitud; 2026 kokkuvõte loeb alla/üle. **Eeldus:** ühik m³/s | kõrge | 12–13 aasta "tavavahemik"; kuu vajab ≥ 25 kehtivat päeva |
 | Erivoolu soojuskaart | millised jõed annavad vett millal? | **Eeldus:** ühik; mediaan 4–7 l/s/km² 15 jaamal; **Valgu 11,4** on tähelepanek | kõrge | reguleeritud jõgesid ei eristata; valgalade piirid kontrollimata |
-| Kestvuskõver | kui sageli on erivool kindlast tasemest suurem? | **Kindel:** protsentiilid kehtivatest päevadest; telg 0,05 l/s/km² juures lõigatud | keskmine | UTC päevad; jääperiood ei ole eristatud |
 | Aastane äravool, % jaama keskmisest | kas veerikkad/-vaesed aastad? | **Kindel:** aasta ≥ 350 päeva; keskmine jaamade lõikes | keskmine | jaamade arv muutub (13→15); 2012 on esimene täisaasta |
 | Sademed vs äravool | kuidas sademed jõuavad jõgedesse? | **Kindel:** Spearmani ρ = 0,90 (0,61…1,00, n = 14). **Märkus:** sademed 1991–2020 normi suhtes, äravool 2012–2025 keskmise suhtes: võrreldud on järjestusi, mitte absoluutväärtusi | keskmine | n väike; ei tõesta põhjuslikkust (lumi, aurumine, sademete jaotus) |
 | Tipp ja Q7min (jaam valitav) | kui suur on tipp / madalvesi? | **Kindel:** testitud; Tori min/max read lühikesed ja jäetakse välja | madal-keskmine | 13 aastat: korduvusaegu ei hinnata |
-| Veetemperatuur | millised suved olid soojad? | **Eeldus:** ühik °C; vahemik 0…27,6 | keskmine | anduri asukoht; Narva linn alates 2017 |
-| Katvus | kus on lüngad? | **Kindel** | madal | 2026 on pooleli (märgitud) |
 
 ### Välisõhk (`valisohk`) ja energeetika (`energeetika`)
 
@@ -148,7 +145,7 @@ registris, 7041 seisundirida). Puänt-sõnumid tulevad andmetest; koondhinnangu 
   järvedel 39 -> 7 hea hinnangut 78-st. Selline järsk muutus viitab pigem meetodi muutusele; põhjus kinnitamata.
 - Survetegurid: 745 hinnatud veekogumist 85%-l on oluline põllumajanduse survetegur; kõige sagedasem mõju on
   keemiline saastus (81%).
-- Põhjavesi: 2014 ja 2020 kogumite hulgad ei kattu, muutust ei arvutata.
+- Põhjavesi: 2014 ja 2020 kogumite koodid ja arv on erinevad, muutust ei arvutata. 2020: koguseline seisund hea 87%, keemiline 42%.
 - Lämmastiku/fosfori kontsentratsioone ei kasutatud (<8% ridadest, ühik kinnitamata).
 
 ## Liigid ja ökosüsteemid (looduskaitse registrid, päris andmetega)

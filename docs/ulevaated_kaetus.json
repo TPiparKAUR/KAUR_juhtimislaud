@@ -461,7 +461,7 @@
    "teema": "vesi",
    "meie": "osaliselt",
    "andmed": "API:f_pohjaveekogumi_seisud",
-   "markus": "Põhjaveekogumid 2014 ja 2020, hulgad ei kattu.",
+   "markus": "Põhjaveekogumid 2014 ja 2020; koodid on erinevad, seega muutust ei arvutata.",
    "title": "Keskkonnaülevaade - Vesi - Põhjaveekogumite koondseisund",
    "views": 223
   },

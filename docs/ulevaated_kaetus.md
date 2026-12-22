@@ -68,7 +68,7 @@ Genereeritud `analyse_ulevaated.py` poolt failidest `data/ulevaate_kaetus.toml` 
 | Välisõhk | Keskkonnaülevaade - Õhk - Õhusaaste tervisemõju | 228 | puudub | väline | Tervisemõju (EEA hinnangud). |
 | Vesi | Põhjaveebilanss | 1011 | olemas | API:f_pohjaveevarud + t_awtabel002_01_curr + f_veehaarded + f_veehaarded_puurauk | Põhjaveevõtt vs kinnitatud olmevaru põhjaveekogumi kaupa veehaarete registri kaudu; varu ühik (m³/ööpäevas) kinnitamata, varu kehtib ainult veemaardlatele. |
 | Vesi | Keskkonnaülevaade - Vesi - Pinnaveekogumite koondseisund | 245 | olemas | API:f_veekogumi_seisundid | Pinnaveekogumite seisund (paaritatud võrdlus). |
-| Vesi | Keskkonnaülevaade - Vesi - Põhjaveekogumite koondseisund | 223 | osaliselt | API:f_pohjaveekogumi_seisud | Põhjaveekogumid 2014 ja 2020, hulgad ei kattu. |
+| Vesi | Keskkonnaülevaade - Vesi - Põhjaveekogumite koondseisund | 223 | osaliselt | API:f_pohjaveekogumi_seisud | Põhjaveekogumid 2014 ja 2020; koodid on erinevad, seega muutust ei arvutata. |
 | Vesi | Keskkonnaülevaade - Vesi - NO3 põhjavees | 186 | olemas | API:f_keskkonnaseire | Põhjavee nitraadi 90. protsentiil ja normi ületanute osakaal aastati (seireandmed); seirekohtade koosseis muutub aastati. |
 | Vesi | Keskkonnaülevaade - Vesi - Veekasutus | 173 | olemas | API:t_awtabel004_curr | Veekasutus sektori ja veeliigi järgi 2022-2025 (veearuanded); neli aastat. |
 | Vesi | Keskkonnaülevaade - Vesi - Eutrofeerumine | 156 | osaliselt | API:f_keskkonnaseire | Üldlämmastiku ja -fosfori mediaanid jõgedes, järvedes ja rannikuvees; veekogumite eutrofeerumise hinnang (klassifitseerimine) puudub. |

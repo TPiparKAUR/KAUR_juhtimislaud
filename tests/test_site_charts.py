@@ -555,9 +555,36 @@ def test_water_quality_statements_use_enough_sites_and_years(browser: Browser, s
             site_share_over_limit: i < 7 ? 0.02 : 0.06, share_below_loq_mark: 0.3 })) } }"""
     args = (browser, site, "vesi.html", "monitoring", js)
     nutrients = punch_with(*args, "[data-monitoring=wqnutrients] .viz-punch")
-    assert "2,00 (2013-2015) → 2,00 (2023-2025)" in nutrients  # 2012 had one site
-    nitrate = punch_with(*args, "[data-monitoring=wqnitrate] .viz-punch")
-    assert "2013-2015 keskmiselt 2,0% ja 2023-2025 6,0%" in nitrate
+    # 2012 had one site and is left out; equal values are not called a change.
+    assert "püsis umbes samal tasemel: 2,00 mg/l (2013-2015) ja 2,00 mg/l (2023-2025)" in nutrients
+    findings = punch_with(*args, "[data-monitoring=wqfindings] .findings")
+    assert "6,0% seirekohtadest (2025)" in findings
+
+
+@pytest.mark.browser
+def test_water_use_keeps_loss_and_mine_water_apart(browser: Browser, site: str) -> None:
+    js = """const y = [2024, 2025], M = 1e6;
+      d.use_by_sector = y.map((year) => ({ year, reports: 5, kokku: 100 * M, sectors_sum: 90 * M,
+        olme: 20 * M, toostus: 10 * M, jahutus: 40 * M, muu: 20 * M }));
+      d.abstraction.groundwater = y.map((year) => ({ year, m3: 50 * M, reports: 5 }));
+      d.use_by_type = y.flatMap((aruandeaasta) => [['Kaevandusvesi', 30], ['Karjäärivesi', 10],
+        ['Põhjavesi', 8]].map(([veeliik, v]) => ({ aruandeaasta, veeliik, m3: v * M, reports: 1 })))"""
+    args = (browser, site, "vesi.html", "wateruse", js)
+    assert "80% pumbati 2025. aastal välja" in punch_with(*args, "[data-wateruse=wtype] .viz-punch")
+    rest = punch_with(*args, "[data-wateruse=wsectorRest] .viz-punch")
+    assert "kasutati 2025. aastal 60 mln" in rest and "kulus 20 mln" in rest
+    legend = punch_with(*args, "[data-wateruse=wsector]")
+    assert "Veekadu" in legend and "Jaotamata" not in legend
+
+
+@pytest.mark.browser
+def test_high_and_low_flow_have_their_own_messages(browser: Browser, site: str) -> None:
+    js = """for (const e of Object.values(d.extremes)) {
+      e.peak = e.years.map((_, i) => 100 + i); e.q7min = e.years.map((_, i) => 20 + i); }"""
+    args = (browser, site, "vesi.html", "hydro", js)
+    panel = "[data-hydro=extremes] .panels > div:nth-child({}) .viz-punch"
+    assert "suurim tipp oli 1" in punch_with(*args, panel.format(1))
+    assert "madalvesi oli 20 m³/s" in punch_with(*args, panel.format(2))
 
 
 @pytest.mark.browser

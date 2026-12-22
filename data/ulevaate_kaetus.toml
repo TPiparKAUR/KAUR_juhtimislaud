@@ -179,7 +179,7 @@ workbook = "Keskkonnalevaade-Vesi-Phjaveekogumitekoondseisund"
 teema = "vesi"
 meie = "osaliselt"
 andmed = "API:f_pohjaveekogumi_seisud"
-markus = "Põhjaveekogumid 2014 ja 2020, hulgad ei kattu."
+markus = "Põhjaveekogumid 2014 ja 2020; koodid on erinevad, seega muutust ei arvutata."
 
 [[vaade]]
 workbook = "Keskkonnalevaade-Vesi-Eutrofeerumine"

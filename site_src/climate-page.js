@@ -55,7 +55,7 @@ window.KaurCharts.mount('climate', (d) => {
     },
     precip(host) {
       if (!P) return;
-      C.annualBars(host, P.annual, { title: 'Aastane sademete summa protsendina 1991–2020 normist', subtitle: 'Riigi jaamade keskmine; 100% = norm.', unit: '%', valueHead: '% normist', dec: 0, baseline: 100, tipOffset: 0, posLabel: 'Märjem kui norm', negLabel: 'Kuivem kui norm', height: 260, note: 'Sademete mõõtmisel on teadaolev süstemaatiline alamõõtmine (tuul, lumi), seetõttu on usaldusväärsem aastate võrdlus, mitte absoluutne summa. Kriipsud: jaamade vahe.' });
+      C.annualBars(host, P.annual, { wet: true, title: 'Aastane sademete summa protsendina 1991–2020 normist', subtitle: 'Riigi jaamade keskmine; 100% = norm.', unit: '%', valueHead: '% normist', dec: 0, baseline: 100, tipOffset: 0, posLabel: 'Märjem kui norm', negLabel: 'Kuivem kui norm', height: 260, note: 'Sademete mõõtmisel on teadaolev süstemaatiline alamõõtmine (tuul, lumi), seetõttu on usaldusväärsem aastate võrdlus, mitte absoluutne summa. Kriipsud: jaamade vahe.' });
     
       C.punch(host, `Aastased sademed muutuvad ${tr(P.annual.trend, 1, '%-punkti')}; trend ${sigWord(P.annual.trend)}.`);
     },

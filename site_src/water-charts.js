@@ -9,9 +9,8 @@
   const { CLS, CHANGE } = C.PAL;
   const pct = (a, b) => (b ? (100 * a) / b : 0);
 
-  /* Class shares per assessment year (100% stacks); n under each bar. */
-  function status(host, d) {
-    const rows = d.by_year;
+  /* Class shares per year (100% stacks), only years when all water bodies were assessed. */
+  function status(host, d, rows) {
     const years = rows.map((r) => String(r.year));
     const series = ['1', '2', '3', '4', '5'].map((c) => ({
       key: c, label: `${c}. ${d.meta.class_names[c]}`, color: CLS[c],
@@ -19,23 +18,24 @@
     }));
     stackedBars(host, { years, scale: 1, unit: '%', dec: 0, height: 330, noLabels: true, series,
       coverage: new Map(rows.map((r) => [String(r.year), r.n])),
-      title: 'Veekogumite seisundiklassid hindamisaasta järgi', subtitle: 'Osakaal klassifitseeritud veekogumitest, %; aluse all hinnatud veekogumite arv (n).',
-      note: 'Aastatel 2010 ja 2012–2015 hinnati iga aasta ligikaudu 730 veekogumit, pärast 2015. aastat vaid osa (n≈130–200 aastas) ja aastate 2007–2009 ning 2011 hinnangud on veel vähem. Seetõttu ei ole hilisemad aastad riikliku aegreana võrreldavad.' });
+      title: 'Jõgede, järvede ja rannikumere seisund', subtitle: '% hinnatud veekogumitest; n = hinnatud veekogumite arv.',
+      note: 'Näidatud on aastad, mil hinnati peaaegu kõiki veekogumeid. Muudel aastatel hinnati ainult osa ja neid tulemusi ei saa siin võrrelda; hilisemat muutust näitab järgmine graafik.' });
   }
 
   /* Paired comparison: same water bodies, baseline year vs latest later assessment. */
   function paired(host, d) {
     const p = d.paired;
     const keys = ['Vooluveekogu', 'Järv', 'Meri', 'Kokku'];
+    const LABEL = { Vooluveekogu: 'Jõed', 'Järv': 'Järved' }, name = (k) => LABEL[k] || k;
     const get = (k) => (k === 'Kokku' ? p.all : p.by_group[k]);
     const used = keys.filter((k) => get(k).n > 0);
     const series = [['improved', 'Paranes', CHANGE.improved], ['same', 'Sama klass', CHANGE.same], ['worsened', 'Halvenes', CHANGE.worsened]].map(([key, label, color]) => ({
-      key, label, color, values: new Map(used.map((k) => [k, pct(get(k)[key], get(k).n)])),
+      key, label, color, values: new Map(used.map((k) => [name(k), pct(get(k)[key], get(k).n)])),
     }));
-    stackedBars(host, { years: used, scale: 1, unit: '%', dec: 0, height: 260, noLabels: true, series,
-      coverage: new Map(used.map((k) => [k, get(k).n])),
-      title: `Samade veekogumite klassi muutus: ${p.baseline_year} → viimane hilisem hinnang`, subtitle: `Osakaal veekogumitest, mis klassifitseeriti nii ${p.baseline_year}. aastal kui hiljem (${p.later_years ? `${p.later_years.min}–${p.later_years.max}` : ''}); n = veekogumite arv.`,
-      note: 'Hilisemalt hinnatud veekogumid ei ole juhuvalim (seirevalik), ja hindamismeetod või piirväärtused võivad olla muutunud; muutuse põhjus (tegelik seisund või meetod) on andmetest nähtamatu.' });
+    stackedBars(host, { years: used.map(name), scale: 1, unit: '%', dec: 0, height: 260, noLabels: true, series,
+      coverage: new Map(used.map((k) => [name(k), get(k).n])),
+      title: `Kuidas samade veekogumite seisund muutus pärast ${p.baseline_year}. aastat`, subtitle: `% veekogumitest: ${p.baseline_year}. aasta võrreldud viimase hilisema hinnanguga${p.later_years ? ` (${p.later_years.min}–${p.later_years.max})` : ''}; n = veekogumite arv.`,
+      note: 'Uuesti hinnatud veekogumid ei ole juhuslikult valitud, seega ei kirjelda tulemus kõiki veekogumeid. Muutunud võib olla ka hindamise viis; põhjust andmed ei näita.' });
   }
 
   /* Horizontal bars: share of assessed water bodies with a significant pressure. */
@@ -63,8 +63,8 @@
     const series = ['1', '2', '3'].map((k) => ({ key: k, label: names[k], color: colors[k], values: new Map(ys.map((y) => [y, pct(d.groundwater.years[y].counts[k], d.groundwater.years[y].n)])) }));
     stackedBars(host, { years: ys, scale: 1, unit: '%', dec: 0, height: 240, noLabels: true, series,
       coverage: new Map(ys.map((y) => [y, d.groundwater.years[y].n])),
-      title: 'Põhjaveekogumite seisund', subtitle: 'Koondseisund hindamisaasta järgi, % põhjaveekogumitest; n = põhjaveekogumite arv.',
-      note: 'Kahe aasta põhjaveekogumite hulgad ei kattu (kogumite id-d ei ühti), seega muutust ei arvutata; hinnang kirjeldab iga aasta kogumeid eraldi.' });
+      title: 'Põhjaveekogumite seisund', subtitle: '% põhjaveekogumitest; n = põhjaveekogumite arv.',
+      note: 'Kaht aastat ei saa võrrelda, sest põhjaveekogumite koodid ja arv on erinevad. Tulpade vahe ei näita seega muutust.' });
   }
 
   Object.assign(window.KaurCharts, { waterStatus: status, waterPaired: paired, waterBars: bars, waterGroundwater: groundwater });

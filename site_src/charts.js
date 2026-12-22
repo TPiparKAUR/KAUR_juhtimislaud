@@ -311,7 +311,7 @@
     const rows = years.map((y, i) => [String(y), fmt(mean[i], opt.dec), `${fmt(p10 && p10[i], opt.dec)} … ${fmt(p90 && p90[i], opt.dec)}`, String(ns[i])]);
     const stage = frame(host, {
       title: opt.title, subtitle: opt.subtitle,
-      legend: [['box', 'var(--pos)', opt.posLabel], ['box', 'var(--neg)', opt.negLabel],
+      legend: [['box', opt.wet ? 'var(--neg)' : 'var(--pos)', opt.posLabel], ['box', opt.wet ? 'var(--pos)' : 'var(--neg)', opt.negLabel],
         ...(p10 ? [['whisk', 'var(--ink-2)', 'Jaamade vahe: 10.–90. protsentiil']] : []),
         ...(tr ? [['dash', 'var(--ink)', 'Theil–Sen trend']] : [])],
       table: { head: ['Aasta', opt.valueHead, 'Jaamade 10.–90. pct', 'Jaamu'], rows },
@@ -334,7 +334,7 @@
         const above = mean[i] >= base;
         const g = el('g', { tabindex: 0, role: 'img', 'aria-label': `${yr}: ${fmt(mean[i], opt.dec)} ${opt.unit}` }, svg);
         if (p10 && p10[i] !== null) el('line', { x1: x(i), x2: x(i), y1: y(p10[i]), y2: y(p90[i]), class: 'whisk' }, g);
-        el('rect', { x: x(i) - bw / 2, width: bw, y: Math.min(y(mean[i]), y(base)), height: Math.max(1, Math.abs(y(mean[i]) - y(base))), rx: 2, class: above ? 'bar-pos' : 'bar-neg' }, g);
+        el('rect', { x: x(i) - bw / 2, width: bw, y: Math.min(y(mean[i]), y(base)), height: Math.max(1, Math.abs(y(mean[i]) - y(base))), rx: 2, class: above !== Boolean(opt.wet) ? 'bar-pos' : 'bar-neg' }, g); // opt.wet: more water is blue
         const hit = el('rect', { x: x(i) - band / 2, width: band, y: m.t, height: h - m.t - m.b, fill: 'transparent' }, g);
         hover(hit, () => `<b>${yr}</b><br>${opt.valueHead}: <b>${sgn(mean[i] - (opt.tipOffset || 0), opt.dec)} ${opt.unit}</b><br>Jaamade vahe: ${fmt(p10 && p10[i], opt.dec)} … ${fmt(p90 && p90[i], opt.dec)}<br>${ns[i]} jaama`);
         hover(g, () => `<b>${yr}</b>: ${fmt(mean[i], opt.dec)} ${opt.unit}`, { mouse: false });

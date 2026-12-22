@@ -78,6 +78,8 @@ tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`
 - Vee koondhinnangu koostis (ÖSE/KESE, ökoloogiline seisund vs potentsiaal); seisundiklassi muutus järvedes.
 - SMI suhtelise vea tõlgendus (95% pool-laius) ja `periood` tähendus.
 - ~~Veevõtu ja veekasutuse veeliikide erinevus~~ lahendatud 2026-10-12: registri veeliigi järgi on põhjaveevõtust enamus kaevandus- ja karjäärivesi.
+- Vee leht (2026-12-22): 34 graafikust 23. Veekasutuse „jaotamata“ osa on tabeli enda veekadu (`veekadu`). Eksperdilt: miks
+  hilisem hinnang on järvedel nii palju halvem ja kas põhjaveekogumite koodid 2014 ja 2020 saab omavahel siduda.
 - Põhjaveebilanss: varu (`varu_t1_olme`) ühik m³/ööpäevas kinnitamata; varu kehtib veemaardlatele; ekspert peab kinnitama, kas suhe võtt/varu on kasutatav näitaja.
 - Jäätmetabeli märked (`biojaatmed_lipp` jt) hõlmavad kirjeid, mille liik pole selle voo jäätmed (nt segaolmejäätmed ja sõnnik biojäätmete märkega).
 - Jäätmebilanss klapib (laoseis + teke + import = käitlus + eksport + laoseis, vahe kuni 36 t aastas), seega käitlusviise võib liita.

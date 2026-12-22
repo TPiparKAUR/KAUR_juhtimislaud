@@ -18,8 +18,15 @@ window.KaurCharts.mount('monitoring', (d) => {
   const mixedExtraction = (ind) => { const ms = (ind.methods || []).map((m) => m.analyys_meetod_nimi || ''); return ms.some((m) => m.includes('Mehlich')) && ms.some((m) => m && !m.includes('Mehlich')); };
   const mean = (rows, f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
   /* First three years against the last three: a single first or last year is often an outlier. */
-  const change3 = (c, r, dp) => { const a = r.slice(0, 3), b = r.slice(-3); return `${c.toLowerCase()} ${fmt(mean(a, (x) => x.median), dp)} (${a[0].year}–${last(a).year}) → ${fmt(mean(b, (x) => x.median), dp)} (${b[0].year}–${last(b).year})`; };
   const MINSITES = 15; // yearly medians from fewer sites describe single water bodies
+  /* Rivers: mean of the first and last three yearly medians; under 10% is called unchanged. */
+  const riverChange = (w, k) => {
+    const r = w.surface[k].filter((x) => x.category === 'Vooluveekogu' && x.year <= maxY && x.sites >= MINSITES), dp = k === 'tp' ? 3 : 2;
+    if (r.length < 6) return '';
+    const a = r.slice(0, 3), b = r.slice(-3), va = mean(a, (x) => x.median), vb = mean(b, (x) => x.median), span = (x) => `${x[0].year}–${last(x).year}`;
+    const values = [`${fmt(va, dp)} mg/l (${span(a)})`, `${fmt(vb, dp)} mg/l (${span(b)})`];
+    return Math.abs(vb / va - 1) < 0.1 ? `püsis umbes samal tasemel: ${values.join(' ja ')}` : `${C.moved(va, vb)}: ${values.join(' → ')}`;
+  };
 
   const sp = (k) => cr.species[k] || [];
   const dmg = (rows) => rows.map((r) => ({ year: r.year, value: 100 * r.share_damaged, n: r.trees, plots: r.plots }));
@@ -210,38 +217,25 @@ window.KaurCharts.mount('monitoring', (d) => {
     wqfindings(host) {
       const w = d.water_quality;
       if (!w) { host.innerHTML = '<p class="viz-note">Veekvaliteedi andmeid ei ole.</p>'; return; }
-      const g = w.groundwater_nitrate.years.filter((r) => r.samples >= MINN && r.year <= maxY), gl = last(g), gf = first(g), li = [];
-      li.push(`<li><b>Mida see on:</b> keskkonnaseire (KESE) veeproovide kontsentratsioonid: põhjavee nitraat (${fmt(w.groundwater_nitrate.rows_used, 0)} proovi) ning üldlämmastik ja üldfosfor pinna- ja rannikuvees. Ühikud on teisendatud ühtseks (aatommassidega; tundmatu ühikuga read välja jäetud). Statistikud on proovide mediaanid, mitte vooluhulgaga kaalutud koormus; seirekohad ja proovivõtt erinevad aastati.</li>`);
-      li.push(`<li><b>Põhjavee nitraat:</b> 90. protsentiil ${fmt(gf.p90, 1)} mg NO₃/l (${gf.year}) → ${fmt(gl.p90, 1)} (${gl.year}); mediaani ei esitata, sest kuni ${fmt(100 * Math.max(...g.map((r) => r.share_below_loq_mark)), 0)}% proovidest on märgitud „<“ (alla määramispiiri). Proovidest ületab EL põhjavee normi (${w.groundwater_nitrate.limit_mg_no3_l} mg NO₃/l) ${fmt(100 * gl.share_over_limit, 1)}% (${gl.year}, ${fmt(gl.samples, 0)} proovi, ${fmt(gl.sites, 0)} seirekohta).</li>`);
-      for (const [k, name, unit] of [['tn', 'Üldlämmastik', 'mg N/l'], ['tp', 'Üldfosfor', 'mg P/l']]) {
-        const sf = w.surface[k].filter((r) => r.year <= maxY && r.sites >= MINSITES), dp = k === 'tp' ? 3 : 2;
-        const cats = [...new Set(sf.map((r) => r.category))];
-        const bits = cats.map((c) => { const r = sf.filter((x) => x.category === c); return change3(c, r, dp); });
-        if (bits.length) li.push(`<li><b>${name}</b> (${unit}, kolme aasta mediaanide keskmine): ${bits.join('; ')}.</li>`);
+      const g = w.groundwater_nitrate.years.filter((r) => r.samples >= MINN && r.year <= maxY), gl = last(g), li = [];
+      li.push('<li><b>Mida see on:</b> riikliku keskkonnaseire veeproovid: põhjavee nitraat ning jõgede, järvede ja rannikumere lämmastik ja fosfor.</li>');
+      if (gl) li.push(`<li><b>Nitraat põhjavees:</b> üle normi (${w.groundwater_nitrate.limit_mg_no3_l} mg/l) oli ${fmt(100 * gl.site_share_over_limit, 1)}% seirekohtadest (${gl.year}). Vaata graafikut plokis „Küsimused ja vastused“.</li>`);
+      for (const [k, name] of [['tn', 'Lämmastik'], ['tp', 'Fosfor']]) {
+        const t = riverChange(w, k);
+        if (t) li.push(`<li><b>${name} jõgedes:</b> ${t}.</li>`);
       }
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
-    },
-    wqnitrate(host) {
-      const w = d.water_quality; if (!w) return;
-      const g = w.groundwater_nitrate.years.filter((r) => r.samples >= MINN && r.year <= maxY);
-      const mk = (label, color, f) => ({ label, color, data: g.map((r) => ({ year: r.year, value: f(r), n: r.samples, extra: `${fmt(r.samples, 0)} proovi, ${fmt(r.sites, 0)} seirekohta` })) });
-      lines(host, { title: 'Nitraat põhjavees', subtitle: `90. protsentiil proovide kaupa, mg NO₃/l (aastad vähemalt ${MINN} prooviga); punane joon = EL põhjavee norm.`, unit: 'mg/l', dec: 1, nName: 'proove', series: [mk('90. protsentiil', SLOTS[1], (r) => r.p90)], ref: { value: w.groundwater_nitrate.limit_mg_no3_l, label: `${w.groundwater_nitrate.limit_mg_no3_l} mg/l (norm)` },
-        note: 'Nitraatlämmastik on teisendatud nitraadiks (korrutatud 4,427-ga). Osa väärtustest on märgitud „<“ (alla määramispiiri), seega mediaan oleks määramispiiri valiku mõju all; kasutatakse 90. protsentiili. Seirekohtade arv ja koosseis muutub aastati; see ei ole riiklik keskmine.' });
-      const gl = last(g), hi = g.filter((r) => r.samples >= 100).reduce((a, r) => (r.share_over_limit > a.share_over_limit ? r : a), g[0]);
-      const now3 = g.filter((r) => r.year > gl.year - 3), then3 = g.filter((r) => r.year > gl.year - 13 && r.year <= gl.year - 10);
-      const s3 = (r) => r.site_share_over_limit;
-      const decade = now3.length === 3 && then3.length === 3 ? `Normi ületavate seirekohtade osakaal oli ${then3[0].year}–${last(then3).year} keskmiselt ${fmt(100 * mean(then3, s3), 1)}% ja ${now3[0].year}–${gl.year} ${fmt(100 * mean(now3, s3), 1)}%.` : '';
-      C.punch(host, `Põhjavee nitraadi 90. protsentiil oli ${fmt(gl.p90, 1)} mg/l (${gl.year}); proovidest ületas normi ${fmt(100 * gl.share_over_limit, 1)}% (suurim osakaal ${fmt(100 * hi.share_over_limit, 1)}% aastal ${hi.year}).${decade ? ` ${decade}` : ''} Seirekohad erinevad aastati (${fmt(gl.sites, 0)} kohta ${gl.year}).`);
     },
     wqnutrients(host) {
       const w = d.water_quality; if (!w) return;
       C.selectable(host, [{ value: 'tn', text: 'Üldlämmastik (mg N/l)' }, { value: 'tp', text: 'Üldfosfor (mg P/l)' }], 'tn', 'Näitaja:', (holder, key) => {
         const rows = w.surface[key].filter((r) => r.year <= maxY && r.sites >= MINSITES), dp = key === 'tp' ? 3 : 2, cats = [...new Set(rows.map((r) => r.category))];
         const unit = key === 'tn' ? 'mg N/l' : 'mg P/l', name = key === 'tn' ? 'Üldlämmastik' : 'Üldfosfor';
-        const series = cats.map((c, i) => ({ label: c, color: [SLOTS[0], SLOTS[2], SLOTS[1]][i % 3], data: rows.filter((r) => r.category === c).map((r) => ({ year: r.year, value: r.median, n: r.samples, extra: `${fmt(r.samples, 0)} proovi, ${fmt(r.sites, 0)} seirekohta` })) }));
-        lines(holder, { title: `${name} pinna- ja rannikuvees`, subtitle: `Proovide mediaan aastas, ${unit}; aastad vähemalt ${MINSITES} seirekohaga.`, unit, dec: dp, axisDec: 2, nName: 'proove', series, note: 'Proovide mediaan, mitte vooluhulgaga kaalutud; seirekohtade koosseis muutub aastati; ühikud on teisendatud (µmol/l, µg/l ja mg/m³ → mg/l).' });
-        const parts = cats.map((c) => { const r = rows.filter((x) => x.category === c); return r.length > 5 ? change3(c, r, dp) : null; }).filter(Boolean);
-        C.punch(holder, parts.length ? `${name} (${unit}, kolme aasta mediaanide keskmine): ${parts.join('; ')}. Muutus võib kajastada seirekohtade koosseisu, mitte tegelikku seisundit.` : `${name}: aegrida ei ole piisavalt andmeid.`);
+        const LABEL = { Vooluveekogu: 'Jõed', Seisuveekogu: 'Järved', Rannikuvesi: 'Rannikumeri' };
+        const series = cats.map((c, i) => ({ label: LABEL[c] || c, color: [SLOTS[0], SLOTS[2], SLOTS[1]][i % 3], data: rows.filter((r) => r.category === c).map((r) => ({ year: r.year, value: r.median, n: r.samples, extra: `${fmt(r.samples, 0)} proovi, ${fmt(r.sites, 0)} seirekohta` })) }));
+        lines(holder, { title: `${name} pinna- ja rannikuvees`, subtitle: `Aasta proovide mediaan (keskmine väärtus järjestuses), ${unit}.`, unit, dec: dp, axisDec: 2, nName: 'proove', series, note: `Seirekohad ei ole aastate vahel samad ja veerikkal aastal on jõgedes rohkem lämmastikku, seega ei näita üksik aasta seisundi muutust. Näidatud on aastad vähemalt ${MINSITES} seirekohaga.` });
+        const t = riverChange(w, key);
+        C.punch(holder, t ? `${name} jõgedes ${t}.` : `${name}: jõgede kohta ei ole piisavalt andmeid.`);
       });
     },
     mspecies(host) {
@@ -260,9 +254,9 @@ window.KaurCharts.mount('monitoring', (d) => {
     wqmethods(host) {
       const w = d.water_quality; if (!w) return;
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee), keskkonnaseire tabel (KESE); vee kvaliteedi näitajad (nitraat, üldlämmastik, üldfosfor). Tegu on seireandmetega, mitte veekogumi seisundi hinnanguga.</p>
-        <p><b>Tõlgendus (kinnitamata):</b> ${w.meta.interpretation.join(' ')}</p>
-        <p><b>Piirangud:</b> seirekohtade arv ja koosseis muutub aastati (aastate muutus võib kajastada valimit); osa väärtustest on märgitud „<“ (alla määramispiiri) ja mediaanid sõltuksid määramispiirist; mitte-täieliku käesoleva aasta andmed on välja jäetud; veekogumi seisundi hinnang nõuab ametlikku klassifitseerimismetoodikat, mida siin ei rakendatud. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
+        <p><b>Allikas:</b> Keskkonnaagentuuri avaandmed, keskkonnaseire tabel (KESE). Analüüsitud ${d.meta.generated_utc.slice(0, 10).split('-').reverse().join('.')}.</p>
+        <p><b>Arvutus:</b> kõik väärtused on teisendatud ühikusse mg/l; tundmatu ühikuga read on välja jäetud. Nitraatlämmastik on teisendatud nitraadiks (× 4,427). Pooleli olevat aastat ei näidata.</p>
+        <p><b>Piirangud:</b> tulemused kirjeldavad seirekohti, mitte kogu Eestit. Sisaldus ei ole sama mis merre või järve jõudev kogus. Veekogu ametlikku seisundit need arvud ei näita.</p></div>`;
     },
     mmethods(host) {
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
