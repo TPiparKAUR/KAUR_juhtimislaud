@@ -38,13 +38,4 @@ jobs:
         timeout-minutes: 15
       - name: Publish probe result
         if: always()
-        run: |
-          cp out/statee/statee_probe.json "$RUNNER_TEMP/statee_probe.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan statee-probe
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/statee_probe.json" statee_probe.json
-          git add -- statee_probe.json
-          git commit -m "Statistics Estonia probe $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin statee-probe
+        run: uv run python publish_result.py statee-probe out/statee/statee_probe.json

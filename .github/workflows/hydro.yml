@@ -30,13 +30,4 @@ jobs:
           path: out/hydro/
           retention-days: 30
       - name: Publish to hydro-results branch
-        run: |
-          cp out/hydro/hydro_catalog.json "$RUNNER_TEMP/hydro_catalog.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan hydro-results
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/hydro_catalog.json" hydro_catalog.json
-          git add -- hydro_catalog.json
-          git commit -m "Hydrology catalogue $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin hydro-results
+        run: uv run python publish_result.py hydro-results out/hydro/hydro_catalog.json

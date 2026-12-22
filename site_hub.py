@@ -400,6 +400,14 @@ def sources_json(features: Iterable[str], res: Results) -> str:
     return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
+def run_link(result: dict[str, Any]) -> str:
+    """Link to the log of the run that made the result (see publish_result.py)."""
+    run = result["meta"].get("run")
+    if not run:
+        return ""
+    return f' (<a href="{html.escape(run["url"])}">arvutuskäik {html.escape(run["id"])}</a>)'
+
+
 def status_html(features: list[str], res: Results) -> str:
     """One line on whose data a page shows and how old the analyses are; details on request."""
     known = [f for f in dict.fromkeys(features) if f in res and f in DATA]
@@ -408,7 +416,8 @@ def status_html(features: list[str], res: Results) -> str:
     span = day_span(analysis_day(res[f]) for f in known)
     rows = "".join(
         f"<li>{html.escape(DATA[f].name)}: {html.escape(' ja '.join(DATA[f].owners))}, "
-        f"{html.escape(DATA[f].kind)}; analüüsitud {analysis_day(res[f]):%d.%m.%Y}</li>"
+        f"{html.escape(DATA[f].kind)}; analüüsitud {analysis_day(res[f]):%d.%m.%Y}"
+        f"{run_link(res[f])}</li>"
         for f in known
     )
     return (

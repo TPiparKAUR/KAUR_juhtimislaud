@@ -35,13 +35,4 @@ jobs:
           retention-days: 30
       - name: Publish summary
         if: always()
-        run: |
-          cp out/yearbooks/yearbooks_summary.json out/yearbooks/yearbook_figures.json "$RUNNER_TEMP/"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan yearbooks
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/yearbooks_summary.json" "$RUNNER_TEMP/yearbook_figures.json" .
-          git add -- yearbooks_summary.json yearbook_figures.json
-          git commit -m "Yearbooks summary $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin yearbooks
+        run: uv run python publish_result.py yearbooks out/yearbooks/yearbooks_summary.json out/yearbooks/yearbook_figures.json

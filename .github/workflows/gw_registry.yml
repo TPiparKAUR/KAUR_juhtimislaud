@@ -46,15 +46,4 @@ jobs:
       - run: uv run python gw_link.py --raw out/wateruse --registry out/gwregistry --out out/gwlink
       - name: Publish diagnostics and counts
         if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/pub"
-          cp out/gwregistry/gwregistry_diagnostics.json "$RUNNER_TEMP/pub/" || true
-          cp out/gwlink/gw_link.json "$RUNNER_TEMP/pub/" || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan gw-registry
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP"/pub/* .
-          git add -- gw_link.json gwregistry_diagnostics.json
-          git commit -m "Groundwater registry probe $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin gw-registry
+        run: uv run python publish_result.py gw-registry out/gwregistry/gwregistry_diagnostics.json out/gwlink/gw_link.json

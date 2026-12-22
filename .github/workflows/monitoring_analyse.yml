@@ -43,13 +43,4 @@ jobs:
       - name: Analyse
         run: uv run python run_monitoring.py --catalog monitoring_catalog.json $(for f in out/extract/*/monitoring_extract.parquet; do printf -- "--extract %s " "$f"; done) --out out/monitoring
       - name: Publish aggregated results
-        run: |
-          cp out/monitoring/monitoring.json "$RUNNER_TEMP/monitoring.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan monitoring-analysis
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/monitoring.json" monitoring.json
-          git add -- monitoring.json
-          git commit -m "Monitoring analysis $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin monitoring-analysis
+        run: uv run python publish_result.py monitoring-analysis out/monitoring/monitoring.json

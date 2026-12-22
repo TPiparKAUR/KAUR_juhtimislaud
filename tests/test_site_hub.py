@@ -112,3 +112,11 @@ def test_sources_name_publisher_licence_and_day_and_cannot_close_the_script() ->
     assert data["analyses"]["energy"]["day"] == "28.10.2026"
     assert data["analyses"]["energy"]["owners"]["ghgsec"] == "Eurostat"
     assert {o for i in hub.DATA.values() for o in i.owners} <= set(data["licences"])
+
+
+def test_a_result_links_to_the_run_that_made_it() -> None:
+    meta = {"generated_utc": "2026-12-01T00:00:00+00:00"}
+    assert "arvutuskäik" not in hub.status_html(["climate"], {"climate": {"meta": meta}})
+    run = {"id": "7", "url": "https://github.com/o/r/actions/runs/7", "commit": "abc"}
+    page = hub.status_html(["climate"], {"climate": {"meta": meta | {"run": run}}})
+    assert '<a href="https://github.com/o/r/actions/runs/7">arvutuskäik 7</a>' in page

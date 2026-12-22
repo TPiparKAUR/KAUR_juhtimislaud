@@ -51,13 +51,4 @@ jobs:
           path: out/climate/
           retention-days: 30
       - name: Publish to climate-results branch
-        run: |
-          cp out/climate/climate.json "$RUNNER_TEMP/climate.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan climate-results
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/climate.json" climate.json
-          git add -- climate.json
-          git commit -m "Climate analysis $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin climate-results
+        run: uv run python publish_result.py climate-results out/climate/climate.json

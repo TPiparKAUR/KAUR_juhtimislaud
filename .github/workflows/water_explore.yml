@@ -32,13 +32,4 @@ jobs:
           retention-days: 30
       - name: Publish diagnostics
         if: always()
-        run: |
-          cp out/water/water_diagnostics.json "$RUNNER_TEMP/water_diagnostics.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan water-explore
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/water_diagnostics.json" water_diagnostics.json
-          git add -- water_diagnostics.json
-          git commit -m "Water diagnostics $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin water-explore
+        run: uv run python publish_result.py water-explore out/water/water_diagnostics.json

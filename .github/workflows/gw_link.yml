@@ -36,13 +36,4 @@ jobs:
         run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n wateruse-raw -D out/wateruse
       - run: uv run python gw_link.py --raw out/wateruse --out out/gwlink
       - name: Publish counts
-        run: |
-          cp out/gwlink/gw_link.json "$RUNNER_TEMP/gw_link.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan gw-link
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/gw_link.json" gw_link.json
-          git add -- gw_link.json
-          git commit -m "Groundwater link probe $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin gw-link
+        run: uv run python publish_result.py gw-link out/gwlink/gw_link.json

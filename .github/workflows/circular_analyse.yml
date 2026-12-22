@@ -46,13 +46,4 @@ jobs:
           gh run download "$EUROSTAT_ID" --repo "$GITHUB_REPOSITORY" -n eurostat-raw -D out/eurostat
       - run: uv run python run_circular.py --statee out/statee --eurostat out/eurostat --out out/circular
       - name: Publish aggregated results
-        run: |
-          cp out/circular/circular.json "$RUNNER_TEMP/circular.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan circular-analysis
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/circular.json" circular.json
-          git add -- circular.json
-          git commit -m "Circular economy analysis $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin circular-analysis
+        run: uv run python publish_result.py circular-analysis out/circular/circular.json

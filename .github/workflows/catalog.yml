@@ -81,15 +81,6 @@ jobs:
 
       - name: Publish results to catalog-results branch
         run: |
-          cp -r out "$RUNNER_TEMP/out"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan catalog-results
-          git rm -rf --quiet .
-          cd "$RUNNER_TEMP/out"
-          files=$(ls tableau_*.csv tableau_probes.json profile_*.json api_*.csv api_probes.json 2>/dev/null)
-          cd "$GITHUB_WORKSPACE"
-          for f in $files; do cp "$RUNNER_TEMP/out/$f" .; done
-          git add -- $files
-          git commit -m "Data catalogue $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin catalog-results
+          shopt -s nullglob
+          uv run python publish_result.py catalog-results out/tableau_*.csv out/tableau_probes*.json \
+            out/profile_*.json out/api_*.csv out/api_probes*.json

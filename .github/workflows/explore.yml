@@ -41,13 +41,4 @@ jobs:
           path: out/explore/
           retention-days: 30
       - name: Publish to analysis-results branch
-        run: |
-          cp -r out/explore "$RUNNER_TEMP/explore"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan analysis-results
-          git rm -rf --quiet .
-          mkdir explore && cp "$RUNNER_TEMP"/explore/* explore/
-          git add -- explore
-          git commit -m "Explore $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin analysis-results
+        run: uv run python publish_result.py analysis-results out/explore/* --into explore

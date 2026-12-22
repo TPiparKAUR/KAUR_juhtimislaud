@@ -54,13 +54,4 @@ jobs:
           if [ -d out/eurostat ]; then extra=(--eurostat out/eurostat); fi
           uv run python run_energy.py --raw out/statee --out out/energy "${extra[@]}"
       - name: Publish aggregated results
-        run: |
-          cp out/energy/energy.json "$RUNNER_TEMP/energy.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan energy-analysis
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/energy.json" energy.json
-          git add -- energy.json
-          git commit -m "Energy analysis $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin energy-analysis
+        run: uv run python publish_result.py energy-analysis out/energy/energy.json

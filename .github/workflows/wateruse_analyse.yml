@@ -59,13 +59,4 @@ jobs:
           if [ "$WITH_BALANCE" = "true" ]; then extra=(--registry out/gwregistry --water-raw out/water); fi
           uv run python run_wateruse.py --raw out/wateruse --out out/wateruse "${extra[@]}"
       - name: Publish aggregated results
-        run: |
-          cp out/wateruse/wateruse.json "$RUNNER_TEMP/wateruse.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan wateruse-analysis
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/wateruse.json" wateruse.json
-          git add -- wateruse.json
-          git commit -m "Water use analysis $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin wateruse-analysis
+        run: uv run python publish_result.py wateruse-analysis out/wateruse/wateruse.json

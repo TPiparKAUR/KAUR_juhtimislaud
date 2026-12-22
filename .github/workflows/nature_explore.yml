@@ -32,13 +32,4 @@ jobs:
           retention-days: 30
       - name: Publish diagnostics
         if: always()
-        run: |
-          cp out/nature/nature_diagnostics.json "$RUNNER_TEMP/nature_diagnostics.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan nature-explore
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/nature_diagnostics.json" nature_diagnostics.json
-          git add -- nature_diagnostics.json
-          git commit -m "Nature diagnostics $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin nature-explore
+        run: uv run python publish_result.py nature-explore out/nature/nature_diagnostics.json

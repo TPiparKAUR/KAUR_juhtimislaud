@@ -42,13 +42,4 @@ jobs:
           fi
           uv run python run_airenergy.py "${args[@]}"
       - name: Publish aggregated results
-        run: |
-          cp out/airenergy/airenergy.json "$RUNNER_TEMP/airenergy.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan airenergy-analysis
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/airenergy.json" airenergy.json
-          git add -- airenergy.json
-          git commit -m "Air/energy analysis $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin airenergy-analysis
+        run: uv run python publish_result.py airenergy-analysis out/airenergy/airenergy.json

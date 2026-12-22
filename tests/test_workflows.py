@@ -95,13 +95,19 @@ def test_download_and_branch_contracts_are_produced_somewhere() -> None:
             if st.get("uses", "").startswith("actions/upload-artifact"):
                 uploads.add(re.sub(r"\$\{\{[^}]*\}\}", "*", st["with"]["name"]))
         for cmd in commands(doc):
-            branches.update(re.findall(r"git push --force origin (\S+)", cmd))
+            branches.update(re.findall(r"publish_result\.py (\S+)", cmd))
     for p in WORKFLOWS:
         for cmd in commands(load(p)):
             for name in re.findall(r"gh run download[^\n]*? -n (\S+)", cmd):
                 assert name in uploads, f"{p.name} downloads artifact {name} nobody uploads"
             for br in re.findall(r"git show origin/([\w-]+):", cmd):
                 assert br in branches, f"{p.name} reads branch {br} nobody publishes"
+
+
+def test_results_are_published_only_by_the_shared_script() -> None:
+    """Copied git commands once sent raw files to a result branch (``git add -- .``)."""
+    for p in WORKFLOWS:
+        assert "git push" not in p.read_text(encoding="utf-8"), p.name
 
 
 def test_dispatch_workflows_serialise_with_a_concurrency_group() -> None:

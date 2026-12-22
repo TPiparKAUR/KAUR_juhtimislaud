@@ -37,13 +37,4 @@ jobs:
       - name: Analyse
         run: uv run python run_forest.py --raw out/forest/forest_raw.parquet --out out/forest
       - name: Publish aggregated results
-        run: |
-          cp out/forest/forest.json "$RUNNER_TEMP/forest.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan forest-analysis
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/forest.json" forest.json
-          git add -- forest.json
-          git commit -m "Forest analysis $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin forest-analysis
+        run: uv run python publish_result.py forest-analysis out/forest/forest.json

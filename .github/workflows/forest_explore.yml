@@ -32,13 +32,4 @@ jobs:
           retention-days: 30
       - name: Publish diagnostics
         if: always()
-        run: |
-          cp out/forest/forest_diagnostics.json "$RUNNER_TEMP/forest_diagnostics.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan forest-explore
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/forest_diagnostics.json" forest_diagnostics.json
-          git add -- forest_diagnostics.json
-          git commit -m "Forest diagnostics $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin forest-explore
+        run: uv run python publish_result.py forest-explore out/forest/forest_diagnostics.json

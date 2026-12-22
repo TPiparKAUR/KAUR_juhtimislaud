@@ -74,13 +74,4 @@ jobs:
           retention-days: 90
 
       - name: Publish results to crawl-results branch
-        run: |
-          cp -r out "$RUNNER_TEMP/out"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan crawl-results
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP"/out/*.csv .
-          git add -- *.csv
-          git commit -m "Crawl results $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin crawl-results
+        run: uv run python publish_result.py crawl-results out/*.csv

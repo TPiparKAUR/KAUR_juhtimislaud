@@ -43,13 +43,4 @@ jobs:
           retention-days: 30
       - name: Publish metadata
         if: always()
-        run: |
-          cp out/statee/statee_meta.json "$RUNNER_TEMP/statee_meta.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan statee-meta
-          git rm -rf --quiet .
-          cp "$RUNNER_TEMP/statee_meta.json" statee_meta.json
-          git add -- statee_meta.json
-          git commit -m "Statistics Estonia metadata $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push --force origin statee-meta
+        run: uv run python publish_result.py statee-meta out/statee/statee_meta.json
