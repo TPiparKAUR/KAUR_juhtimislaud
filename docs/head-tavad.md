@@ -69,6 +69,7 @@ kui sellel on põhjendus.
   uuendus tõi päris andmed ja mõlemad graafikud lehele. Jaama tüüpi registris ei ole; päring näitas seda enne graafiku tegemist.
   Uus töövoog ei olnud kohe pärast liitmist käivitatav (404), hiljem korrates õnnestus. Elektrikaubandus oli juba loetavas tabelis: enne uue
   päringu tegemist kontrolli, kas vajalik rida on olemas.
+- **Eemaldatud:** graafik „Külm talv ja soojatoodang“ (7 punkti), sest samale küsimusele vastab lehel pikem rida.
 - **Järgmisel korral teisiti:** loe iga lehe põhisõnumid ülevaatustabelist järjest läbi; nii paistavad žargoon ja vastuolud silma.
 
 ### 2026-12-22: kolmas voor – ühised moodulid, töökindlus ja ekspertide tabel

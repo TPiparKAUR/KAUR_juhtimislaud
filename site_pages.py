@@ -167,7 +167,6 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
                 ("efindings", "Soojus- ja elektritoodang: peamised tulemused"),
                 ("fuel", ""),
                 ("electricity", ""),
-                ("heatclimate", "Talv ja soojatoodang"),
                 ("methods", ""),
             ],
         ),

@@ -31,7 +31,7 @@ analuus = { toovoog = "hydro_data.yml", sisendid = { budget_min = "50" } }
 nimi = "airenergy"
 haru = "airenergy-analysis"
 fail = "airenergy.json"
-plokid = ["co2", "pollutants", "counties", "concentration", "energy.by_fuel", "energy.climate_link"]
+plokid = ["co2", "pollutants", "counties", "concentration", "energy.by_fuel"]
 andmed = [{ id = "ohuheited", toovoog = "airenergy_explore.yml" }]
 analuus = { toovoog = "airenergy_analyse.yml", sisendid = { run_id = "@ohuheited" } }
 

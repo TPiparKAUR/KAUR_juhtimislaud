@@ -62,7 +62,7 @@ Allikas: käitajate deklareeritud aastaaruanded 2019–2025 (KOTKAS); **mitte** 
 | Kontsentratsioon (top 1/5/10) | kui haavatav on muutus üksikutele? | **Kindel** | keskmine | identiteete ei salvestata |
 | Tundlikkus (kordused) | kui palju mõjutavad sama võtmega read? | **Kindel:** CO₂ 2,4–4,9%, SO₂ kuni 31% | keskmine | põhjus (meetodid/versioonid) selgitamata |
 | Soojus ja elekter kütuse järgi | millest toodetakse? | **Eeldus:** ühik MWh (tuletatud soojus/kütus suhtest); 233 rida (2019: 170) välja jäetud | kõrge | **gaasi soojus 2019 → 2020 −62%: kontrollimata, andmeomanikult üle küsida** |
-| Talv vs soojatoodang | kas külm talv tõstab? | **Lahtine:** 7 punkti, orientiir | madal | ei arvutata statistikut |
+| Talv vs soojatoodang | kas külm talv tõstab? | **Eemaldatud 22.12.2026:** 7 punkti; vastab „Kui palju vähendab soe talv soojatoodangut?“ | – | – |
 
 ### Mets (`mets`): statistiline metsainventuur (SMI)
 

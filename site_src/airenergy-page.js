@@ -47,8 +47,6 @@ window.KaurCharts.mount('airenergy', (d) => {
       const names = [...new Set(d.energy.by_fuel.map((r) => r.fuel).filter(Boolean))];
       const jumps = names.map((f) => [f, fuel(f, first), fuel(f, years[1])]).filter(([, a, b]) => a > 5e5 && b > 0).map(([f, a, b]) => [f, b / a - 1, a, b]).sort((x, y) => x[1] - y[1]);
       if (jumps.length && jumps[0][1] < -0.5) li.push(`<li><b>Kontrolli vajav:</b> ${jumps[0][0].toLowerCase()} soojus ${fmt(jumps[0][2] / 1e6, 1)} → ${fmt(jumps[0][3] / 1e6, 1)} TWh aastate ${first} ja ${years[1]} vahel (${fmt(100 * jumps[0][1], 0)}%). Põhjust (sisestusviga, ühik, aruandjate koosseis) ei tea; enne järelduste tegemist tuleb andmeomanikuga üle kontrollida.</li>`);
-      const L = d.energy.climate_link;
-      if (L) li.push(`<li><b>Talv ja soojatoodang:</b> ${L.years.length} punkti, aruannete koosseis muutub – ainult orientiir, statistikut ei arvutata.</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
     co2(host) {
@@ -103,11 +101,6 @@ window.KaurCharts.mount('airenergy', (d) => {
       for (const r of d.energy.by_fuel) byYear[r.aruanne_aasta] = (byYear[r.aruanne_aasta] || 0) + r.electricity;
       const ys = Object.keys(byYear).map(Number).sort((a, b) => a - b);
       if (ys.length) C.punch(host, ys.length > 1 ? `Deklareeritud elektritoodang on ${fmt(byYear[ys[0]] / 1e6, 1)} TWh (${ys[0]}) → ${fmt(byYear[ys[ys.length - 1]] / 1e6, 1)} TWh (${ys[ys.length - 1]}); see ei ole riigi elektritoodangu statistika.` : `Deklareeritud elektritoodang on ${fmt(byYear[ys[0]] / 1e6, 1)} TWh (${ys[0]}); see ei ole riigi elektritoodangu statistika.`);
-    },
-    heatclimate(host) {
-      C.aeHeatClimate(host, d);
-      const L = d.energy.climate_link;
-      if (L) C.punch(host, `${L.years.length} punkti ei võimalda talve ja soojatoodangu seost hinnata; graafik on ainult orientiiriks. Pikemal real põhineb vastus küsimusele „Kui palju vähendab soe talv soojatoodangut?“.`);
     },
     methods(host) {
       const m = d.meta, hq = m.data_quality.heat;

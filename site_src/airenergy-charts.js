@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const C = window.KaurCharts;
-  const { fmt, sgn } = C;
+  const { fmt } = C;
   const { el, frame, responsive, niceTicks, wrapLines, multiline, hover, axisY, sequential } = C.kit;
   // Fixed categorical order; entity -> colour never changes with filtering.
   const { SLOTS, GREY } = C.PAL;
@@ -177,25 +177,5 @@
     stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'TWh', dec: 2, height: 260, title: 'Deklareeritud elektritoodang kütuse järgi', subtitle: 'Soojus- ja elektrijaamade aruannetest; ühik eeldatud MWh.', series, note: 'Aruandjate koosseis muutub, seega ei ole see riigi elektritoodangu statistika.' });
   }
 
-  function heatClimate(host, d) {
-    const L = d.energy.climate_link;
-    if (!L) return;
-    const stage = frame(host, { title: 'Külm talv ja soojatoodang', subtitle: 'Iga punkt on aasta: talve (dets–veebr) õhutemperatuuri kõrvalekalle normist ja deklareeritud soojatoodang.',
-      table: { head: ['Aasta', 'Talve anomaalia °C', 'Soojus (MWh)'], rows: L.years.map((y, i) => [String(y), fmt(L.djf_anomaly_degC[i], 1), fmt(L.heat_mwh[i], 0)]) },
-      note: 'Vaid orientiirina: punkte on vähe, aruannete koosseis muutub ja ühik on eeldatud. Statistikut ei arvutata.' });
-    responsive(stage, (box, w) => {
-      const m = { l: 60, r: 16, t: 14, b: 40 }, h = 300;
-      const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': 'Soojatoodang ja talv' }, box);
-      const xs = L.djf_anomaly_degC, ys = L.heat_mwh.map((v) => v / 1e6);
-      const x0 = Math.min(...xs) - 0.4, x1 = Math.max(...xs) + 0.4, y0 = 0, y1 = Math.max(...ys) * 1.1;
-      const x = (v) => m.l + (w - m.l - m.r) * ((v - x0) / (x1 - x0)), y = (v) => m.t + (h - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
-      for (const t of niceTicks(y0, y1, 4).ticks) { el('line', { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: 'grid' }, svg); el('text', { x: m.l - 6, y: y(t) + 4, 'text-anchor': 'end', class: 'tick' }, svg, fmt(t, 1)); }
-      for (const t of niceTicks(x0, x1, 6).ticks) el('text', { x: x(t), y: h - 22, 'text-anchor': 'middle', class: 'tick' }, svg, fmt(t, 1));
-      el('text', { x: w / 2, y: h - 4, 'text-anchor': 'middle', class: 'unit' }, svg, 'Talve temperatuuri kõrvalekalle normist, °C');
-      el('text', { x: m.l, y: 8, 'text-anchor': 'start', class: 'unit' }, svg, 'Soojus, TWh');
-      L.years.forEach((yr, i) => { const c = el('circle', { cx: x(xs[i]), cy: y(ys[i]), r: 6, class: 'dot-pos', tabindex: 0 }, svg); el('text', { x: x(xs[i]) + 9, y: y(ys[i]) + 4, class: 'tick' }, svg, String(yr)); hover(c, () => `<b>${yr}</b><br>Talv: ${sgn(xs[i], 1)} °C<br>Soojus: ${fmt(ys[i], 1)} TWh`); });
-    });
-  }
-
-  Object.assign(window.KaurCharts, { stackedBars, seriesOf, SLOTS, GREY, co2Ets, co2Bio, aeSectors: sectors, aePollutants: pollutants, aeCounties: counties, aeConcentration: concentration, aeSensitivity: sensitivity, aeFuel: energyFuel, aeElectricity: energyElectricity, aeHeatClimate: heatClimate });
+  Object.assign(window.KaurCharts, { stackedBars, seriesOf, SLOTS, GREY, co2Ets, co2Bio, aeSectors: sectors, aePollutants: pollutants, aeCounties: counties, aeConcentration: concentration, aeSensitivity: sensitivity, aeFuel: energyFuel, aeElectricity: energyElectricity });
 })();
