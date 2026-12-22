@@ -578,6 +578,35 @@ def test_water_use_keeps_loss_and_mine_water_apart(browser: Browser, site: str) 
 
 
 @pytest.mark.browser
+def test_emission_change_is_stated_only_when_reports_allow_it(browser: Browser, site: str) -> None:
+    """More reports naming a substance, or repeated rows, must not be read as more emissions."""
+    js = """const row = (g, y, t, n) => ({ aruanne_aasta: y, aine_stat_grupp: g, tonnes: t, reports: n });
+      const one = (g, y, t) => ({ aruanne_aasta: y, aine_stat_grupp: g, all_t: t, first_t: t, gap_share: 0 });
+      const [a, b] = [d.meta.years[0], d.meta.years.at(-1)];
+      d.pollutants = [row('SUB', a, 1000, N0), row('SUB', b, 3000, 100)];
+      d.sensitivity = [one('SUB', a, 1000), one('SUB', b, LAST), one('CO2', a, 1)]"""
+    args = (browser, site, "valisohk.html", "airenergy")
+    sel = "[data-airenergy=pollutants] .viz-punch"
+
+    def text(n0: int, last: int) -> str:
+        js_now = js.replace("SUB", "SO2").replace("N0", str(n0)).replace("LAST", str(last))
+        return punch_with(*args, js_now, sel)
+
+    assert "tõusis 1,0 tuhandelt" in text(100, 3000)
+    assert "ei saa hinnata" in text(20, 3000)
+    assert "sõltub arvutusviisist" in text(100, 1000)
+
+
+@pytest.mark.browser
+def test_air_message_names_the_last_year_above_the_level(browser: Browser, site: str) -> None:
+    js = """const I = d.air.indicators['Lämmastikdioksiid']; I.paired = null; I.limit2030 = 20;
+      I.years = [2010, 2011, 2012, 2013, 2014, 2015].map((year, i) => ({ year, stations: 5, days: 1800,
+        loq_share: 0, median: 6, min: 1, max: i < 2 ? 25 : 12 }))"""
+    text = punch_with(browser, site, "valisohk.html", "monitoring", js, "[data-monitoring=anorm] .viz-punch")  # fmt: skip
+    assert "Pärast 2011. aastat on kõik jaamad" in text and "umbes samal tasemel" in text
+
+
+@pytest.mark.browser
 def test_high_and_low_flow_have_their_own_messages(browser: Browser, site: str) -> None:
     js = """for (const e of Object.values(d.extremes)) {
       e.peak = e.years.map((_, i) => 100 + i); e.q7min = e.years.map((_, i) => 20 + i); }"""

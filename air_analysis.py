@@ -123,7 +123,8 @@ def by_year(sy: pl.DataFrame, name: str) -> list[dict[str, Any]]:
 
 def paired(sy: pl.DataFrame) -> dict[str, Any] | None:
     """Stations with a complete year in both the first and the last ``PAIR_YEARS`` years."""
-    years = sorted(sy["year"].unique().to_list())
+    per_year = sy.group_by("year").agg(n=pl.len()).filter(pl.col("n") >= MIN_PAIRED_STATIONS)
+    years = sorted(per_year["year"].to_list())  # single-station years would leave no pairs
     if len(years) < 2 * PAIR_YEARS:
         return None
     first, last = years[:PAIR_YEARS], years[-PAIR_YEARS:]

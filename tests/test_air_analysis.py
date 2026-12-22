@@ -102,6 +102,18 @@ def test_pm10_exceedance_days() -> None:
     assert y["over50_max"] == 40 and y["over50_stations_above_allowed"] == 1
 
 
+def test_paired_ignores_years_with_too_few_stations() -> None:
+    f = frame()
+    old = f.filter(
+        pl.col("naitaja_nimetus").eq("Lämmastikdioksiid")
+        & pl.col("seirekoht_kood").eq("A")
+        & pl.col("seireaeg_algus").str.starts_with("2010")
+    )
+    years = [old.with_columns(pl.col("seireaeg_algus").str.replace("2010", y)) for y in ("2001", "2002", "2003")]  # fmt: skip
+    p = aa.build(pl.concat([f, *years]))["indicators"]["Lämmastikdioksiid"]["paired"]
+    assert p["first_years"] == [2010, 2012] and p["stations"] == 3
+
+
 def test_paired_needs_enough_stations() -> None:
     f = frame().filter(pl.col("seirekoht_kood") != "C")
     assert aa.build(f)["indicators"]["Lämmastikdioksiid"]["paired"] is None

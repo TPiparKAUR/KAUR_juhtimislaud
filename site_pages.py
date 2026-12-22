@@ -93,7 +93,7 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
         (
             "monitoring",
             [
-                ("afindings", "Välisõhu kvaliteedi seire: jaamade mõõtmised"),
+                ("afindings", "Õhk mõõtejaamades"),
                 ("anorm", ""),
                 ("apm10", ""),
                 ("amethods", ""),
@@ -109,15 +109,12 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
         (
             "airenergy",
             [
-                ("findings", "Käitiste õhuheited: peamised tulemused"),
+                ("findings", "Käitiste õhuheited"),
                 ("co2", ""),
-                ("bio", ""),
-                ("sectors", "Sektorid ja ained"),
+                ("sectors", "Millised tegevused õhku saastavad"),
                 ("pollutants", ""),
-                ("counties", "Maakonnad"),
-                ("concentration", "Kontsentratsioon ja andmete tundlikkus"),
-                ("sensitivity", ""),
-                ("methods", ""),
+                ("counties", "Kus heited tekivad"),
+                ("airmethods", ""),
             ],
         ),
     ],

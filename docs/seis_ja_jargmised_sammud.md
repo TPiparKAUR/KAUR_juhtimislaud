@@ -87,6 +87,10 @@ tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`
 - Jäätmetabeli ühik (t), negatiivsed read, ohtlike jäätmete osakaalu hüpe 2019 → 2020.
 - Natura SDF säilimishinnangu seos EL aruandluse seisundiga.
 - Mullaseire meetodimuutused (pH, P, Cu, Corg): mediaan 2002–2006 → 2022–2026 pH 6,6 → 6,3 ja Corg 1,86% → 2,60% ei ole paarisvõrdlus (alad ja meetodid erinevad); ekspert peab kinnitama.
+- Välisõhu leht (2026-12-22): 16 graafikust 7. Eksperdilt: miks on käitiste aruannetes sama allika, aine ja kütuse kohta
+  mitu rida (CO 2022: 68% kogusest); kas tegevusalade lühinimed sobivad (1A1c „Kütuste tootmine“, 3Dc „Muu põllumajandus“);
+  kas 2024. aasta 25 tolmust päeva olid looduslikku päritolu. NO₂ ja PM2,5 samade jaamade võrdlus tekib järgmise
+  seireandmete uuendusega (`air_analysis.paired` jätab nüüd ühe jaamaga aastad välja).
 - Välisõhu seire: jaama tüüp (linn/liiklus/taust) ja mõõtmise samm tabelis puuduvad; plii µg/m³ märgisega read on tõenäoliselt ng/m³ (ühiku märgistus tuleb andmeomanikul kinnitada); ppbv read on välja jäetud.
 - Lindude indeks: lihtsustatud ahelindeks punktloendustest; ekspert peab kinnitama meetodi (TRIM vs ahelindeks), punktide valiku, liigivaliku ja äärmuslike liikide (nt piiritaja, aed-roolind) käsitluse.
 - Suurkiskjad: jahipiirkondade vaatlustabelis muutub aruandluse struktuur (aruandvaid piirkondi sadadest üheni, indikaatorid ainult mõnel aastal); vaja meetodi kirjeldust ja struktuurimuutuste selgitust Keskkonnaagentuurilt.

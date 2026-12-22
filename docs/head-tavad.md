@@ -63,7 +63,22 @@ kui sellel on põhjendus.
 - **Jääk ei ole „jaotamata“ enne, kui tabeli teised veerud on läbi vaadatud.** Põhjus: veekasutuse jääk oli kuupmeetri
   täpsusega sama tabeli veerg `veekadu`, mida meie enda tulemusfail juba sisaldas.
 
+- **Aruannetest liidetud koguse muutust ära nimeta enne, kui on näha, mitmes aruandes aine kirjas on.** Põhjus: käitiste
+  PM2,5 „+401%“ tuli sellest, et ainet hakati esitama 75 aruande asemel 605-s. LOÜ muutus oli +19% või −12% sõltuvalt
+  korduvate ridade käsitlusest.
+- **Esimese ja viimase aasta asemel võrdle kolme aasta keskmisi.** Põhjus: NO₂ „6,5 → 5,1“ oli kahe üksiku aasta vahe,
+  kolme aasta keskmised on 6,0 ja 6,1.
+
 ## Arendusvoorude logi
+
+### 2026-12-22: välisõhu lehe ülevaatus
+
+- **Mis tehti:** 16 graafikust sai 7. Seitse aine graafikut on üks valikuga graafik, millel on iga aine kohta oma lause. Tegevusalal on
+  iga aine puhul sama värv. ETS-jaotus, kontsentratsiooni ja tundlikkuse graafik eemaldati.
+- **Mis toimis:** iga muutuse kontroll aruannete arvu ja korduvate ridade vastu; muutmisskript, mis kirjutab failid alles
+  siis, kui kõik asendused on leitud.
+- **Mis ei toiminud:** direktiivi ametlikku teksti ei saanud siit avada, päevapiir on kinnitatud teisestest allikatest.
+- **Järgmisel korral teisiti:** alusta ülevaatust tabelist, kus on iga aegrea kõrval vaatluste arv.
 
 ### 2026-12-22: vee lehe ülevaatus
 

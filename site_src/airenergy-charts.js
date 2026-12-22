@@ -58,57 +58,48 @@
     return map;
   }
 
-  function co2Ets(host, d) {
-    const cov = new Map(d.coverage.map((r) => [r.aruanne_aasta, r.reports]));
-    const by = seriesOf(d.ets, 'ets', 'tonnes');
-    const order = [['Jah', 'ETS-kohuslane', SLOTS[0]], ['Ei', 'Mitte-ETS', SLOTS[1]], ['teadmata', 'ETS-staatus teadmata', GREY]];
-    stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'Mt', dec: 2, height: 320, coverage: cov,
-      title: 'Fossiilne CO₂ aruannetes aastas', subtitle: 'Kütuste põletamisel deklareeritud CO₂ (biomassi CO₂ eraldi allpool); jaotus ETS-kohustuse järgi.',
-      series: order.filter(([k]) => by.has(k)).map(([k, label, color]) => ({ key: k, label, color, values: by.get(k) })),
-      note: 'Allikas: KOTKAS õhuaruanded (asutuste deklaratsioonid), mitte riigi inventuur. n = aasta aruannete arv; aruannete koosseis muutub, seega aastate vahe ei ole puhas heite muutus.' });
+  function co2(host, d) {
+    const line = (group, label, color) => ({ label, color, data: d.co2.filter((r) => r.aine_stat_grupp === group).map((r) => ({ year: r.aruanne_aasta, value: r.tonnes / 1e6, n: r.reports, extra: `${fmt(r.reports, 0)} aruannet` })) });
+    C.lines(host, { title: 'Käitiste CO₂ heide', subtitle: 'Käitajate aastaaruannetes esitatud kogus, miljonit tonni aastas.', unit: 'Mt', dec: 1, nName: 'aruandeid',
+      series: [line('CO2', 'Fossiilsed kütused', SLOTS[3]), line('CO2 bio', 'Biomass', SLOTS[1])],
+      note: 'Käitajate aruanded, mitte riigi koguheide. Biomassi CO₂ arvestatakse eraldi ja fossiilsele ei liideta.' });
   }
 
-  function co2Bio(host, d) {
-    const by = seriesOf(d.co2, 'aine_stat_grupp', 'tonnes');
-    const bio = by.get('CO2 bio') || new Map();
-    stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'Mt', dec: 2, height: 220,
-      title: 'Biogeenne CO₂ (biomassi põletamisel)', subtitle: 'Deklareeritud eraldi fossiilsest CO₂-st; ei liideta fossiilsega.',
-      series: [{ key: 'bio', label: 'Biogeenne CO₂', color: SLOTS[2], values: bio }],
-      note: 'Biogeenne CO₂ arvestatakse riiklikus aruandluses teisiti kui fossiilne; siin on see vaid asutuste deklareeritud kogus.' });
-  }
+  /* Sectors shown apart: a fixed name and colour, so a sector looks the same for every substance. */
+  const SECTORS = [['1A1a', 'Elektri- ja soojatootmine', SLOTS[3]], ['1A1c', 'Kütuste tootmine', SLOTS[5]], ['1A2f', 'Mineraalmaterjalide tööstus', SLOTS[2]], ['1A2gviii', 'Muu tööstus', SLOTS[4]],
+    ['3Dc', 'Muu põllumajandus', SLOTS[1]], ['3B1a', 'Piimakarja sõnnik', SLOTS[0]], ['3B1b', 'Muu veise sõnnik', SLOTS[6]], ['3B3', 'Seasõnnik', SLOTS[7]]];
 
   function sectors(host, d, punchFn) {
-    const names = d.meta.nfr_names;
-    const groups = [['CO2', 'Fossiilne CO₂', 'Mt', 1e6, 2], ['NO2', 'NOx (NO₂-na)', 'kt', 1e3, 2], ['NH3', 'NH₃', 'kt', 1e3, 2]];
+    const groups = [['CO2', 'Fossiilne CO₂', 'Mt', 1e6], ['NO2', 'Lämmastikoksiidid (NOx)', 'kt', 1e3], ['NH3', 'Ammoniaak (NH₃)', 'kt', 1e3]];
     C.selectable(host, groups.map(([v, t]) => ({ value: v, text: t })), 'CO2', 'Aine:', (holder, g) => {
-      const [, label, unit, scale, dec] = groups.find((x) => x[0] === g);
-      const rows = d.sectors[g];
+      const [, label, unit, scale] = groups.find((x) => x[0] === g);
+      // Farm emissions were filed under other codes in 2019, so ammonia starts a year later.
+      const years = d.meta.years.slice(g === 'NH3' ? 1 : 0), known = new Set(SECTORS.map((s) => s[0]));
+      const rows = d.sectors[g].filter((r) => years.includes(r.aruanne_aasta)).map((r) => ({ ...r, sector: known.has(r.sector) ? r.sector : 'Muu' }));
       const by = seriesOf(rows, 'sector', 'tonnes');
-      const total = (k) => [...by.get(k).values()].reduce((a, b) => a + b, 0);
-      const keys = [...by.keys()].filter((k) => k !== 'Muu').sort((a, b) => total(b) - total(a));
-      const series = keys.map((k, i) => ({ key: k, label: names[k] ? `${k} ${names[k]}` : k, color: SLOTS[i % SLOTS.length], values: by.get(k) }));
-      if (by.has('Muu')) series.push({ key: 'Muu', label: 'Muu', color: GREY, values: by.get('Muu') });
-      stackedBars(holder, { years: d.meta.years, scale, unit, dec, height: 320, title: `${label} sektorite kaupa (NFR)`, subtitle: 'EMEP/EEA NFR sektor aruandes; suurimad sektorid eraldi, ülejäänud kokku.', series,
-        note: 'NFR-kood tuleb aruandest; sektorinimed on lühendatud EMEP/EEA klassifikaatori põhjal ja kontrollimata (koodi näeb alati kõrval).' });
-      if (punchFn) C.punch(holder, punchFn(g));
+      const series = [...SECTORS, ['Muu', 'Muu', GREY]].filter(([k]) => by.has(k)).map(([key, name, color]) => ({ key, label: name, color, values: by.get(key) }));
+      stackedBars(holder, { years, scale, unit, dec: 1, height: 320, title: `${label}: tegevusalad`, subtitle: `Käitajate aruannetes esitatud kogus, ${unit} aastas.`, series,
+        note: `Tegevusalade nimed on lühendatud rahvusvahelise NFR-klassifikaatori koodidest (${series.filter((s) => s.key !== 'Muu').map((s) => `${s.label} ${s.key}`).join(', ')}).${g === 'NH3' ? ' 2019. aasta on välja jäetud, sest siis jaotati põllumajanduse heide koodide vahel teisiti.' : ''}` });
+      if (punchFn) C.punch(holder, punchFn(g, series, years));
     });
   }
 
-  function pollutants(host, d) {
-    const names = d.meta.pollutants;
-    host.innerHTML = '<div class="panels"></div>';
-    const grid = host.firstChild;
-    const by = seriesOf(d.pollutants, 'aine_stat_grupp', 'tonnes');
-    for (const [k, label] of Object.entries(names)) {
-      if (!by.has(k)) continue;
-      const div = document.createElement('div'); grid.appendChild(div);
-      const sc = Math.max(...by.get(k).values()) >= 2000 ? ['kt', 1e3, 1] : ['t', 1, 0];
-      stackedBars(div, { years: d.meta.years, scale: sc[1], unit: sc[0], dec: sc[2], height: 200, title: label, subtitle: '', series: [{ key: k, label, color: SLOTS[0], values: by.get(k) }] });
-    }
+  const POLLUTANTS = [['NO2', 'Lämmastikoksiidid (NOx)'], ['SO2', 'Vääveldioksiid (SO₂)'], ['NH3', 'Ammoniaak (NH₃)'], ['CO', 'Vingugaas (CO)'], ['LOÜ', 'Lenduvad orgaanilised ühendid (LOÜ)'], ['PM10', 'Peened osakesed (PM10)'], ['PM2,5', 'Eriti peened osakesed (PM2,5)']];
+
+  function pollutants(host, d, punchFn) {
+    const by = seriesOf(d.pollutants, 'aine_stat_grupp', 'tonnes'), n = seriesOf(d.pollutants, 'aine_stat_grupp', 'reports');
+    const known = POLLUTANTS.filter(([k]) => by.has(k));
+    if (!known.length) return;
+    C.selectable(host, known.map(([value, text]) => ({ value, text })), known[0][0], 'Aine:', (holder, g) => {
+      const label = known.find(([k]) => k === g)[1];
+      stackedBars(holder, { years: d.meta.years, scale: 1e3, unit: 'kt', dec: 1, height: 280, title: `${label} käitiste aruannetes`, subtitle: 'Kogus tuhandetes tonnides aastas; n = aruanded, kus aine on kirjas.', coverage: n.get(g),
+        series: [{ key: g, label, color: SLOTS[0], values: by.get(g) }], note: 'Aastaid saab võrrelda ainult siis, kui ainet esitatakse umbes sama paljudes aruannetes ja korduvad read tulemust ei muuda.' });
+      if (punchFn) C.punch(holder, punchFn(g, label));
+    });
   }
 
   function counties(host, d, punchFn) {
-    const groups = [['CO2', 'Fossiilne CO₂'], ['NO2', 'NOx (NO₂-na)']];
+    const groups = [['CO2', 'Fossiilne CO₂'], ['NO2', 'Lämmastikoksiidid (NOx)']];
     C.selectable(host, groups.map(([v, t]) => ({ value: v, text: t })), 'CO2', 'Aine:', (holder, g) => {
       const by = seriesOf(d.counties[g], 'county', 'tonnes');
       const years = d.meta.years;
@@ -116,45 +107,11 @@
       const max = Math.max(...keys.flatMap((k) => [...by.get(k).values()]));
       const rows = keys.map((k) => ({ label: k.replace(' maakond', ''), cells: by.get(k) }));
       const unit = g === 'CO2' ? ['kt', 1e3] : ['t', 1];
-      C.matrix(holder, { title: `${g === 'CO2' ? 'Fossiilne CO₂' : 'NOx'} maakonniti`, subtitle: 'Aruandes märgitud tegevuskoha maakonna järgi; värv = kogus ruutjuure skaalal.', rowHead: 'Maakond', cols: years, rows,
+      C.matrix(holder, { title: `${g === 'CO2' ? 'Fossiilne CO₂' : 'Lämmastikoksiidid (NOx)'} maakondades`, subtitle: `Kogus käitise asukoha järgi, ${unit[0] === 'kt' ? 'tuhat tonni' : 'tonni'} aastas.`, rowHead: 'Maakond', cols: years, rows,
         color: (v) => sequential(Math.sqrt(v), Math.sqrt(max)), colLabel: String, showCol: () => true, fmtCell: (v) => (v === undefined ? '–' : fmt(v / unit[1], 1)), tip: (v) => `${fmt(v / unit[1], 1)} ${unit[0]}`, labelW: 130, rowH: 22,
-        ramp: `<span>0</span><i class="seq"></i><span>${fmt(max / unit[1], 0)} ${unit[0]}</span>`, note: 'Suurimad kogused koonduvad üksikutesse suurkäitistesse (vt kontsentratsioon): maakonna värv näitab seal asuvaid asutusi, mitte maakonna elanike heidet.' });
+        ramp: `<span>0</span><i class="seq"></i><span>${fmt(max / unit[1], 0)} ${unit[0]}</span>`, note: 'Tume värv tähendab suuremat kogust; väikeste koguste erinevused on värvides võimendatud. Arv näitab maakonna käitiste, mitte elanike heidet.' });
       if (punchFn) C.punch(holder, punchFn(g));
     });
-  }
-
-  function concentration(host, d, punchFn) {
-    const groups = [['CO2', 'Fossiilne CO₂'], ['NO2', 'NOx'], ['SO2', 'SO₂']];
-    C.selectable(host, groups.map(([v, t]) => ({ value: v, text: t })), 'CO2', 'Aine:', (holder, g) => {
-      const rows = d.concentration[g];
-      const stage = frame(holder, { title: 'Kui suur osa heitest tuleb üksikutelt suurematelt aruannetelt?', subtitle: 'Suurima 1, 5 ja 10 aruande osakaal aasta kogusest (identiteete ei salvestata).',
-        legend: [['box', SLOTS[0], 'Suurim 1'], ['box', SLOTS[1], 'Suurim 5'], ['box', SLOTS[2], 'Suurim 10']],
-        table: { head: ['Aasta', 'Aruandeid', 'Top 1 %', 'Top 5 %', 'Top 10 %'], rows: rows.map((r) => [String(r.aruanne_aasta), String(r.reports), fmt(100 * r.top1_share, 0), fmt(100 * r.top5_share, 0), fmt(100 * r.top10_share, 0)]) },
-        note: 'Kõrge osakaal tähendab, et aastate muutust määravad mõne üksiku asutuse otsused (nt tootmise sulgemine), mitte sektori üldine areng.' });
-      responsive(stage, (box, w) => {
-        const m = { l: 44, r: 12, t: 14, b: 26 }, h = 240;
-        const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': 'Kontsentratsioon' }, box);
-        const y = (v) => m.t + (h - m.t - m.b) * (1 - v);
-        for (const t of [0, 0.25, 0.5, 0.75, 1]) { el('line', { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: 'grid' }, svg); el('text', { x: m.l - 6, y: y(t) + 4, 'text-anchor': 'end', class: 'tick' }, svg, `${100 * t}%`); }
-        const x = (i) => m.l + (w - m.l - m.r) * (rows.length === 1 ? 0.5 : i / (rows.length - 1));
-        [['top1_share', SLOTS[0]], ['top5_share', SLOTS[1]], ['top10_share', SLOTS[2]]].forEach(([k, col]) => {
-          el('path', { d: rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r[k])}`).join(''), fill: 'none', stroke: col, 'stroke-width': 2.5 }, svg);
-          rows.forEach((r, i) => { const c = el('circle', { cx: x(i), cy: y(r[k]), r: 4, fill: col, stroke: 'var(--surface)', 'stroke-width': 2, tabindex: 0 }, svg); hover(c, () => `<b>${r.aruanne_aasta}</b><br>${k.replace('top', 'Suurim ').replace('_share', '')}: <b>${fmt(100 * r[k], 0)}%</b><br>${r.reports} aruannet`); });
-        });
-        rows.forEach((r, i) => el('text', { x: x(i), y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(r.aruanne_aasta)));
-      });
-      if (punchFn) C.punch(holder, punchFn(g));
-    });
-  }
-
-  function sensitivity(host, d) {
-    const years = d.meta.years;
-    const by = seriesOf(d.sensitivity.map((r) => ({ ...r, tonnes: r.gap_share ?? 0 })), 'aine_stat_grupp', 'tonnes');
-    const keys = [...by.keys()];
-    const rows = keys.map((k) => ({ label: d.meta.pollutants[k] || (k === 'CO2' ? 'Fossiilne CO₂' : k === 'CO2 bio' ? 'Biogeenne CO₂' : k), cells: by.get(k) }));
-    C.matrix(host, { title: 'Tundlikkus: kui palju summa muutuks, kui samasuguse võtmega ridadest jääks alles ainult esimene?', subtitle: 'Osakaal aasta kogusest (%). Võti = aruanne, allikas, aine, kütus.', rowHead: 'Aine', cols: years, rows,
-      color: (v) => sequential(Math.sqrt(v), Math.sqrt(0.2)), colLabel: String, showCol: () => true, fmtCell: (v) => (v === undefined ? '–' : `${fmt(100 * v, 1)}%`), tip: (v) => `Vahe: <b>${fmt(100 * v, 1)}%</b>`, labelW: 150, rowH: 22,
-      ramp: '<span>0%</span><i class="seq"></i><span>20%+</span>', note: 'Kui vahe on väike, ei mõjuta ridade kordumine tulemust. Suurem vahe tähendab, et sama võtmega ridu (nt eri arvutusmeetodid) võib olla topelt; kasutaja peab selle arvesse võtma.' });
   }
 
   function energyFuel(host, d) {
@@ -177,5 +134,5 @@
     stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'TWh', dec: 2, height: 260, title: 'Deklareeritud elektritoodang kütuse järgi', subtitle: 'Soojus- ja elektrijaamade aruannetest; ühik eeldatud MWh.', series, note: 'Aruandjate koosseis muutub, seega ei ole see riigi elektritoodangu statistika.' });
   }
 
-  Object.assign(window.KaurCharts, { stackedBars, seriesOf, SLOTS, GREY, co2Ets, co2Bio, aeSectors: sectors, aePollutants: pollutants, aeCounties: counties, aeConcentration: concentration, aeSensitivity: sensitivity, aeFuel: energyFuel, aeElectricity: energyElectricity });
+  Object.assign(window.KaurCharts, { stackedBars, seriesOf, SLOTS, GREY, aeCo2: co2, aeSectors: sectors, aePollutants: pollutants, aeCounties: counties, aeFuel: energyFuel, aeElectricity: energyElectricity });
 })();

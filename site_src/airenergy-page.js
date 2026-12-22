@@ -5,36 +5,33 @@ window.KaurCharts.mount('airenergy', (d) => {
   const years = d.meta.years, first = years[0], last = years[years.length - 1];
   const tot = (rows, grp, y) => rows.filter((r) => r.aine_stat_grupp === grp && r.aruanne_aasta === y).reduce((a, r) => a + r.tonnes, 0);
   const reports = (y) => (d.coverage.find((r) => r.aruanne_aasta === y) || {}).reports;
-  const gap = (grp, y) => (d.sensitivity.find((r) => r.aine_stat_grupp === grp && r.aruanne_aasta === y) || {}).gap_share;
-
-  /* How much of the fall sits in the ten largest reports: shows whether the changing number of small reporters matters. */
-  const topTxt = (() => {
-    const [a, b] = [first, last].map((y) => d.concentration.CO2.find((r) => r.aruanne_aasta === y));
-    if (!a || !b || a.total_t <= b.total_t) return `Aruandeid oli ${reports(first)} ja ${reports(last)}.`;
-    const drop = (a.total_t * a.top10_share - b.total_t * b.top10_share) / (a.total_t - b.total_t);
-    return `Kümne suurima aruande summa vähenemine moodustab ${fmt(100 * drop, 0)}% kogu langusest; väikeste aruandjate arvu muutus (${a.reports} → ${b.reports} aruannet) mõjutab tulemust vähe.`;
-  })();
+  /* A change between the first and last year is stated only when a similar number of reports name the
+     substance and the result holds without rows that repeat the same key. */
+  const change = (g) => {
+    const row = (rows, y) => rows.find((r) => r.aine_stat_grupp === g && r.aruanne_aasta === y);
+    const [a, b] = [first, last].map((y) => row(d.pollutants, y)), [s, t] = [first, last].map((y) => row(d.sensitivity, y));
+    if (!a || !b || !s || !t) return null;
+    const all = b.tonnes / a.tonnes - 1, once = t.first_t / s.first_t - 1, n = [a.reports, b.reports];
+    return { a, b, all, once, n, sameReports: Math.max(...n) < 1.5 * Math.min(...n), robust: Math.abs(all - once) < 0.15 };
+  };
+  const signed = (v) => `${C.sgn(100 * v, 0)}%`;
+  const share = (v) => `${fmt(100 * v, 0)}%`;
+  const fossil = () => {
+    const a = tot(d.co2, 'CO2', first), b = tot(d.co2, 'CO2', last), later = years.slice(1).map((y) => [y, tot(d.co2, 'CO2', y)]).sort((x, y) => y[1] - x[1])[0];
+    const back = later && later[0] !== last && later[1] > 0.9 * a ? ` Langus ei olnud ühtlane: ${later[0]}. aastal oli heide ${fmt(later[1] / 1e6, 1)} Mt.` : '';
+    return `Käitiste fossiilne CO₂ heide ${C.moved(a, b)} ${fmt(a / 1e6, 1)} miljonilt tonnilt (${first}) ${fmt(b / 1e6, 1)} miljonile (${last}).${back}`;
+  };
 
   const builders = {
     findings(host) {
-      const li = [];
-      li.push(`<li><b>Mida see on:</b> asutuste endi deklareeritud aastaaruanded (${first}–${last}); <b>mitte</b> riiklik heitkoguste inventuur ega kogu riigi heide. Aruannete arv on ${reports(first)} → ${reports(last)}, seega koosseis muutub.</li>`);
-      const c0 = tot(d.co2, 'CO2', first), c1 = tot(d.co2, 'CO2', last);
-      const peak = years.map((y) => [y, tot(d.co2, 'CO2', y)]).sort((a, b) => b[1] - a[1])[0];
-      li.push(`<li><b>Fossiilne CO₂:</b> ${fmt(c0 / 1e6, 1)} Mt (${first}) → ${fmt(c1 / 1e6, 1)} Mt (${last}); maksimum ${peak[0]} (${fmt(peak[1] / 1e6, 1)} Mt). ${topTxt}</li>`);
-      const unk = years.map((y) => { const t = d.ets.filter((r) => r.aruanne_aasta === y); const all = t.reduce((x, r) => x + r.tonnes, 0); return [y, all ? t.filter((r) => r.ets === 'teadmata').reduce((x, r) => x + r.tonnes, 0) / all : 0]; });
-      const bad = unk.filter(([, v]) => v > 0.2);
-      if (bad.length) li.push(`<li><b>ETS-jaotus:</b> ETS-staatus puudub aastatel ${bad.map(([y, v]) => `${y} (${fmt(100 * v, 0)}% CO₂-st)`).join(', ')}; ETS ja mitte-ETS osa ei ole nende aastate vahel võrreldav.</li>`);
-      const b0 = tot(d.co2, 'CO2 bio', first), b1 = tot(d.co2, 'CO2 bio', last);
-      li.push(`<li><b>Biogeenne CO₂</b> (eraldi, ei liideta): ${fmt(b0 / 1e6, 1)} Mt → ${fmt(b1 / 1e6, 1)} Mt, muutus on fossiilsest oluliselt väiksem.</li>`);
+      const li = [`<li><b>Mida see on:</b> käitajate aastaaruanded (${first}–${last}), mitte riigi koguheide. Siin on ainult käitised, kes peavad õhuheidet aruandes esitama. Aruandeid oli ${fmt(reports(first), 0)} (${first}) ja ${fmt(reports(last), 0)} (${last}).</li>`,
+        `<li><b>Fossiilne CO₂:</b> ${fossil()}</li>`];
       const k = d.concentration.CO2.find((r) => r.aruanne_aasta === last);
-      if (k) li.push(`<li><b>Kontsentratsioon:</b> ${last}. aastal tuleb suurimalt 5 aruandelt ${fmt(100 * k.top5_share, 0)}% ja suurimalt 10-lt ${fmt(100 * k.top10_share, 0)}% fossiilsest CO₂-st (${k.reports} aruandest); aastate muutust juhivad seega üksikute suurkäitiste otsused.</li>`);
-      const g = ['CO2', 'NO2', 'SO2'].map((a) => [a, Math.max(...years.map((y) => gap(a, y) ?? 0))]);
-      const worst = g.filter(([, v]) => v > 0.1).map(([a, v]) => `${d.meta.pollutants[a] || a} kuni ${fmt(100 * v, 0)}%`);
-      li.push(`<li><b>Andmete kordused:</b> kui samasuguse võtmega ridadest (aruanne, allikas, aine, kütus) loetakse ainult esimene, väheneb CO₂ summa ${fmt(100 * Math.min(...years.map((y) => gap('CO2', y) ?? 0)), 1)}–${fmt(100 * Math.max(...years.map((y) => gap('CO2', y) ?? 0)), 1)}%${worst.length ? `; suurem tundlikkus: ${worst.join(', ')}` : ''}. Tavatulemuses on read jäetud nii, nagu on esitatud.</li>`);
-      const hq = d.meta.data_quality.heat;
-      const big = [...hq.flagged_heat_by_year].sort((a, b) => b.heat - a.heat)[0];
-      if (hq.flagged_rows && big) li.push(`<li><b>Soojatoodang:</b> ${hq.flagged_rows} rida (${fmt(100 * hq.flagged_rows / hq.rows, 1)}%) jäeti välja ebareaalse soojus/kütus suhte tõttu, suurima koguga ${big.aruanne_aasta}. aastal (${big.rows} rida) – tõenäoliselt ühiku- või sisestusviga. Ühik (MWh) on <b>eeldatud</b>, tuletatud kütuse energiasisalduse suhtest.</li>`);
+      if (k && k.reports > 10) li.push(`<li><b>Vähesed otsustavad:</b> kümme suurimat aruannet ${fmt(k.reports, 0)}-st andsid ${last}. aastal ${share(k.top10_share)} fossiilsest CO₂-st. Muutused sõltuvad seega üksikutest suurkäitistest.</li>`);
+      const known = [['SO2', 'vääveldioksiid'], ['NO2', 'lämmastikoksiidid'], ['NH3', 'ammoniaak'], ['CO', 'vingugaas'], ['LOÜ', 'lenduvad orgaanilised ühendid'], ['PM10', 'PM10'], ['PM2,5', 'PM2,5']].map(([g, name]) => [name, change(g)]).filter(([, c]) => c);
+      const good = known.filter(([, c]) => c.sameReports && c.robust), bad = known.filter((x) => !good.includes(x));
+      if (good.length) li.push(`<li><b>Teised ained, ${first} → ${last}:</b> ${good.map(([name, c]) => `${name} ${signed(c.all)}`).join(', ')}.</li>`);
+      if (bad.length) li.push(`<li><b>Muutust ei saa hinnata:</b> ${bad.map(([name]) => name).join(', ')}. Põhjus on aruannetes, vaata graafikut ja selle selgitust.</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
     efindings(host) {
@@ -50,45 +47,44 @@ window.KaurCharts.mount('airenergy', (d) => {
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
     co2(host) {
-      C.co2Ets(host, d);
-      const c0 = tot(d.co2, 'CO2', first), c1 = tot(d.co2, 'CO2', last);
-      C.punch(host, `Fossiilne CO₂ aruannetes: ${fmt(c0 / 1e6, 1)} Mt (${first}) → ${fmt(c1 / 1e6, 1)} Mt (${last}). ${topTxt}`);
-    },
-    bio(host) {
-      C.co2Bio(host, d);
-      const b0 = tot(d.co2, 'CO2 bio', first), b1 = tot(d.co2, 'CO2 bio', last);
-      C.punch(host, `Biogeenne CO₂ püsib ${fmt(b1 / 1e6, 1)} Mt tasemel (${fmt(b0 / 1e6, 1)} Mt aastal ${first}); see on eraldi fossiilsest ega liitu sellega.`);
+      C.aeCo2(host, d);
+      const a = tot(d.co2, 'CO2 bio', first), b = tot(d.co2, 'CO2 bio', last);
+      C.punch(host, `${fossil()}${a && b ? ` Biomassi CO₂ ${Math.abs(b / a - 1) < 0.1 ? 'püsis umbes samal tasemel' : C.moved(a, b)}.` : ''}`);
     },
     sectors(host) {
-      const label = { CO2: 'fossiilsest CO₂-st', NO2: 'NOx-ist', NH3: 'NH₃-st' };
-      C.aeSectors(host, d, (g) => {
-        const rows = d.sectors[g].filter((r) => r.aruanne_aasta === last), all = rows.reduce((a, r) => a + r.tonnes, 0);
-        const top = rows.slice().sort((a, b) => b.tonnes - a.tonnes)[0];
-        return top ? `${d.meta.nfr_names[top.sector] || top.sector} (${top.sector}) annab ${fmt(100 * top.tonnes / all, 0)}% aruannete ${label[g] || g} aastal ${last}.` : '';
+      const label = { CO2: 'fossiilsest CO₂-st', NO2: 'lämmastikoksiididest', NH3: 'ammoniaagist' };
+      C.aeSectors(host, d, (g, series, ys) => {
+        const at = (s, y) => s.values.get(y) || 0, sum = (y) => series.reduce((a, s) => a + at(s, y), 0), [y0, y1] = [ys[0], ys[ys.length - 1]];
+        const [top, next] = series.filter((s) => s.key !== 'Muu').sort((a, b) => at(b, y1) - at(a, y1));
+        if (!top || !sum(y1)) return '';
+        const fall = sum(y0) - sum(y1), part = (at(top, y0) - at(top, y1)) / fall;
+        return `${top.label} andis ${y1}. aastal ${share(at(top, y1) / sum(y1))} aruannete ${label[g]}${next ? `, järgmine oli ${next.label.toLowerCase()} (${share(at(next, y1) / sum(y1))})` : ''}.${fall > 0.1 * sum(y0) && part > 0.5 && part <= 1 ? ` ${top.label} andis ka ${share(part)} kogu langusest alates ${y0}. aastast.` : ''}`;
       });
     },
     pollutants(host) {
-      C.aePollutants(host, d);
-      const parts = Object.entries(d.meta.pollutants).map(([k, name]) => { const a = tot(d.pollutants, k, first), b = tot(d.pollutants, k, last); return a ? `${name.split(' ')[0]} ${b >= a ? '+' : '−'}${fmt(Math.abs(100 * (b / a - 1)), 0)}%` : null; }).filter(Boolean);
-      C.punch(host, `Muutus ${first} → ${last}: ${parts.join(', ')}. Aruandjate koosseis muutub, seega need ei ole riigi heite muutused.`);
+      C.aePollutants(host, d, (g, label) => {
+        const c = change(g);
+        if (!c) return `${label}: esimese ja viimase aasta võrdlust ei ole.`;
+        if (!c.sameReports) return `${label}: heite muutust ei saa hinnata. ${first}. aastal oli aine kirjas ${fmt(c.n[0], 0)} aruandes, ${last}. aastal ${fmt(c.n[1], 0)} aruandes.`;
+        if (!c.robust) return `${label}: heite muutus sõltub arvutusviisist. Kõigi ridadega on see ${signed(c.all)}, korduvate ridadeta ${signed(c.once)}.`;
+        return `${label}: heide ${C.moved(c.a.tonnes, c.b.tonnes)} ${fmt(c.a.tonnes / 1e3, 1)} tuhandelt tonnilt (${first}) ${fmt(c.b.tonnes / 1e3, 1)} tuhandele (${last}), ${signed(c.all)}.`;
+      });
     },
     counties(host) {
       C.aeCounties(host, d, (g) => {
         const rows = d.counties[g].filter((r) => r.aruanne_aasta === last && r.county !== 'teadmata'), all = rows.reduce((a, r) => a + r.tonnes, 0);
         const top = rows.slice().sort((a, b) => b.tonnes - a.tonnes)[0];
-        return top ? `${top.county.replace(' maakond', '')} annab ${fmt(100 * top.tonnes / all, 0)}% ${g === 'CO2' ? 'fossiilsest CO₂-st' : 'NOx-ist'} (${last}); suurkäitiste tõttu kajastab see asutuste, mitte elanike heidet.` : '';
+        return top ? `${top.county.replace(/ maakond$/, '')} maakonna käitised andsid ${last}. aastal ${share(top.tonnes / all)} aruannete ${g === 'CO2' ? 'fossiilsest CO₂-st' : 'lämmastikoksiididest'}.` : '';
       });
     },
-    concentration(host) {
-      C.aeConcentration(host, d, (g) => {
-        const r = d.concentration[g].find((x) => x.aruanne_aasta === last);
-        return r ? `${last}. aastal annavad 5 suurimat aruannet ${fmt(100 * r.top5_share, 0)}% ja 10 suurimat ${fmt(100 * r.top10_share, 0)}% summast (${r.reports} aruandest).` : '';
-      });
-    },
-    sensitivity(host) {
-      C.aeSensitivity(host, d);
-      const worst = d.sensitivity.slice().sort((a, b) => (b.gap_share ?? 0) - (a.gap_share ?? 0))[0];
-      if (worst) C.punch(host, `Sama võtmega ridade kordumine võib summat mõjutada kuni ${fmt(100 * worst.gap_share, 0)}% (${d.meta.pollutants[worst.aine_stat_grupp] || worst.aine_stat_grupp}, ${worst.aruanne_aasta}); CO₂ puhul kuni ${fmt(100 * Math.max(...d.sensitivity.filter((r) => r.aine_stat_grupp === 'CO2').map((r) => r.gap_share ?? 0)), 1)}%.`);
+    airmethods(host) {
+      const gaps = d.sensitivity.filter((r) => r.aine_stat_grupp === 'CO2').map((r) => r.gap_share ?? 0);
+      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaeksperdi ülevaatuseta</span>
+        <p><b>Allikas:</b> Keskkonnaagentuuri avaandmed, käitajate õhuaruanded (KOTKAS). Kogused on käitajate esitatud: osa on mõõdetud, osa arvutatud. Analüüsitud ${d.meta.generated_utc.slice(0, 10)}.</p>
+        <p><b>Arvutus:</b> kogused on teisendatud tonnideks ja liidetud. Käitisi ega ettevõtteid ei nimetata.</p>
+        <p><b>Korduvad read:</b> samas aruandes võib sama allika, aine ja kütuse kohta olla mitu rida. Me ei tea, kas need on kordused või eri heited, seega on kõik alles. CO₂ summat vähendaks nende eemaldamine ${fmt(100 * Math.min(...gaps), 0)}–${fmt(100 * Math.max(...gaps), 0)}%.</p>
+        <p><b>Millal muutust ei hinnata:</b> kui aine on ühel aastal kirjas vähemalt 1,5 korda rohkemates aruannetes kui teisel või kui korduvate ridade eemaldamine muudab tulemust vähemalt 15 protsendipunkti.</p>
+        <p><b>Piirangud:</b> aruandjate hulk muutub ja andmeid on ainult aastatest ${first}–${last}. Heitkogustega kauplemise jaotust ei näidata, sest varasematel aastatel on see enamasti märkimata.</p></div>`;
     },
     fuel(host) {
       C.aeFuel(host, d);

@@ -19,6 +19,32 @@ window.KaurCharts.mount('monitoring', (d) => {
   const mean = (rows, f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
   /* First three years against the last three: a single first or last year is often an outlier. */
   const MINSITES = 15; // yearly medians from fewer sites describe single water bodies
+  /* Air: years with enough stations; levels are the EU rules for daily PM10 now and from 2030. */
+  const DAYS_NOW = 35, DAYS_2030 = 18;
+  const airYears = (I) => I.years.filter((r) => r.year <= maxY && r.stations >= MINST);
+  const airName = (n) => n.replace(/PM (?=\d)/, 'PM');
+  const levelText = (v) => fmt(v, Number.isInteger(v) ? 0 : 1);
+  /* Same stations when the result has them for consecutive years, otherwise three-year means of the median. */
+  const airChange = (I, rows) => {
+    const p = I.paired, span = (y) => y[1] - y[0] < 3;
+    if (p && p.median_change_pct != null && span(p.first_years) && span(p.last_years)) {
+      const c = p.median_change_pct, when = `${p.last_years.join('–')} võrreldes aastatega ${p.first_years.join('–')}`;
+      return Math.abs(c) < 10 ? `Samas ${p.stations} jaamas oli tase umbes sama (${when}).` : `Samas ${p.stations} jaamas oli tase tüüpiliselt ${fmt(Math.abs(c), 0)}% ${c < 0 ? 'madalam' : 'kõrgem'} (${when}).`;
+    }
+    if (rows.length < 6) return '';
+    const f = rows.slice(0, 3), l = rows.slice(-3), x = mean(f, (r) => r.median), y = mean(l, (r) => r.median), dec = Math.max(x, y) < 1 ? 2 : 1;
+    const nums = `${fmt(x, dec)} (${f[0].year}–${last(f).year}) ja ${fmt(y, dec)} ${I.unit} (${l[0].year}–${last(l).year})`;
+    return `Jaamade mediaan ${Math.abs(y / x - 1) < 0.1 ? 'püsis umbes samal tasemel' : C.moved(x, y)}: ${nums}.`;
+  };
+  const airMessage = (I, rows) => {
+    const limit = I.limit2030, l = last(rows);
+    if (!limit) return airChange(I, rows);
+    const over = rows.filter((r) => r.max > limit), level = `EL-i 2030. aasta tase (${levelText(limit)} ${I.unit})`;
+    const state = !over.length ? `Kõigi jaamade aastakeskmised on olnud alla EL-i 2030. aasta taseme (${levelText(limit)} ${I.unit}).`
+      : last(over).year === l.year ? `${l.year}. aastal ületati vähemalt ühes jaamas ${level}.`
+        : `Pärast ${last(over).year}. aastat on kõik jaamad olnud alla EL-i 2030. aasta taseme (${levelText(limit)} ${I.unit}).`;
+    return `${state} ${airChange(I, rows)}`.trim();
+  };
   /* Rivers: mean of the first and last three yearly medians; under 10% is called unchanged. */
   const riverChange = (w, k) => {
     const r = w.surface[k].filter((x) => x.category === 'Vooluveekogu' && x.year <= maxY && x.sites >= MINSITES), dp = k === 'tp' ? 3 : 2;
@@ -169,50 +195,49 @@ window.KaurCharts.mount('monitoring', (d) => {
     },
     afindings(host) {
       const a = d.air; if (!a) { host.innerHTML = '<p class="viz-note">Välisõhu seire andmeid ei ole.</p>'; return; }
-      const I = a.indicators, li = [];
-      const yrs = (n) => (I[n] ? I[n].years.filter((r) => r.year <= maxY && r.stations >= MINST) : []);
-      li.push(`<li><b>Mida see on:</b> riikliku välisõhu kvaliteedi seire (KESE) mõõtmised ${fmt(a.checks.stations, 0)} jaamas: ${fmt(a.checks.rows, 0)} väärtust. Read on tõlgendatud jaamade päevakeskmistena (kinnitamata); jaama aastakeskmine arvutatakse ainult piisava andmekattega aastatel, jaama tüüpi (linn, liiklus, taust) tabelis ei ole. Tulemus on jaamade aastakeskmiste mediaan ning vähim ja suurim jaam, mitte elanike kokkupuude.</li>`);
-      for (const n of ['Lämmastikdioksiid', 'Peened osakesed (PM 10)', 'Eriti peened osakesed (PM 2,5)', 'Osoon']) {
-        const y = yrs(n); if (!y.length) continue; const f = first(y), l = last(y), p = I[n].paired;
-        li.push(`<li><b>${n}:</b> jaamade aastakeskmiste mediaan ${fmt(f.median, 1)} (${f.year}) → ${fmt(l.median, 1)} ${I[n].unit} (${l.year}); suurim jaam ${fmt(l.max, 1)}${I[n].limit ? `, EL aastapiirväärtus ${fmt(I[n].limit, 0)}` : ''}${p ? `; samadel ${fmt(p.stations, 0)} jaamal ${p.first_years[0]}–${p.first_years[1]} → ${p.last_years[0]}–${p.last_years[1]} mediaanmuutus ${p.median_change_pct == null ? '–' : `${sgn(p.median_change_pct)}%`}` : ''}.</li>`);
+      const li = [`<li><b>Mida see on:</b> riikliku õhuseire mõõtmised ${fmt(a.checks.stations, 0)} jaamas. Need näitavad õhku jaama juures, mitte seda, millist õhku inimesed keskmiselt hingavad.</li>`];
+      for (const n of ['Lämmastikdioksiid', 'Peened osakesed (PM 10)', 'Eriti peened osakesed (PM 2,5)', 'Benso(a)püreen', 'Osoon']) {
+        const I = a.indicators[n], rows = I ? airYears(I) : [];
+        if (rows.length) li.push(`<li><b>${airName(n)}:</b> ${airMessage(I, rows)}</li>`);
       }
-      const pb = I['Plii'];
-      if (pb && pb.left_out.other_unit) li.push(`<li><b>Andmekvaliteet:</b> plii ridadest ${fmt(pb.left_out.other_unit, 0)} (${fmt(100 * pb.left_out.other_unit / pb.left_out.rows, 0)}%) on märgitud ühikuga µg/m³, kuid väärtused on ng/m³ suurusjärgus (teisendamisel tuhandekordne erinevus võrreldes ng/m³ märgisega ridadega); need read on välja jäetud ega ole teisendatud, mistõttu plii jada ${pb.years.length ? `lõpeb ${last(pb.years).year}` : 'puudub'} ja viimaste aastate plii ei ole siin nähtav. Ühiku märgistus tuleb andmeomanikul üle kontrollida.</li>`);
+      const pb = a.indicators.Plii, pbYears = pb ? airYears(pb) : [];
+      if (pb && pb.left_out.other_unit) li.push(`<li><b>Plii viimased aastad puuduvad:</b> ${fmt(100 * pb.left_out.other_unit / pb.left_out.rows, 0)}% mõõtmistest on tõenäoliselt vale ühikuga ja jäeti välja.${pbYears.length ? ` Graafik lõpeb ${last(pbYears).year}. aastaga.` : ''}</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
     anorm(host) {
       const a = d.air; if (!a) return;
-      const ok = (r) => r.year <= maxY && r.stations >= MINST;
-      const names = Object.keys(a.indicators).filter((n) => a.indicators[n].years.some(ok));
+      const names = Object.keys(a.indicators).filter((n) => airYears(a.indicators[n]).length);
       if (!names.length) return;
-      C.selectable(host, names.map((n) => ({ value: n, text: n })), names.includes('Lämmastikdioksiid') ? 'Lämmastikdioksiid' : names[0], 'Näitaja:', (holder, key) => {
-        const I = a.indicators[key], rows = I.years.filter(ok);
-        const mk = (label, color, f) => ({ label, color, data: rows.map((r) => ({ year: r.year, value: f(r), n: r.stations, extra: `${fmt(r.stations, 0)} jaama, ${fmt(r.days, 0)} päeva${r.loq_share > 0 ? `, alla määramispiiri ${fmt(100 * r.loq_share, 0)}%` : ''}` })) });
-        lines(holder, { title: `${key}: jaamade aastakeskmised`, subtitle: `${I.unit}; jaamade aastakeskmiste mediaan ning vähim ja suurim jaam aastas; aastad vähemalt 3 jaamaga (${I.kind === 'indicative' ? 'indikatiivne mõõtmine, vähemalt 52 päeva' : 'vähemalt 75% aasta päevi'}).`, unit: I.unit, dec: 2, axisDec: 1, nName: 'jaamu', series: [mk('Mediaan', SLOTS[0], (r) => r.median), mk('Vähim jaam', SLOTS[2], (r) => r.min), mk('Suurim jaam', SLOTS[1], (r) => r.max)], ref: I.limit ? { value: I.limit, label: `EL aastapiir/sihtväärtus ${fmt(I.limit, 1)}` } : null,
-          note: `Jaamade hulk muutub aastate vahel; jaama tüüp ei ole tabelis.${I.limit2030 != null && I.limit2030 !== I.limit ? ` EL 2030. aasta tase ${fmt(I.limit2030, 1)}.` : ''}${I.who ? ` WHO 2021 soovituslik tase ${fmt(I.who, 0)}.` : ''} Võrdlustasemed on käsitsi sisestatud ja kinnitamata; need ei ole vastavushinnang. Välja jäetud read: muu ühik ${fmt(I.left_out.other_unit, 0)}, negatiivne või puuduva väärtuse kood ${fmt(I.left_out.negative_or_sentinel, 0)} (kokku ${fmt(I.left_out.rows, 0)} rida).` });
-        if (rows.length) {
-          const f = first(rows), l = last(rows), p = I.paired;
-          const rel = I.limit ? `, suurim jaam ${fmt(100 * l.max / I.limit, 0)}% EL tasemest ${fmt(I.limit, 1)}` : '';
-          C.punch(holder, `${key}: jaamade aastakeskmiste mediaan ${fmt(f.median, 2)} (${f.year}) → ${fmt(l.median, 2)} ${I.unit} (${l.year})${rel}; ${p ? `samadel ${fmt(p.stations, 0)} jaamal on mediaanmuutus ${p.median_change_pct == null ? 'arvutamatu' : `${sgn(p.median_change_pct)}%`} (${p.first_years[0]}–${p.first_years[1]} → ${p.last_years[0]}–${p.last_years[1]}), ${fmt(100 * p.share_decreased, 0)}% jaamadest langes` : 'paaritatud võrdlust ei saa teha'}; jaamade tüüp on teadmata.`);
-        }
+      C.selectable(host, names.map((n) => ({ value: n, text: airName(n) })), names.includes('Lämmastikdioksiid') ? 'Lämmastikdioksiid' : names[0], 'Aine:', (holder, key) => {
+        const I = a.indicators[key], rows = airYears(I), limit = I.limit2030;
+        const mk = (label, color, k) => ({ label, color, data: rows.map((r) => ({ year: r.year, value: r[k], n: r.stations, extra: `${fmt(r.stations, 0)} jaama` })) });
+        // A level far above every value would flatten the lines; it is then only named in the note.
+        const near = limit && Math.max(...rows.map((r) => r.max)) > 0.15 * limit;
+        lines(holder, { title: `${airName(key)} õhus`, subtitle: `Jaamade aastakeskmised, ${I.unit}.`, unit: I.unit, dec: 2, axisDec: rows.some((r) => r.max > 5) ? 0 : 1, nName: 'jaamu',
+          series: [mk('Mediaan', SLOTS[0], 'median'), mk('Vähim jaam', SLOTS[2], 'min'), mk('Suurim jaam', SLOTS[1], 'max')], ref: near ? { value: limit, label: `EL-i tase 2030: ${levelText(limit)}` } : null,
+          note: `Näidatud on aastad, mil mõõdeti vähemalt ${MINST} jaamas; jaamade arv on eri aastatel erinev.${limit && !near ? ` EL-i 2030. aasta tase on ${levelText(limit)} ${I.unit}, graafikust palju kõrgemal.` : ''}${I.who ? ` WHO soovitus on ${levelText(I.who)} ${I.unit}.` : ''}` });
+        C.punch(holder, airMessage(I, rows));
       });
     },
     apm10(host) {
-      const a = d.air; const I = a && a.indicators['Peened osakesed (PM 10)']; if (!I) return;
-      const rows = I.years.filter((r) => r.year <= maxY && r.over50_max != null);
+      const I = d.air && d.air.indicators['Peened osakesed (PM 10)']; if (!I) return;
+      const rows = airYears(I).filter((r) => r.over50_max != null);
       if (!rows.length) return;
-      lines(host, { title: 'PM10 päevakeskmine üle 50 µg/m³: päevi aastas', subtitle: 'Enim ületuspäevi ühel jaamal aastas; EL lubab kuni 35 päeva.', unit: 'päeva', dec: 0, axisDec: 0, nName: 'jaamu',
-        series: [{ label: 'Enim päevi ühel jaamal', color: SLOTS[1], data: rows.map((r) => ({ year: r.year, value: r.over50_max, n: r.stations, extra: `${fmt(r.stations, 0)} jaama, neist üle lubatud ${fmt(r.over50_stations_above_allowed, 0)}` })) }],
-        ref: { value: 35, label: 'lubatud 35 päeva' }, note: 'Päevakeskmised on tõlgendus (kinnitamata); ületuspäevad loetakse ainult jaamadel, millel on aastas vähemalt 75% päevi. Eestis võivad ületused tuleneda ka loodusest ja kaugkandest (nt suitsu- ja liivatolm), mida siin ei eristata.' });
-      const l = last(rows), mx = rows.reduce((b, r) => (r.over50_max > b.over50_max ? r : b), rows[0]);
-      C.punch(host, `PM10 päevakeskmine ületas 50 µg/m³ ${l.year}. aastal kõige rohkem ${fmt(l.over50_max, 0)} päeval (${l.over50_stations_above_allowed ? `${l.over50_stations_above_allowed} jaamas üle lubatud 35` : 'ühelgi jaamal üle lubatud 35'}); perioodi maksimum oli ${fmt(mx.over50_max, 0)} päeva (${mx.year}).`);
+      lines(host, { title: 'Päevad, mil PM10 oli üle 50 µg/m³', subtitle: 'Kõige rohkem päevi ühes jaamas aastas.', unit: 'päeva', dec: 0, axisDec: 0, nName: 'jaamu',
+        series: [{ label: 'Suurima tulemusega jaam', color: SLOTS[1], data: rows.map((r) => ({ year: r.year, value: r.over50_max, n: r.stations, extra: `${fmt(r.stations, 0)} jaama` })) }],
+        ref: { value: DAYS_NOW, label: `praegu lubatud ${DAYS_NOW} päeva` }, note: `Alates 2030. aastast lubab EL kuni ${DAYS_2030} päeva üle 45 µg/m³. Päevi üle 45 on alati vähemalt sama palju kui päevi üle 50. Osa tolmust võib olla looduslik või kaugelt kohale kandunud, seda andmed ei erista.` });
+      const l = last(rows), over = rows.filter((r) => r.over50_max > DAYS_NOW), strict = rows.slice(-5).filter((r) => r.over50_max > DAYS_2030);
+      const now = !over.length ? `Ükski jaam ei ole ületanud lubatud ${DAYS_NOW} päeva.` : last(over).year === l.year ? `${l.year}. aastal ületas vähemalt üks jaam lubatud ${DAYS_NOW} päeva (${fmt(l.over50_max, 0)} päeva).` : `Pärast ${last(over).year}. aastat ei ole ükski jaam ületanud lubatud ${DAYS_NOW} päeva.`;
+      C.punch(host, `${now} ${strict.length ? `2030. aastast kehtivast piirist (${DAYS_2030} päeva) oli tolmuseid päevi rohkem ${strict.map((r) => `${r.year}. aastal (${fmt(r.over50_max, 0)})`).join(' ja ')}.` : `${l.year}. aastal oli selliseid päevi kõige rohkem ${fmt(l.over50_max, 0)}.`}`);
     },
     amethods(host) {
       const a = d.air; if (!a) return;
-      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee), keskkonnaseire tabel (KESE), programmid ${a.meta.programmes.join('; ')}; mõõdetud väärtused (mitte mudelid).</p>
-        <p><b>Tõlgendus (kinnitamata):</b> ${a.meta.interpretation.join(' ')}</p>
-        <p><b>Piirangud:</b> jaama tüüp, mõõtmise ajaline samm ja kvaliteedimärked puuduvad; jaamade koosseis muutub; EL õhukvaliteedi vastavuse hindamiseks on vaja jaamatüüpe ja ametlikku aruandlust. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
+      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaeksperdi ülevaatuseta</span>
+        <p><b>Allikas:</b> Keskkonnaagentuuri avaandmed, keskkonnaseire tabel (KESE). Väärtused on mõõdetud, mitte modelleeritud. Analüüsitud ${d.meta.generated_utc.slice(0, 10)}.</p>
+        <p><b>Aastakeskmine:</b> arvutatakse, kui jaamas on mõõdetud vähemalt 75% aasta päevadest. Benseeni, benso(a)püreeni ja metallide puhul piisab 52 päevast, sest neid mõõdetakse harvem.</p>
+        <p><b>Võrdlus aastate vahel:</b> võimaluse korral samad jaamad, kolme esimese ja kolme viimase aasta keskmine. Alla 10% suurust muutust nimetame samaks tasemeks.</p>
+        <p><b>Eeldused (kinnitamata):</b> üks rida on ühe päeva keskmine; valesti märgitud ühikuga read jäeti välja, neid ei teisendatud.</p>
+        <p><b>Võrdlustasemed:</b> direktiiv (EL) 2024/2881 ja WHO 2021. aasta suunised, käsitsi sisestatud. See ei ole ametlik vastavushinnang: jaama tüüp (linn, liiklus, taust) ja mõõtmiste kvaliteedimärked andmetes puuduvad.</p></div>`;
     },
     wqfindings(host) {
       const w = d.water_quality;

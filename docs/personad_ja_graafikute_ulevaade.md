@@ -53,11 +53,8 @@ Allikas: käitajate deklareeritud aastaaruanded 2019–2025 (KOTKAS); **mitte** 
 
 | Graafik | Küsimus | Faktikontroll | Tihedus | Teadaolevad nõrkused |
 |---|---|---|---|---|
-| Fossiilne CO₂ (ETS-jaotus) | kuhu on heide liikunud? | **Kindel:** ühikud t/kg/mg → t; fossiilne ja biogeenne eraldi. **Lahtine:** langus 9,1 → 4,6 Mt on osalt aruandjate koosseisu muutus (1663 → 1353 aruannet) | kõrge | ETS-staatus puudub 2019–2022 suures osas → ETS-jaotus pole aastate vahel võrreldav (leht ütleb seda) |
-| Biogeenne CO₂ | kui suur on biomassi osa? | **Kindel** (eraldi grupp) | madal | riiklikus aruandluses teine arvestus |
-| Sektorid (NFR), ained, maakonnad | kus heide tekib? | **Kindel:** summad; **Lahtine:** NFR-nimed lühendatud, kontrollimata | kõrge | maakond = tegevuskoht; suurkäitised domineerivad |
-| Kontsentratsioon (top 1/5/10) | kui haavatav on muutus üksikutele? | **Kindel** | keskmine | identiteete ei salvestata |
-| Tundlikkus (kordused) | kui palju mõjutavad sama võtmega read? | **Kindel:** CO₂ 2,4–4,9%, SO₂ kuni 31% | keskmine | põhjus (meetodid/versioonid) selgitamata |
+| CO₂ (fossiilne ja biomass) | kuhu on heide liikunud? | **Kindel:** ühikud t/kg/mg → t; fossiilne ja biogeenne eraldi. 9,1 → 4,6 Mt (2019 → 2025), 2022. aastal 9,0 Mt | keskmine | ETS-jaotust ei näidata: staatus puudub 2019–2021 üle 90% CO₂-st |
+| Tegevusalad, ained, maakonnad | kus heide tekib? | **Kindel:** summad. Aine muutus öeldakse ainult siis, kui aruannete arv on võrreldav ja korduvad read tulemust ei muuda (praegu NOx ja SO₂). **Lahtine:** NFR-nimed lühendatud | keskmine | PM2,5 oli 2019 kirjas 75 ja 2025 605 aruandes; põllumajanduse koodid muutusid pärast 2019. aastat |
 | Soojus ja elekter kütuse järgi | millest toodetakse? | **Eeldus:** ühik MWh (tuletatud soojus/kütus suhtest); 233 rida (2019: 170) välja jäetud | kõrge | **gaasi soojus 2019 → 2020 −62%: kontrollimata, andmeomanikult üle küsida** |
 | Talv vs soojatoodang | kas külm talv tõstab? | **Eemaldatud 22.12.2026:** 7 punkti; vastab „Kui palju vähendab soe talv soojatoodangut?“ | – | – |
 
