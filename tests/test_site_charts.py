@@ -25,6 +25,7 @@ import energy_analysis as ea
 import ghg_analysis as ga
 import heat_analysis as ha
 import monitoring_catalog as mc
+import review_sheet as rs
 import run_airenergy as ra
 import run_climate as rc
 import run_forest as rf
@@ -246,6 +247,26 @@ def test_one_broken_chart_or_file_leaves_the_rest_of_the_page(browser: Browser, 
     assert page.locator("[data-forest=age] .viz-stage > svg").count() == 1
     assert page.get_by_text("andmeid ei saanud laadida").count() == 1  # said once per block
     page.close()
+
+
+@pytest.mark.browser
+def test_review_sheet_has_the_message_of_every_chart(
+    browser: Browser, site: str, tmp_path: Path
+) -> None:
+    rows = rs.charts(browser, site, "jaatmed.html")
+    page = browser.new_page()
+    page.goto(f"{site}/jaatmed.html", wait_until="networkidle")
+    closed = page.locator(".viz-title").count()
+    for fold in page.locator("details.more > summary").all():
+        fold.click()
+    page.wait_for_timeout(300)
+    assert len(rows) == page.locator(".viz-title").count() >= closed > 5
+    page.close()
+    assert all(len(r) == len(rs.READ) and r[2] and r[4] for r in rows)
+    assert all(r[-1].startswith(f"{rs.SITE}jaatmed.html#") for r in rows)
+    rs.write(tmp_path / "x.csv", rows)
+    head = (tmp_path / "x.csv").read_text(encoding="utf-8-sig").splitlines()[0]
+    assert head.split(";") == [*rs.READ, *rs.ANSWER]
 
 
 @pytest.mark.browser

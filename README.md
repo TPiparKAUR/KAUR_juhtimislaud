@@ -29,7 +29,8 @@ uv run python merge_inventory.py --out data/kaur_viz_inventar.csv
 
 The crawler is tested against fixtures and runs in GitHub Actions (`crawl.yml`), not in the cloud
 sandbox. So far it has given no usable inventory: the run of 2026-10-02 was a five-page trial and
-the scheduled run of 2026-11-01 failed on the sitemap request. The site uses the inventory in
+the scheduled run of 2026-11-01 failed on the sitemap request (requests are retried since
+2026-12-22; not yet run in full). The site uses the inventory in
 `data/kaur_viz_inventar.csv`, which was compiled separately.
 
 ## Site (variant A: Keskkonnaülevaade) and GitHub Actions
@@ -42,6 +43,15 @@ python -m http.server -d _site                        # charts load data over HT
 
 `--published` stops with an error if the result of an analysis, or a section the pages need, is
 missing. Without it the build shows only the analyses given as options (`--climate FILE`, ...).
+
+**Adding an analysis:** describe the data in `data/andmevood.toml` and `site_hub.DATA`, write
+`site_src/<kind>-page.js` and list its parts in `site_pages.py`. The tests name what is missing. A
+workflow publishes its result with `publish_result.py <branch> <file>`.
+
+**Adding a data year:** raise `LAST_YEAR` in `data_years.py` once the year is complete at the source.
+
+**Expert review:** `uv run python review_sheet.py --site _site` writes one CSV per topic with the
+main message, note and source of every chart and two empty columns for the answer.
 
 ### Refreshing the data
 

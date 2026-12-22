@@ -130,5 +130,32 @@ jäätmed ja põlevkivi ning madalvesi ja suve temperatuur.
 **Avaldamata jäetud analüüsid:** metsa bilanss (tagavara muutus võrreldes juurdekasvu ja raie vahega erineb umbes
 10 mln m³ aastas, definitsioonid kinnitamata) ja olmejäätmete ladestamise võrdlus EL-i sihtmääraga (vood võivad kattuda).
 
-**Järgmised kandidaadid** (kõik vajavad uut andmepäringut või eksperti): ametlik taastuvenergia osakaal (Eurostat
-SHARES), elektri import ja eksport, õhuseirejaama tüüp, tulemuse JSON-i käivituse number, roomaja töökindlus.
+Järgmised kandidaadid on 7. osas.
+
+## 7. Kolmas voor (22.12.2026)
+
+Skaala 1–5 nagu 4. osas (töömaht ja risk: 5 = väike).
+
+| # | Töö | Mõju lugejale | Kvaliteet | Töömaht | Risk | Kokku |
+|---|---|---|---|---|---|---|
+| 1 | Üks lehelaadija, avaleht laadib ainult vajaliku | 4 | 4 | 4 | 4 | 16 |
+| 2 | Üks avaldamisskript, tulemusel käivituse number | 3 | 5 | 4 | 3 | 15 |
+| 3 | Andmeaasta ühes kohas | 3 | 4 | 4 | 4 | 15 |
+| 4 | Ekspertide ülevaatustabel | 4 | 4 | 4 | 5 | 17 |
+| 5 | Roomaja töökindlus | 1 | 4 | 4 | 5 | 14 |
+| 6 | Lehtede koostis ühes failis | 2 | 5 | 3 | 4 | 14 |
+
+| Mõõdik | Enne | Pärast |
+|---|---|---|
+| Avalehe päringuid / maht | 27 / 424 kB | 10 / 200 kB |
+| Lehelaadija koopiaid | 12 | 1 |
+| Lehti, kus üks vigane graafik peatab järgmised | 7 | 0 |
+| Avaldamise käsuploki koopiaid töövoogudes | 35 | 1 skript |
+| Kohti, kus andmeaasta on koodis kirjas | 12 | 1 |
+| `build_site.py` ridu (lehtede koostis eraldi failis: 358) | 870 | 461 |
+| Graafikud, mille väide on ekspertide tabelis | 0 | 184 / 184 |
+
+Lehtede joonistatud sisu on pärast 1. ja 6. tööd täpselt sama. Muudetud töövooge ei ole GitHubis käivitatud.
+
+**Järgmised kandidaadid:** ekspertide vastuste sisseviimine; taastuvenergia ametlik osakaal, elektri import ja eksport
+ning õhuseirejaama tüüp (vajavad uut andmepäringut ehk kasutaja käsku); jäätmete andmefaili (392 kB) vähendamine.

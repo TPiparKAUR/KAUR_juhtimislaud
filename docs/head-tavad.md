@@ -24,7 +24,7 @@ kui sellel on põhjendus.
 
 ### Lehe ülesehitus
 - **Ametlik ja riiki kirjeldav plokk on ees, deklareeritud ja tehniline taga.** Lugeja tsiteerib esimest arvu.
-- **Uus pealkiri saab id ja läheb sisukorda ise** (`ANALYSES`); graafiku peidetud osa joonistatakse avamisel, sest peidus on laius 0.
+- **Uus pealkiri saab id ja läheb sisukorda ise** (`site_pages.py`); graafiku peidetud osa joonistatakse avamisel, sest peidus on laius 0.
 - **Puänt, leid ja märkus on erinevad asjad.** Üks lause põhisõnumiks, piirangud märkusesse.
 
 ### Andmed ja avaldamine
@@ -47,7 +47,28 @@ kui sellel on põhjendus.
 - **Skriptiga tehtud asendus peab kontrollima, et vaste leiti täpselt üks kord.** Vaikne möödalask jättis varem vea alles.
 - **Dokumendis olev arv on mõõdetud samas voorus.** Kokku lugemata arvu ei kirjutata.
 
+- **Sama koodi teine koopia on ühise mooduli koht.** Lehe laadimine on `KaurCharts.mount`, avaldamine `publish_result.py`,
+  lehe koostis `site_pages.py`. Põhjus: koopiatest seitsmes peatas üks vigane graafik kõik järgmised ja ühes avaldati toorfailid.
+- **Ümberkorraldus tõendatakse võrdlusega.** Joonistatud lehed enne ja pärast peavad olema samad; testid üksi seda ei näita.
+- **Andmeaasta on üks arv ja seda tõstab inimene** (`data_years.py`). Põhjus: pooleli aasta näeks lehel välja nagu langus.
+
 ## Arendusvoorude logi
+
+### 2026-12-22: kolmas voor – ühised moodulid, töökindlus ja ekspertide tabel
+
+- **Mis tehti:** üks lehelaadija, lehtede koostis ühes failis, üks avaldamisskript koos käivituse numbriga, andmeaasta ühes
+  kohas, roomaja kordused ja kontroll, ekspertide ülevaatustabel. Mõõdetud mõju: `docs/projekti_ulevaatus_2026-12.md`, 7. osa.
+- **Mis toimis:**
+  - Kõigi lehtede joonistatud sisu võrdlus enne ja pärast leidis kohe vea, mida Pythoni testid ei näinud.
+  - Avaldamisskripti sai proovida päris git'iga ajutises kaustas, ilma GitHubita.
+- **Mis ei toiminud:**
+  - Esimene mehaaniline asendus tegi ühest lehest vigase JavaScripti; `node --check` leidis selle.
+  - Ekspertide tabelist jäi esialgu välja 43 graafikut, mis joonistatakse alles ploki avamisel; vea näitas graafikute arv.
+  - Võrdlusskript asendas pordinumbri ka koordinaatide sees ja näitas olematut erinevust.
+  - Muudetud töövooge ei saanud käivitada, sest see uuendaks andmeid.
+- **Järgmisel korral teisiti:**
+  - Pärast liitmist käivita kasutaja loal kõigepealt üks väike töövoog ja vaata, kas haru ja leht on õiged.
+  - Kontrolli abiskripti tulemust sama versiooni peal, enne kui usud erinevust.
 
 ### 2026-12-21: teine voor – palett, ligipääsetavus, CSV, 14 uut graafikut, uuendus käsu peale
 

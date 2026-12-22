@@ -1,4 +1,4 @@
-# Seis ja järgmised sammud (uuendatud 2026-12-21)
+# Seis ja järgmised sammud (uuendatud 2026-12-22)
 
 Selle faili eesmärk on lasta jätkata ilma varasemat vestlust lugemata. Kõik analüüsid jooksevad GitHub
 Actionsis (sandbox ei pääse Eesti hostidele); tulemused loetakse harudest `git fetch origin <haru>` +
@@ -26,7 +26,10 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 **Andmete uuendamine:** ainult kasutaja käsul. `uv run python refresh.py all` näitab plaani, `--run` käivitab selle;
 GitHubis on sama nupp „Refresh analyses (on command)“. Kõik analüüsid kestavad hinnanguliselt neli tundi. Uuendajat on
 testitud ainult võltsitud GitHubiga: alusta esimesel korral ühest väikesest analüüsist (`energy`). Ajastus on ainult
-varasemal roomajal `crawl.yml` (kord kuus); see ei muuda lehe andmeid.
+varasemal roomajal `crawl.yml` (kord kuus); see ei muuda lehe andmeid. Töövood avaldavad tulemuse skriptiga
+`publish_result.py`; seda ei ole GitHubis veel käivitatud.
+
+**Ekspertide ülevaatus:** `uv run python review_sheet.py --site _site` teeb iga teema kohta CSV kõigi põhisõnumitega.
 
 Plokk „Küsimused ja vastused“ (`derived_analysis.py`, `site_src/derived-page.js`) arvutatakse lehe ehitamisel avaldatud
 tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`.
