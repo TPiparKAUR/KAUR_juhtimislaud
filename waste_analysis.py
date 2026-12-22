@@ -7,8 +7,10 @@ returns JSON-ready records.
 Principles
 ----------
 * ``maht_liik`` values are different *kinds of flow* (generation, recovery, landfilling, export,
-  stock, ...).  The schema does not say whether they overlap, so they are **never added up**;
-  each is shown on its own.
+  stock, ...).  Nationally they form a closed balance: opening stock + generation + import =
+  recovery + disposal + landfilling + export + unspecified treatment + closing stock (gap up to
+  36 t a year, 2004-2025).  Single operations are parts of recovery or disposal, so never add
+  them to those totals.
 * The unit of ``maht`` is not in the schema and is assumed to be tonnes.
 * Negative values occur (notably in generation).  Totals are net; the sum of the negative values
   is reported next to them so that corrections are visible, not silently removed.
@@ -192,7 +194,7 @@ def chapter_names(df: pl.DataFrame) -> dict[str, str]:
 
 # Waste streams: a stream is a subset of rows picked by catalogue code or by a Jah/Ei flag.
 # The streams are *not* additive (a row can belong to several), and flows within a stream are
-# shown side by side, never summed or divided (overlap of flows is not documented).
+# shown side by side: the national balance has not been checked per stream.
 STREAM_FLOWS = (GENERATION, RECOVERY, LANDFILL, HOUSEHOLD, EXPORT, IMPORT)
 STREAMS: dict[str, tuple[str, pl.Expr]] = {
     "municipal": ("Olmejäätmed (peatükk 20)", pl.col("pohigrupp") == "20"),
