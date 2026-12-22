@@ -1,0 +1,28 @@
+name: Air station probe
+
+# Counts the register types of the air-quality stations (no codes, names or coordinates) and
+# publishes air_station_probe.json to the `air-station-probe` branch. Run once, by hand.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kaur-api  # one job at a time against the shared public API
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run python air_station_probe.py --out out/monitoring
+        timeout-minutes: 25
+      - name: Publish probe result
+        if: always()
+        run: uv run python publish_result.py air-station-probe out/monitoring/air_station_probe.json
