@@ -1,19 +1,8 @@
 /* Renders the forest-inventory (SMI) analysis from data/forest.json into [data-forest] hosts. */
-(async () => {
+window.KaurCharts.mount('forest', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-forest]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt, sgn } = C;
   const COL = C.FOREST_COLORS;
-  let d;
-  try {
-    const res = await fetch('data/forest.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Metsainventuuri analüüsi andmed pole hetkel saadaval.</p>';
-    return;
-  }
   const N = d.national, last = (s) => s[s.length - 1], first = (s) => s[0];
   const pe = (e) => (e == null ? 'viga teadmata' : `±${fmt(100 * e, 1)}%`);
   const verdict = (c) => (c == null || c.distinguishable == null ? 'eristatavus teadmata' : c.distinguishable ? 'muutus ületab veapiiri' : 'muutus jääb veapiiri sisse');
@@ -140,8 +129,5 @@
         <p><b>Piirangud:</b> kattuvad perioodid, seega aastate vahelisi muutusi ei tohi tõlgendada aasta-aasta trendina; raie on SMI hinnang, mitte raiedokumentide statistika; väikeste rühmade hinnangud on ebatäpsed; pika perioodi võrdlusel võib inventuuri meetod muutuda. Genereeritud ${m.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const fn = builders[h.dataset.forest];
-    if (fn) { try { fn(h); } catch (e) { h.innerHTML = '<p class="viz-note">Graafikut ei saanud joonistada.</p>'; console.error(e); } }
-  }
-})();
+  return builders;
+});

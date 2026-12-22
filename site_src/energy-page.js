@@ -1,18 +1,7 @@
 /* Renders the energy balance, electricity and capacity charts from data/energy.json. */
-(async () => {
+window.KaurCharts.mount('energy', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-energy]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt, SLOTS, GREY } = C;
-  let d;
-  try {
-    const res = await fetch('data/energy.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Energiastatistika tulemused pole hetkel saadaval.</p>';
-    return;
-  }
   const first = (a) => a[0], last = (a) => a[a.length - 1];
   const sgn = (v, n = 0) => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), n)}`;
   const pj = (tj) => `${fmt(tj / 1000, 0)} PJ`;
@@ -139,8 +128,5 @@
         <p><b>Piirangud:</b> osakaalud on arvutatud bilansitoodete põhjal (ekspordi märk tuvastati samasusest, jääk ${(100 * d.signs.residual_share).toFixed(3)}%); ei ole ametlik taastuvenergia osakaal. Kasvuhoonegaaside heide on riiklikust inventuurist Eurostati kaudu. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const b = builders[h.dataset.energy];
-    if (b) b(h);
-  }
-})();
+  return builders;
+});

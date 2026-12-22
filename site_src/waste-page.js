@@ -1,18 +1,7 @@
 /* Renders the waste analysis from data/waste.json into [data-waste] hosts. */
-(async () => {
+window.KaurCharts.mount('waste', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-waste]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt } = C;
-  let d;
-  try {
-    const res = await fetch('data/waste.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Jäätmeandmete analüüsi tulemused pole hetkel saadaval.</p>';
-    return;
-  }
   const years = d.meta.years, last = d.meta.latest_year, first = years[0];
   const flow = (f, y) => d.flows.find((r) => r.maht_liik === f && r.aasta === y);
   const mt = (t) => `${fmt(t / 1e6, 1)} Mt`;
@@ -124,8 +113,5 @@
         <p>Genereeritud ${m.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const fn = builders[h.dataset.waste];
-    if (fn) { try { fn(h); } catch (e) { h.innerHTML = '<p class="viz-note">Graafikut ei saanud joonistada.</p>'; console.error(e); } }
-  }
-})();
+  return builders;
+});

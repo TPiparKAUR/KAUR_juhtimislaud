@@ -1,18 +1,7 @@
 /* Renders the air-emission and energy analysis from data/airenergy.json into [data-airenergy] hosts. */
-(async () => {
+window.KaurCharts.mount('airenergy', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-airenergy]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt } = C;
-  let d;
-  try {
-    const res = await fetch('data/airenergy.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Õhuheite ja energia analüüsi andmed pole hetkel saadaval.</p>';
-    return;
-  }
   const years = d.meta.years, first = years[0], last = years[years.length - 1];
   const tot = (rows, grp, y) => rows.filter((r) => r.aine_stat_grupp === grp && r.aruanne_aasta === y).reduce((a, r) => a + r.tonnes, 0);
   const reports = (y) => (d.coverage.find((r) => r.aruanne_aasta === y) || {}).reports;
@@ -129,8 +118,5 @@
         <p>Genereeritud ${m.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const fn = builders[h.dataset.airenergy];
-    if (fn) { try { fn(h); } catch (e) { h.innerHTML = '<p class="viz-note">Graafikut ei saanud joonistada.</p>'; console.error(e); } }
-  }
-})();
+  return builders;
+});

@@ -1,18 +1,8 @@
 /* Renders the question charts from data/derived.json (derived_analysis.py). */
-(async () => {
+window.KaurCharts.mount('derived', (data) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-derived]')];
-  if (!hosts.length) return;
+  const d = data.sections;
   const C = window.KaurCharts, { fmt, PAL, signed } = C, { SLOTS } = PAL;
-  let d;
-  try {
-    const res = await fetch('data/derived.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = (await res.json()).sections;
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Küsimuste vastused pole hetkel saadaval.</p>';
-    return;
-  }
   const last = (a) => a[a.length - 1];
   const abs = (v, dec) => fmt(Math.abs(v), dec);
   const between = (r, dec, f = fmt) => `95% vahemik ${f(r.lo, dec)} … ${f(r.hi, dec)}`;
@@ -141,8 +131,5 @@
       C.punch(host, `Linnuindeks on ${fmt(s.index, 0)} (${s.to}), kuid ilma viie enim kasvanud liigita oleks see ${fmt(s.without_top5, 0)} ja ilma viie enim vähenenud liigita ${fmt(s.without_bottom5, 0)}.`);
     },
   };
-  for (const h of hosts) {
-    const b = builders[h.dataset.derived];
-    if (b) b(h);
-  }
-})();
+  return builders;
+});

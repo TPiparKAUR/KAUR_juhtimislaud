@@ -1,19 +1,8 @@
 /* Renders monitoring coverage and tree-crown condition from data/monitoring.json. */
-(async () => {
+window.KaurCharts.mount('monitoring', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-monitoring]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt, SLOTS } = C;
   const { el, frame, responsive, niceTicks, hover, axisY } = C.kit;
-  let d;
-  try {
-    const res = await fetch('data/monitoring.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Keskkonnaseire analüüsi tulemused pole hetkel saadaval.</p>';
-    return;
-  }
   const cr = d.crown, cov = d.coverage;
   const maxY = +d.meta.generated_utc.slice(0, 4) - 1; // the running year is incomplete
   const MINN = 30; // fewer samples per year are not shown
@@ -282,8 +271,5 @@
         <p><b>Piirangud:</b> okka-/lehekadu on visuaalne klassihinnang (hindajate erinevus ei ole andmetes); proovialade koosseis ei ole aastati tingimata sama; arvukuse ja asurkonna indekseid (nt lindude indeks, suurkiskjad) ei ole siin arvutatud, sest see nõuab seire kavaga arvestavat meetodit. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const b = builders[h.dataset.monitoring];
-    if (b) b(h);
-  }
-})();
+  return builders;
+});

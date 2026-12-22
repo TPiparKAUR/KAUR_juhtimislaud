@@ -1,18 +1,7 @@
 /* Renders water use / discharge analyses from data/wateruse.json into [data-wateruse] hosts. */
-(async () => {
+window.KaurCharts.mount('wateruse', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-wateruse]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt, SLOTS, GREY } = C;
-  let d;
-  try {
-    const res = await fetch('data/wateruse.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Veekasutuse analüüsi tulemused pole hetkel saadaval.</p>';
-    return;
-  }
   const M = 1e6, mm = (v) => `${fmt(v / M, 0)} Mm³`;
   const S = d.use_by_sector, first = S[0], last = S[S.length - 1];
   const years = S.map((r) => String(r.year));
@@ -134,8 +123,5 @@
         <p><b>Piirangud:</b> neli aruandeaastat ei võimalda trendi hinnata; osa väärtustest on arvutuslikud; kontrollikontsentratsioonide tõlgendus (kvartal vs aasta) on kinnitamata; põhjaveebilanss on ehitatud veehaarete registri kaudu, kuid varu ühik (eeldatud m³/ööpäevas) ja varu kehtivus (ainult kinnitatud veemaardlad) piiravad tõlgendust. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const b = builders[h.dataset.wateruse];
-    if (b) b(h);
-  }
-})();
+  return builders;
+});

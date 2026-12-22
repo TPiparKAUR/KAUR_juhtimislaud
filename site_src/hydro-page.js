@@ -1,18 +1,7 @@
 /* Renders the hydrology analysis from data/hydro.json into [data-hydro] containers. */
-(async () => {
+window.KaurCharts.mount('hydro', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-hydro]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt, sgn } = C;
-  let d;
-  try {
-    const res = await fetch('data/hydro.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Hüdroloogia analüüsi andmed pole hetkel saadaval.</p>';
-    return;
-  }
   const unit = 'm³/s';
   const named = (s) => `${s.name} (${s.river ?? '–'})`;
   const N = d.national_runoff;
@@ -118,8 +107,5 @@
         <p>Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const fn = builders[h.dataset.hydro];
-    if (fn) { try { fn(h); } catch (e) { h.innerHTML = '<p class="viz-note">Graafikut ei saanud joonistada.</p>'; console.error(e); } }
-  }
-})();
+  return builders;
+});

@@ -518,8 +518,34 @@
     });
   }
 
+  /* A page module: loads data/<kind>.json and fills every [data-<kind>] slot with its builder.
+     A chart that fails says so in its own slot and leaves the others alone. */
+  async function mount(kind, makeBuilders) {
+    const slots = [...document.querySelectorAll(`[data-${kind}]`)];
+    if (!slots.length) return;
+    const say = (slot, text) => { slot.innerHTML = `<p class="viz-note" role="status">${text}</p>`; };
+    let builders;
+    try {
+      const res = await fetch(`data/${kind}.json`, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`${kind}.json: HTTP ${res.status}`);
+      builders = makeBuilders(await res.json());
+    } catch (err) {
+      say(slots[0], 'Selle osa andmeid ei saanud laadida. Proovi lehte uuesti laadida.');
+      console.error(err);
+      return;
+    }
+    for (const slot of slots) {
+      try {
+        builders[slot.dataset[kind]]?.(slot);
+      } catch (err) {
+        say(slot, 'Graafikut ei saanud joonistada.');
+        console.error(err);
+      }
+    }
+  }
+
   window.KaurCharts = {
-    annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
+    mount, annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
     csvText, kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, tickDec, diverging, sequential, median, MINUS },
   };
 })();

@@ -1,18 +1,7 @@
 /* Renders the water-body status analysis from data/water.json into [data-water] hosts. */
-(async () => {
+window.KaurCharts.mount('water', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-water]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt } = C;
-  let d;
-  try {
-    const res = await fetch('data/water.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Veekogumite seisundi analüüsi tulemused pole hetkel saadaval.</p>';
-    return;
-  }
   const p = d.paired, base = d.meta.baseline_year, pr = d.pressures;
   const share = (a, b) => 100 * a / b;
   const big = Math.max(...d.by_year.map((r) => r.n)), full = d.by_year.filter((r) => r.n >= 0.7 * big), f0 = full[0], f1 = full[full.length - 1];
@@ -71,8 +60,5 @@
         <p><b>Piirangud:</b> hindamiskava ja piirväärtused muutuvad aja jooksul; hilisemate aastate valim ei ole juhuvalim; survetegurite olulisus on ekspertotsus. Genereeritud ${m.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const b = builders[h.dataset.water];
-    if (b) b(h);
-  }
-})();
+  return builders;
+});

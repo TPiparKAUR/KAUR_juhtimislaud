@@ -1,18 +1,7 @@
 /* Renders the climate analysis from data/climate.json into [data-climate] containers. */
-(async () => {
+window.KaurCharts.mount('climate', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-climate]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt, sgn } = C;
-  let d;
-  try {
-    const res = await fetch('data/climate.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Kliimaanalüüsi andmed pole hetkel saadaval.</p>';
-    return;
-  }
   const T = d.temperature, P = d.precipitation, A = T.annual, stName = Object.fromEntries(d.stations.map((s) => [s.code, s.name]));
   const excl0 = (t) => t && t.lo !== null && (t.lo > 0 || t.hi < 0);
   const tr = (t, dec = 2, unit = '') => `${sgn(t.slope_per_decade, dec)}${unit ? ' ' + unit : ''} kümnendi kohta (95% vahemik ${fmt(t.lo, dec)} … ${fmt(t.hi, dec)}${unit ? ' ' + unit : ''})`;
@@ -132,8 +121,5 @@
         <p><b>Kontroll:</b> kuu keskmine temperatuur ühtib ööpäevaväärtuste keskmisega (${ch.station}, ${ch.months_compared} kuud, suurim vahe ${fmt(ch.max_abs_diff_degC, 2)} °C). Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const fn = builders[h.dataset.climate];
-    if (fn) { try { fn(h); } catch (e) { h.innerHTML = '<p class="viz-note">Graafikut ei saanud joonistada.</p>'; console.error(e); } }
-  }
-})();
+  return builders;
+});

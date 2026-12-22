@@ -1,18 +1,7 @@
 /* Renders material flow, waste vs GDP and circular material use charts from data/circular.json. */
-(async () => {
+window.KaurCharts.mount('circular', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-circular]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt, SLOTS, GREY } = C;
-  let d;
-  try {
-    const res = await fetch('data/circular.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Ringmajanduse analüüsi tulemused pole hetkel saadaval.</p>';
-    return;
-  }
   const first = (a) => a[0], last = (a) => a[a.length - 1];
   const Mt = (t) => `${fmt(t / 1e6, 1)} Mt`;
   const W = d.waste, DC = d.decoupling.years, MAT = d.materials.filter((r) => r.dmc != null), CMU = d.cmu.filter((r) => r.ee != null);
@@ -92,8 +81,5 @@
         <p><b>Piirangud:</b> ringlusmäära ega lahtisidumist ei ole siin ise arvutatud ametliku meetodiga; jäätmete ühik on eeldatud. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const b = builders[h.dataset.circular];
-    if (b) b(h);
-  }
-})();
+  return builders;
+});

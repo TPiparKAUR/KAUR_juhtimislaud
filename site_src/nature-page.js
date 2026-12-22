@@ -1,18 +1,7 @@
 /* Renders nature-conservation analyses from data/nature.json into [data-nature] hosts. */
-(async () => {
+window.KaurCharts.mount('nature', (d) => {
   'use strict';
-  const hosts = [...document.querySelectorAll('[data-nature]')];
-  if (!hosts.length) return;
   const C = window.KaurCharts, { fmt } = C;
-  let d;
-  try {
-    const res = await fetch('data/nature.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    d = await res.json();
-  } catch (e) {
-    for (const h of hosts) h.innerHTML = '<p class="viz-note">Looduskaitse analüüsi tulemused pole hetkel saadaval.</p>';
-    return;
-  }
   const N = C.NATURE, pa = d.protected_areas, hb = d.habitats, sp = d.species_stats, ss = d.species_sites, kh = d.key_habitats;
   const lastV = hb.per_version[hb.per_version.length - 1], firstV = hb.per_version[0];
   const share = (a, b) => (b ? (100 * a) / b : 0);
@@ -99,8 +88,5 @@
         <p><b>Piirangud:</b> registrite sisu sõltub inventeerimisest ja registreerimispraktikast; liikide arvukust ega elupaikade tegelikku seisundi muutust nende põhjal hinnata ei saa. Soovitatav on täiendada riikliku seire (nt EL elupaigatüüpide aruandluse) andmetega. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
-  for (const h of hosts) {
-    const b = builders[h.dataset.nature];
-    if (b) b(h);
-  }
-})();
+  return builders;
+});

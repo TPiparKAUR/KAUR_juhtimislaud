@@ -653,15 +653,16 @@ def render_index(
         f"{hero}"
     )
     owners = hub.owners(f for f in hub.DATA if f in features)
+    charts = features & {"climate", "hydro"}  # only what the hub draws: no other scripts or data
     return layout(
         "Keskkonnaülevaade",
         body,
         topics,
         "",
         "",
-        features,
+        charts,
         owners,
-        hub.sources_json(features, res),
+        hub.sources_json(charts, res),
     )
 
 

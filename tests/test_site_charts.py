@@ -232,6 +232,32 @@ def test_pages_render_charts_without_errors(
 
 
 @pytest.mark.browser
+def test_one_broken_chart_or_file_leaves_the_rest_of_the_page(browser: Browser, site: str) -> None:
+    page = browser.new_page()
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.route("**/data/monitoring.json", lambda r: r.fulfill(status=503))
+    data = page.request.get(f"{site}/data/forest.json").json()
+    data["species"] = [{}]  # one chart of the first block cannot be drawn
+    page.route("**/data/forest.json", lambda r: r.fulfill(json=data))
+    page.goto(f"{site}/mets.html", wait_until="networkidle")
+    assert "ei saanud joonistada" in page.inner_text("[data-forest=species]")
+    assert page.locator("[data-forest=age] .viz-stage > svg").count() == 1
+    assert page.get_by_text("andmeid ei saanud laadida").count() == 1  # said once per block
+    page.close()
+
+
+@pytest.mark.browser
+def test_hub_loads_only_what_it_draws(browser: Browser, site: str) -> None:
+    page = browser.new_page()
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(r.url.rsplit("/", 1)[-1]))
+    page.goto(f"{site}/index.html", wait_until="networkidle")
+    assert {a for a in asked if a.endswith(".json")} == {"climate.json", "hydro.json"}
+    assert {a for a in asked if a.endswith("-page.js")} == {"climate-page.js", "hydro-page.js"}
+    page.close()
+
+
+@pytest.mark.browser
 def test_hover_shows_tooltip(browser: Browser, site: str) -> None:
     page = browser.new_page(viewport={"width": 1000, "height": 800})
     page.route("**/public.tableau.com/**", lambda r: r.abort())
