@@ -13,6 +13,7 @@ Interpretation choices (repeated in the output ``meta``):
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 import polars as pl
@@ -227,7 +228,7 @@ def key_habitats(vp: pl.DataFrame) -> dict[str, Any]:
         .to_dicts()
     ]
     yearly = (
-        kh.filter(pl.col("year").is_between(1990, 2026))
+        kh.filter(pl.col("year").is_between(1990, datetime.now(UTC).year))
         .group_by("year")
         .agg(n=pl.len(), area_ha=pl.col("pindala").sum())
         .sort("year")

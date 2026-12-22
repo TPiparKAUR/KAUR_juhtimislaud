@@ -157,11 +157,6 @@ def test_dispatch_needs_the_run_number(monkeypatch: pytest.MonkeyPatch) -> None:
         r.GitHubCli().dispatch("x.yml", {})
 
 
-def test_last_data_year_is_checked() -> None:
-    assert r.old_years(2026) == []
-    assert len(r.old_years(2027)) == len(r.YEAR_SOURCES)
-
-
 def test_the_workflow_starts_only_by_hand() -> None:
     text = Path(".github/workflows/refresh.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch:" in text and "cron" not in text and "default: false" in text

@@ -22,14 +22,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  years:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.years.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: years
+        run: echo "list=$(python3 data_years.py 2004)" >> "$GITHUB_OUTPUT"
+
   fetch:
+    needs: years
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        year: [2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2009, 2008, 2007, 2006, 2005, 2004]
+        year: ${{ fromJSON(needs.years.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -45,8 +56,8 @@ jobs:
           if-no-files-found: warn
 
   combine:
-    needs: fetch
-    if: always()
+    needs: [years, fetch]
+    if: always() && needs.years.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -60,7 +71,7 @@ jobs:
           merge-multiple: true
           path: out/parts
       - run: mkdir -p out/parts
-      - run: uv run python waste_combine.py --parts out/parts --out out/waste_agg --first 2004 --last 2025
+      - run: uv run python waste_combine.py --parts out/parts --out out/waste_agg --first 2004
       - uses: actions/upload-artifact@v4
         if: always()
         with:

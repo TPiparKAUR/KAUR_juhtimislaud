@@ -36,6 +36,7 @@ from typing import Any
 
 import polars as pl
 
+from data_years import LAST_YEAR
 from postgrest import BASE_URL, Client, PostgrestError
 from waste_explore import TABLE
 
@@ -219,7 +220,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", type=Path, default=Path("out/parts"))
     ap.add_argument("--years", type=int, nargs="*", help="years to read (default: all)")
     ap.add_argument("--first", type=int, default=2004)
-    ap.add_argument("--last", type=int, default=2025)
+    ap.add_argument("--last", type=int, default=LAST_YEAR)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--page-size", type=int, default=PAGE, help="rows per request (server cap)")
     ap.add_argument("--delay", type=float, default=0.0)

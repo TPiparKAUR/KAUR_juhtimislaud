@@ -7,7 +7,7 @@ are corrupt and whether a year's rows read differ from the server's count, and s
 
 Usage
 -----
-    uv run python waste_combine.py --parts out/parts --out out/waste_agg --first 2004 --last 2025
+    uv run python waste_combine.py --parts out/parts --out out/waste_agg --first 2004
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from typing import Any
 
 import polars as pl
 
+from data_years import LAST_YEAR
 from waste_fetch import merge
 
 LOG = logging.getLogger("waste_combine")
@@ -68,7 +69,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--parts", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("out/waste_agg"))
     ap.add_argument("--first", type=int, default=2004)
-    ap.add_argument("--last", type=int, default=2025)
+    ap.add_argument("--last", type=int, default=LAST_YEAR)
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     merged, log = combine(args.parts, args.first, args.last)

@@ -19,13 +19,14 @@ from typing import Any
 
 import polars as pl
 
+from data_years import LAST_YEAR
 from monitoring_fetch import FIRST_YEAR, merge
 
 LOG = logging.getLogger("monitoring_combine")
 
 
 def combine(
-    parts_dir: Path, first: int = FIRST_YEAR, last: int = 2025
+    parts_dir: Path, first: int = FIRST_YEAR, last: int = LAST_YEAR
 ) -> tuple[pl.DataFrame, dict[str, Any]]:
     frames: list[pl.DataFrame] = []
     years: dict[int, dict[str, int]] = {}
@@ -66,7 +67,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--parts", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("out/monitoring_agg"))
     ap.add_argument("--first", type=int, default=FIRST_YEAR)
-    ap.add_argument("--last", type=int, default=2025)
+    ap.add_argument("--last", type=int, default=LAST_YEAR)
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     merged, log = combine(args.parts, args.first, args.last)

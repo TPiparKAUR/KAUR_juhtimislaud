@@ -80,8 +80,8 @@ def test_artifact_uploads_survive_a_failed_step(path: Path) -> None:
 
 def test_combine_style_jobs_run_even_when_some_matrix_jobs_failed() -> None:
     doc = load(ROOT / ".github" / "workflows" / "waste_data.yml")
-    assert doc["jobs"]["combine"]["needs"] == "fetch"
-    assert doc["jobs"]["combine"]["if"] == "always()"
+    assert doc["jobs"]["combine"]["needs"] == ["years", "fetch"]
+    assert doc["jobs"]["combine"]["if"].startswith("always()")
     assert doc["jobs"]["fetch"]["strategy"]["max-parallel"] <= 6
 
 

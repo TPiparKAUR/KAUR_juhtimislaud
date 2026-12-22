@@ -28,6 +28,7 @@ from typing import Any
 
 import polars as pl
 
+from data_years import LAST_YEAR
 from postgrest import Client, PostgrestError
 
 LOG = logging.getLogger("waste_explore")
@@ -169,7 +170,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=Path("out/waste"))
     ap.add_argument("--grain-year", type=int, default=2022)
     ap.add_argument("--first", type=int, default=2004)
-    ap.add_argument("--last", type=int, default=2025)
+    ap.add_argument("--last", type=int, default=LAST_YEAR)
     ap.add_argument("--grain-rows", type=int, default=100_000)
     ap.add_argument("--delay", type=float, default=0.2)
     args = ap.parse_args()

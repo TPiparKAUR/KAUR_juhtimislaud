@@ -24,6 +24,7 @@ import numpy as np
 import polars as pl
 
 import climate_analysis as ca
+from data_years import LAST_YEAR
 from postgrest import Client
 
 LOG = logging.getLogger("run_climate")
@@ -151,7 +152,7 @@ def analyse_variable(df: pl.DataFrame, kind: str, reps: int = ca.BOOTSTRAP_REPS)
     return out
 
 
-PERIODS = [(1991, 2000), (2001, 2010), (2011, 2020), (2021, 2025)]
+PERIODS = [(1991, 2000), (2001, 2010), (2011, 2020), (2021, LAST_YEAR)]
 
 
 def period_means(years: np.ndarray, values: np.ndarray) -> list[dict[str, Any]]:
@@ -179,7 +180,7 @@ def robustness(
         t = ca.trend(years, vals, reps=reps, block=block)
         return {k: (None if np.isnan(v) else round(float(v), 3)) for k, v in t.items()}
 
-    core = np.sum(~np.isnan(mat), axis=1) >= 34  # (almost) complete 1991-2025 records
+    core = np.sum(~np.isnan(mat), axis=1) >= LAST_YEAR - 1991  # at most one year missing
     with np.errstate(all="ignore"):
         core_mean = np.nanmean(mat[core], axis=0) if core.any() else np.full(len(years), np.nan)
     return {
@@ -187,7 +188,7 @@ def robustness(
         "block_3": slope(national, 3),
         "block_5": slope(national, 5),
         "core_stations_only": {"n_stations": int(core.sum()), **slope(core_mean)},
-        "last_20_years": slope(np.where(years >= 2006, national, np.nan)),
+        "last_20_years": slope(np.where(years > LAST_YEAR - 20, national, np.nan)),
     }
 
 

@@ -77,7 +77,8 @@ def build(
             "generated_utc": generated or datetime.now(UTC).isoformat(timespec="seconds"),
             "source": "keskkonnaandmed.envir.ee: stat_t_heitkogus_allikas_curr, "
             "t_soojatoodang_curr (KOTKAS facility reports)",
-            "scope": "Facility-reported emissions of permitted/registered installations 2019-2025; "
+            "scope": "Facility-reported emissions of permitted/registered installations "
+            f"{years[0]}-{years[-1]}; "
             "NOT the national emission inventory.",
             "provenance": "Operator-declared annual reports; calculation methods are mixed "
             "(system-calculated, calculated, measured). No QC level is stated and none is assumed.",
@@ -91,7 +92,8 @@ def build(
             "limits": [
                 "The number of reporting installations changes between years; totals are not a "
                 "complete or constant population.",
-                "Only 2019-2025: no long-term trend; 7 points carry no significance test.",
+                f"Only {years[0]}-{years[-1]}: no long-term trend; {len(years)} points carry no "
+                "significance test.",
                 "Rows that share report, source, substance and fuel are kept as reported; the "
                 "sensitivity block shows how much would change without them.",
             ],

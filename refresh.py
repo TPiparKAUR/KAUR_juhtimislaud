@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 import site_inputs as si
+from data_years import LAST_YEAR
 
 LOG = logging.getLogger("refresh")
 REPO = "TPiparKAUR/KAUR_juhtimislaud"
@@ -36,12 +37,6 @@ REF = "main"
 POLL_S = 30
 STEP_TIMEOUT_S = 3 * 3600  # the longest successful run so far took 101 minutes (waste_data.yml)
 MAX_LOST = 10  # status queries that may fail in a row (5 minutes) before the step is given up
-# Last data year written in the code; it has to be raised by hand once a new year is published.
-YEAR_SOURCES = {
-    ".github/workflows/monitoring_data.yml": r"--last (\d{4})",
-    ".github/workflows/waste_data.yml": r"--last (\d{4})",
-    "run_climate.py": r"PERIODS = .*, (\d{4})\)\]",
-}
 
 
 class RefreshError(RuntimeError):
@@ -123,18 +118,6 @@ def plan(flows: Iterable[si.Flow]) -> list[str]:
             if step.id:
                 seen.add(step.id)
     return lines
-
-
-def old_years(year: int, root: Path = Path()) -> list[str]:
-    """Places where the last data year is older than the last full calendar year."""
-    out = []
-    for name, pattern in YEAR_SOURCES.items():
-        found = re.search(pattern, (root / name).read_text(encoding="utf-8"))
-        if found is None:
-            raise ValueError(f"{name}: last data year not found")
-        if int(found[1]) < year - 1:
-            out.append(f"{name}: last data year is {found[1]}")
-    return out
 
 
 @dataclass
@@ -239,8 +222,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         ap.error(str(err))
     for line in plan(flows):
         LOG.info("%s", line)
-    for line in old_years(now.year):
-        LOG.warning("%s", line)
+    if now.year - 1 > LAST_YEAR:
+        LOG.warning("Last data year is %d; see data_years.py", LAST_YEAR)
     if not args.run:
         LOG.info("Plan only, nothing was started. Add --run to start.")
         return

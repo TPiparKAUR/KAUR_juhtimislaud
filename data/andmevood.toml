@@ -7,9 +7,8 @@
 # Käsitsi: käivita voo „andmed“ sammud järjekorras, seejärel „analuus“. Sisend „@id“ tähendab
 # selle id-ga sammu käivituse numbrit (run id); mitu numbrit eraldatakse tühikuga. Toorandmed on
 # GitHubis artefaktidena ja aeguvad, seega vajab analüüs iga kord värskeid andmesamme.
-# Enne esimest uuendamist uuel aastal tõsta lõpuaasta: monitoring_data.yml ja waste_data.yml
-# (matrix ja --last), monitoring_combine.py, waste_combine.py ja waste_fetch.py (vaikimisi --last),
-# run_climate.py (PERIODS). `refresh.py` hoiatab, kui see on tegemata.
+# Uue aasta lisamiseks tõsta LAST_YEAR failis data_years.py, kui allika aasta on täielik.
+# `refresh.py` tuletab seda meelde.
 
 [[voog]]
 nimi = "climate"
