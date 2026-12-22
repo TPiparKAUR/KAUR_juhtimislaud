@@ -42,7 +42,15 @@ RENEWABLE = (
 PRODUCTION_GROUPS: dict[str, tuple[str, ...]] = {
     "Põlevkivi": ("S2000",),
     "Turvas": ("P1100", "P1200"),
-    "Biomass ja biogaas": ("R5110-5150_W6000RI", "R5300", "W6210", "R5210P", "R5210B", "R5220P"),
+    "Biomass ja biogaas": (
+        "R5110-5150_W6000RI",
+        "R5300",
+        "W6210",
+        "R5210P",
+        "R5210B",
+        "R5220P",
+        "R5220B",
+    ),
     "Tuul, päike, hüdro": ("RA100", "RA300", "RA420"),
 }
 FINAL_SECTORS = {

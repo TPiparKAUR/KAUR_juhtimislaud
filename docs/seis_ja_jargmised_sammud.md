@@ -21,13 +21,12 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 | jaatmed | riigi jäätmestatistika (waste); ringmajandus (circular) |
 
 `pages.yml` ehitab lehe tulemusharudest ja peatub, kui mõni tulemus või plokk puudub. Andmed on seisuga
-05.–28.10.2026.
+05.–28.10.2026, energeetika 22.12.2026.
 
 **Andmete uuendamine:** ainult kasutaja käsul. `uv run python refresh.py all` näitab plaani, `--run` käivitab selle;
-GitHubis on sama nupp „Refresh analyses (on command)“. Kõik analüüsid kestavad hinnanguliselt neli tundi. Uuendajat on
-testitud ainult võltsitud GitHubiga: alusta esimesel korral ühest väikesest analüüsist (`energy`). Ajastus on ainult
+GitHubis on sama nupp „Refresh analyses (on command)“. Kõik analüüsid kestavad hinnanguliselt neli tundi. Ajastus on ainult
 varasemal roomajal `crawl.yml` (kord kuus); see ei muuda lehe andmeid. Töövood avaldavad tulemuse skriptiga
-`publish_result.py`; seda ei ole GitHubis veel käivitatud.
+`publish_result.py`. Esimene päris uuendus oli 22.12.2026 (`energy`, 2 minutit): õnnestus.
 
 **Ekspertide ülevaatus:** `uv run python review_sheet.py --site _site` teeb iga teema kohta CSV kõigi põhisõnumitega.
 

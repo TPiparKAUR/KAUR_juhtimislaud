@@ -6,7 +6,7 @@
   const { el, frame, responsive, niceTicks, wrapLines, multiline, hover, axisY, sequential } = C.kit;
   // Fixed categorical order; entity -> colour never changes with filtering.
   const { SLOTS, GREY } = C.PAL;
-  const FUEL_COLOR = { 'Põlevkivi': SLOTS[3], 'Põlevkiviõli': SLOTS[5], 'Maagaas': SLOTS[1], 'Puit ja biomass': SLOTS[0], 'Tööstus- ja muud gaasid': SLOTS[2], 'Jäätmed': SLOTS[4], 'Turvas': SLOTS[7], 'Nafta- ja veeldatud gaasid': SLOTS[6] };
+  const FUEL_COLOR = { 'Põlevkivi': SLOTS[3], 'Põlevkiviõli': SLOTS[5], 'Maagaas': GREY, 'Puit ja biomass': SLOTS[1], 'Tööstus- ja muud gaasid': SLOTS[2], 'Jäätmed': SLOTS[4], 'Turvas': SLOTS[7], 'Nafta- ja veeldatud gaasid': SLOTS[6] };
 
   /* Stacked bars by year. series: [{key,label,color,values:Map(year->value)}] */
   function stackedBars(host, o) {
@@ -162,9 +162,9 @@
     const by = seriesOf(rows.map((r) => ({ ...r, fuel: r.fuel ?? 'Muu' })), 'fuel', 'heat');
     const total = (k) => [...by.get(k).values()].reduce((a, b) => a + b, 0);
     const keys = [...by.keys()].filter((k) => k !== 'Muu').sort((a, b) => total(b) - total(a));
-    const series = keys.map((k, i) => ({ key: k, label: k, color: FUEL_COLOR[k] || GREY, values: by.get(k) }));
-    if (by.has('Muu')) series.push({ key: 'Muu', label: 'Muu', color: GREY, values: by.get('Muu') });
-    stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'TWh', dec: 1, height: 320, title: 'Deklareeritud soojatoodang kütuse järgi', subtitle: 'Aruannetes deklareeritud soojus, ühik eeldatud MWh (tabeli skeemis puudub). Ebareaalse soojus/kütus suhtega read on välja jäetud; «Muu» sisaldab ka kütuseta ridu.',
+    const series = keys.map((k, i) => ({ key: k, label: k, color: FUEL_COLOR[k] || C.PAL.GREY_LO, values: by.get(k) }));
+    if (by.has('Muu')) series.push({ key: 'Muu', label: 'Muu', color: C.PAL.GREY_LO, values: by.get('Muu') });
+    stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'TWh', dec: 1, height: 320, title: 'Deklareeritud soojatoodang kütuse järgi', subtitle: 'Aruannetes deklareeritud soojus, ühik eeldatud MWh (tabeli skeemis puudub). Ebareaalse soojus/kütus suhtega read on välja jäetud; „Muu“ sisaldab ka kütuseta ridu.',
       series, note: `Väljajäetud read: ${d.meta.data_quality.heat.flagged_rows} (ühiku- või sisestusvea tunnused). Aruannete arv muutub aastati; see on kõigi aruandvate käitiste, mitte kogu Eesti soojatoodang.` });
   }
 
@@ -173,7 +173,7 @@
     const by = seriesOf(rows.map((r) => ({ ...r, fuel: r.fuel ?? 'Muu' })), 'fuel', 'electricity');
     const total = (k) => [...by.get(k).values()].reduce((a, b) => a + b, 0);
     const keys = [...by.keys()].filter((k) => total(k) > 0).sort((a, b) => total(b) - total(a));
-    const series = keys.map((k, i) => ({ key: k, label: k, color: FUEL_COLOR[k] || GREY, values: by.get(k) }));
+    const series = keys.map((k, i) => ({ key: k, label: k, color: FUEL_COLOR[k] || C.PAL.GREY_LO, values: by.get(k) }));
     stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'TWh', dec: 2, height: 260, title: 'Deklareeritud elektritoodang kütuse järgi', subtitle: 'Soojus- ja elektrijaamade aruannetest; ühik eeldatud MWh.', series, note: 'Aruandjate koosseis muutub, seega ei ole see riigi elektritoodangu statistika.' });
   }
 

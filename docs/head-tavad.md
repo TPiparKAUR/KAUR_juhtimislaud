@@ -52,7 +52,20 @@ kui sellel on põhjendus.
 - **Ümberkorraldus tõendatakse võrdlusega.** Joonistatud lehed enne ja pärast peavad olema samad; testid üksi seda ei näita.
 - **Andmeaasta on üks arv ja seda tõstab inimene** (`data_years.py`). Põhjus: pooleli aasta näeks lehel välja nagu langus.
 
+- **Suunasõna tuleb andmetest.** „Tõusis“ ja „langes“ arvutatakse, sest uuendus võib suuna muuta (`moved` energeetika lehel).
+- **Pärast uuendust vaata viimase aasta hüppeid.** Põhjus: 2025. aastal kasvas primaarenergia tootmine 23%, kuid 31 PJ läks
+  varudesse; ilma selgituseta näeks see välja nagu tarbimise kasv.
+
 ## Arendusvoorude logi
+
+### 2026-12-22: energeetika uuendus ja lehe ülevaatus
+
+- **Mis tehti:** esimene päris uuendus käsu peale; energeetika lehe tekstid, värvid, kuude telg, lõpptarbimise puuduv osa ja
+  metoodikaplokk; avaldamise käivitusloend.
+- **Mis toimis:** vana ja uue JSON-i võrdlus näitas kohe, et ajalugu ei muutunud ja lisandus üks aasta.
+- **Mis ei toiminud:** uus moodul `site_pages.py` ei olnud avaldamise käivitusloendis, seega ei oleks selle muutmine lehte
+  uuendanud; nüüd on selle kohta test. Tulpade summa ja lause summa erinesid, ilma et ükski test seda märkaks.
+- **Järgmisel korral teisiti:** loe iga lehe põhisõnumid ülevaatustabelist järjest läbi; nii paistavad žargoon ja vastuolud silma.
 
 ### 2026-12-22: kolmas voor – ühised moodulid, töökindlus ja ekspertide tabel
 

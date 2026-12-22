@@ -107,7 +107,7 @@ window.KaurCharts.mount('airenergy', (d) => {
     heatclimate(host) {
       C.aeHeatClimate(host, d);
       const L = d.energy.climate_link;
-      if (L) C.punch(host, `${L.years.length} punkti ei võimalda talve ja soojatoodangu seost hinnata; graafik on ainult orientiiriks.`);
+      if (L) C.punch(host, `${L.years.length} punkti ei võimalda talve ja soojatoodangu seost hinnata; graafik on ainult orientiiriks. Pikemal real põhineb vastus küsimusele „Kui palju vähendab soe talv soojatoodangut?“.`);
     },
     methods(host) {
       const m = d.meta, hq = m.data_quality.heat;

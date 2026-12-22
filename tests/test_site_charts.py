@@ -490,7 +490,31 @@ def test_fuel_jump_in_the_last_year_is_flagged(browser: Browser, site: str) -> N
     js = f"{ok}; f[f.length - 1].Maagaas = 5000"
     flagged = punch_with(browser, site, "energeetika.html", "energy", js, sel)
     assert "2021. aasta andmed vajavad kontrolli" in flagged
-    assert "maagaasi osa 2020. aastal" in flagged
+    assert "-ni (2020)" in flagged
+
+
+@pytest.mark.browser
+def test_energy_page_follows_the_data(browser: Browser, site: str) -> None:
+    """Verbs, stock changes and jumps of the last year come from the data."""
+    js = """const b = d.balance, f = d.final, n = b.length - 1;
+      Object.assign(b[n], { production: 200000, net_imports: 10000, gae: 170000 });
+      d.renewable_gae[0].share_pct = 50; d.renewable_gae[d.renewable_gae.length - 1].share_pct = 20;
+      f.push({ ...f[f.length - 1], year: 2050, Transport: 2 * f[f.length - 1].Transport })"""
+    args = (browser, site, "energeetika.html", "energy", js)
+    assert "ressursis langes 50%-lt" in punch_with(*args, "[data-energy=endep] .viz-punch")
+    assert "40 PJ toodetust" in punch_with(*args, "[data-energy=enprod] .viz-note")
+    assert "transport +100%" in punch_with(*args, "[data-energy=enfinal] .viz-note")
+
+
+@pytest.mark.browser
+def test_month_chart_names_the_months(browser: Browser, site: str) -> None:
+    page = browser.new_page()
+    page.route("**/public.tableau.com/**", lambda r: r.abort())
+    page.goto(f"{site}/energeetika.html", wait_until="networkidle")
+    chart = page.locator("[data-energy=hmonth]")
+    table = chart.locator("table").text_content() or ""
+    assert table.startswith("Kuu") and "jaan" in table and "dets" in table
+    page.close()
 
 
 @pytest.mark.browser
