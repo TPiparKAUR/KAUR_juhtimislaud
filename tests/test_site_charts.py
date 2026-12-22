@@ -255,6 +255,7 @@ def test_review_sheet_has_the_message_of_every_chart(
 ) -> None:
     rows = rs.charts(browser, site, "jaatmed.html")
     page = browser.new_page()
+    page.route("**/public.tableau.com/**", lambda r: r.abort())  # embeds never go idle
     page.goto(f"{site}/jaatmed.html", wait_until="networkidle")
     closed = page.locator(".viz-title").count()
     for fold in page.locator("details.more > summary").all():

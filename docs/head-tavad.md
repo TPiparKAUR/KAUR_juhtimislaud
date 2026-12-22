@@ -65,6 +65,7 @@ kui sellel on põhjendus.
   - Esimene mehaaniline asendus tegi ühest lehest vigase JavaScripti; `node --check` leidis selle.
   - Ekspertide tabelist jäi esialgu välja 43 graafikut, mis joonistatakse alles ploki avamisel; vea näitas graafikute arv.
   - Võrdlusskript asendas pordinumbri ka koordinaatide sees ja näitas olematut erinevust.
+  - Uus test läbis siin, kuid kukkus GitHubis: Tableau vaated ei jää seal vait. Brauseritest peab välised lehed blokeerima.
   - Muudetud töövooge ei saanud käivitada, sest see uuendaks andmeid.
 - **Järgmisel korral teisiti:**
   - Pärast liitmist käivita kasutaja loal kõigepealt üks väike töövoog ja vaata, kas haru ja leht on õiged.
