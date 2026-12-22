@@ -23,7 +23,7 @@ import logging
 import shutil
 import tempfile
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -31,371 +31,12 @@ from urllib.parse import quote
 import derived_analysis
 import site_hub as hub
 import site_inputs
+import site_pages
+from site_pages import Parts
 
 LOG = logging.getLogger("build_site")
 GROUP_PREFIX = "Keskkonnaülevaade: "
 ASSET_DIR = Path(__file__).parent / "site_src"
-# Analysis sections (chart builders in site_src/climate-page.js) per topic slug.
-ANALYSES: dict[str, list[tuple[str, list[tuple[str, str]]]]] = {
-    "ilm-ja-kliima": [
-        (
-            "climate",
-            [
-                ("findings", "Peamised tulemused"),
-                ("annual", ""),
-                ("forest", ""),
-                ("grid", ""),
-                ("stations", ""),
-                ("precip", "Sademed"),
-                ("precipForest", ""),
-                ("extremes", "Äärmusnäitajad"),
-                ("coverage", "Andmete kvaliteet ja katvus"),
-                ("methods", ""),
-            ],
-        ),
-    ],
-    "vesi": [
-        (
-            "water",
-            [
-                ("findings", "Veekogumite seisund: peamised tulemused"),
-                ("status", "Pinnaveekogumite seisund"),
-                ("paired", ""),
-                ("sectors", "Survetegurid"),
-                ("impacts", ""),
-                ("groundwater", "Põhjavesi"),
-                ("methods", ""),
-            ],
-        ),
-        (
-            "monitoring",
-            [
-                ("wqfindings", "Veekvaliteet: seireandmed"),
-                ("wqnitrate", ""),
-                ("wqnutrients", ""),
-                ("wqmethods", ""),
-            ],
-        ),
-        (
-            "hydro",
-            [
-                ("findings", "Jõgede vooluhulk: peamised tulemused"),
-                ("regime", ""),
-                ("specific", ""),
-                ("fdc", ""),
-                ("runoff", "Aastane äravool"),
-                ("link", ""),
-                ("extremes", "Suur- ja madalvesi"),
-                ("temp", "Veetemperatuur"),
-                ("coverage", "Andmete kvaliteet ja katvus"),
-                ("methods", ""),
-            ],
-        ),
-        (
-            "derived",
-            [
-                ("intro", "Küsimused ja vastused"),
-                ("nitratesites", "Kui paljudes seirekohtades on nitraati üle normi?"),
-                ("nitrogenrunoff", "Kas veerikkal aastal on jõgedes rohkem lämmastikku?"),
-                ("riverheat", "Kui palju soojendab kuum suvi jõgesid?"),
-                ("lowflow", "Kas soojal suvel on jõgedes vähem vett?"),
-            ],
-        ),
-        (
-            "wateruse",
-            [
-                ("wfindings", "Veekasutus ja heitvesi: peamised tulemused"),
-                ("wsector", "Veekasutus"),
-                ("wsectorRest", ""),
-                ("wtype", ""),
-                ("wabstraction", "Veevõtt"),
-                ("wloads", "Heitvesi ja reostuskoormus"),
-                ("wcompliance", ""),
-                ("wagglo", "Reoveekogumisalad"),
-                ("wreserves", "Põhjaveevarud"),
-                ("wgwtype", "Põhjaveebilanss"),
-                ("wbalance", ""),
-                ("wmethods", ""),
-            ],
-        ),
-    ],
-    "valisohk": [
-        (
-            "monitoring",
-            [
-                ("afindings", "Välisõhu kvaliteedi seire: jaamade mõõtmised"),
-                ("anorm", ""),
-                ("apm10", ""),
-                ("amethods", ""),
-            ],
-        ),
-        (
-            "derived",
-            [
-                ("intro", "Küsimused ja vastused"),
-                ("airlevels", "Kui kaugel on õhk 2030. aasta piirväärtustest?"),
-            ],
-        ),
-        (
-            "airenergy",
-            [
-                ("findings", "Käitiste õhuheited: peamised tulemused"),
-                ("co2", ""),
-                ("bio", ""),
-                ("sectors", "Sektorid ja ained"),
-                ("pollutants", ""),
-                ("counties", "Maakonnad"),
-                ("concentration", "Kontsentratsioon ja andmete tundlikkus"),
-                ("sensitivity", ""),
-                ("methods", ""),
-            ],
-        ),
-    ],
-    "energeetika": [
-        (
-            "energy",
-            [
-                ("enfindings", "Energiabilanss ja elektritootmine: peamised tulemused"),
-                ("enprod", ""),
-                ("endep", ""),
-                ("enfinal", ""),
-                ("enelec", "Elektritootmine"),
-                ("encap", ""),
-                ("hchp", "Soojatootmine"),
-                ("hfuel", ""),
-                ("hyear", ""),
-                ("hmonth", ""),
-                ("ghgsec", "Kasvuhoonegaaside heide"),
-                ("ghgen", ""),
-                ("ghgidx", ""),
-                ("enmethods", ""),
-            ],
-        ),
-        (
-            "derived",
-            [
-                ("intro", "Küsimused ja vastused"),
-                ("replacement", "Millega asendus põlevkivielekter?"),
-                ("crossover", "Kas tuul ja päike annavad rohkem elektrit kui põlevkivi?"),
-                ("ghgfall", "Kust tuli heite vähenemine?"),
-                ("energygdp", "Kas majandus kasvab ilma energiatarbimise kasvuta?"),
-                ("heatweather", "Kui palju vähendab soe talv soojatoodangut?"),
-            ],
-        ),
-        (
-            "airenergy",
-            [
-                ("efindings", "Soojus- ja elektritoodang: peamised tulemused"),
-                ("fuel", ""),
-                ("electricity", ""),
-                ("heatclimate", "Talv ja soojatoodang"),
-                ("methods", ""),
-            ],
-        ),
-    ],
-    "mets": [
-        (
-            "forest",
-            [
-                ("findings", "Mets: peamised tulemused"),
-                ("area", "Metsavarud"),
-                ("stock", ""),
-                ("perha", ""),
-                ("balance", "Juurdekasv ja raie"),
-                ("species", "Metsa struktuur"),
-                ("owners", ""),
-                ("management", ""),
-                ("age", ""),
-                ("counties", "Maakonnad"),
-                ("deadwood", "Surnud puit"),
-                ("methods", ""),
-            ],
-        ),
-        (
-            "derived",
-            [
-                ("intro", "Küsimused ja vastused"),
-                ("countystock", "Kas tagavara vähenes kõikjal Eestis?"),
-                ("pinecrown", "Kas mändide võrakahjustus kasvab?"),
-            ],
-        ),
-        (
-            "monitoring",
-            [
-                ("mcfindings", "Metsaseire: puude võrade seisund"),
-                ("mcrown", ""),
-                ("mcrownclass", ""),
-                ("mmethods", ""),
-            ],
-        ),
-    ],
-    "okosusteemid": [
-        (
-            "nature",
-            [
-                ("efindings", "Kaitsealad ja elupaigad: peamised tulemused"),
-                ("areas", "Kaitsealad"),
-                ("habgroups", "Natura elupaigad"),
-                ("habchange", ""),
-                ("keyhab", "Vääriselupaigad"),
-                ("keyhabYear", ""),
-                ("methods", ""),
-            ],
-        ),
-    ],
-    "liigid": [
-        (
-            "nature",
-            [
-                ("findings", "Liigid: peamised tulemused"),
-                ("spgroups", "Kaitsealused liigid"),
-                ("alien", "Võõrliigid"),
-                ("spstats", "Natura liigid"),
-                ("methods", ""),
-            ],
-        ),
-        (
-            "monitoring",
-            [
-                ("pfindings", "Suurkiskjad: jahipiirkondade vaatlused"),
-                ("peffort", ""),
-                ("pmethods", ""),
-            ],
-        ),
-        (
-            "monitoring",
-            [
-                ("bfindings", "Haudelinnustik: esialgne koondindeks"),
-                ("bindex", ""),
-                ("bspecies", ""),
-            ],
-        ),
-        (
-            "derived",
-            [
-                ("intro", "Küsimused ja vastused"),
-                ("birddrivers", "Mis liigid kujundavad linnuindeksit?"),
-            ],
-        ),
-        (
-            "monitoring",
-            [
-                ("mspecies", "Seire ulatus: liigid ja näitajad"),
-                ("mgroups", ""),
-            ],
-        ),
-    ],
-    "muld-ja-maahoive": [
-        (
-            "monitoring",
-            [
-                ("sfindings", "Mullaseire: peamised tulemused"),
-                ("sph", ""),
-                ("sorg", ""),
-                ("smetals", ""),
-                ("smethods", ""),
-            ],
-        ),
-    ],
-    "jaatmed": [
-        (
-            "waste",
-            [
-                ("findings", "Jäätmed: peamised tulemused"),
-                ("generation", "Jäätmeteke"),
-                ("generationRest", ""),
-                ("hazardous", ""),
-                ("top", ""),
-                ("smunicipal", "Jäätmevood"),
-                ("spackaging", ""),
-                ("sbio", ""),
-                ("flows", "Käitlus ja liikumine"),
-                ("trade", ""),
-                ("stocks", "Andmete järjepidevus"),
-                ("methods", ""),
-            ],
-        ),
-        (
-            "circular",
-            [
-                ("cfindings", "Ringmajandus ja ressursikasutus: peamised tulemused"),
-                ("cdecouple", ""),
-                ("cwaste", ""),
-                ("crecovery", ""),
-                ("ccmu", "Ringleva materjali määr"),
-                ("cmat", "Materjalivoog"),
-                ("cactivity", "Jäätmeteke tegevusalade kaupa"),
-                ("cmethods", ""),
-            ],
-        ),
-        (
-            "derived",
-            [
-                ("intro", "Küsimused ja vastused"),
-                ("shalewaste", "Kas põlevkivi määrab jäätmetekke?"),
-            ],
-        ),
-    ],
-}
-SCRIPTS = {
-    "derived": ["charts.js", "lines-chart.js", "insight-charts.js", "derived-page.js"],
-    "climate": ["charts.js", "climate-page.js"],
-    "hydro": ["charts.js", "hydro-charts.js", "hydro-page.js"],
-    "forest": ["charts.js", "forest-charts.js", "forest-page.js"],
-    "nature": [
-        "charts.js",
-        "hydro-charts.js",
-        "airenergy-charts.js",
-        "nature-charts.js",
-        "nature-page.js",
-    ],
-    "monitoring": [
-        "charts.js",
-        "hydro-charts.js",
-        "airenergy-charts.js",
-        "nature-charts.js",
-        "lines-chart.js",
-        "monitoring-page.js",
-    ],
-    "circular": [
-        "charts.js",
-        "hydro-charts.js",
-        "airenergy-charts.js",
-        "nature-charts.js",
-        "lines-chart.js",
-        "circular-page.js",
-    ],
-    "energy": [
-        "charts.js",
-        "hydro-charts.js",
-        "airenergy-charts.js",
-        "lines-chart.js",
-        "energy-page.js",
-    ],
-    "wateruse": [
-        "charts.js",
-        "hydro-charts.js",
-        "airenergy-charts.js",
-        "nature-charts.js",
-        "wateruse-page.js",
-    ],
-    "water": [
-        "charts.js",
-        "hydro-charts.js",
-        "airenergy-charts.js",
-        "water-charts.js",
-        "water-page.js",
-    ],
-    "waste": [
-        "charts.js",
-        "hydro-charts.js",
-        "airenergy-charts.js",
-        "nature-charts.js",
-        "waste-charts.js",
-        "waste-page.js",
-    ],
-    "airenergy": ["charts.js", "hydro-charts.js", "airenergy-charts.js", "airenergy-page.js"],
-}
 TABLEAU_PUBLIC = "public.tableau.com"
 EMBED_QUERY = ":showVizHome=no&:embed=true&:toolbar=yes"
 
@@ -547,25 +188,7 @@ def layout(
         f"{' aria-current="page"' if t.slug == current else ''}>{e(t.title)}</a></li>"
         for t in topics
     )
-    names: list[str] = []
-    for feat in (
-        "climate",
-        "hydro",
-        "airenergy",
-        "waste",
-        "forest",
-        "water",
-        "nature",
-        "wateruse",
-        "monitoring",
-        "energy",
-        "circular",
-        "derived",
-    ):
-        if feat in features:
-            names += [n for n in SCRIPTS[feat] if n not in names]
-    if names:
-        names = ["page-ready.js", "chart-keys.js", *names]
+    names = site_pages.scripts(features)
     scripts = "".join(f'<script src="assets/{n}"></script>' for n in names)
     data = f'<script type="application/json" id="sources">{sources}</script>' if sources else ""
     # Pages with charts hold their body back until the charts are mounted (see page-ready.js).
@@ -666,7 +289,7 @@ def render_index(
     )
 
 
-def contents(blocks: list[tuple[str, list[tuple[str, str]]]], views: bool) -> str:
+def contents(blocks: list[tuple[str, Parts]], views: bool) -> str:
     """In-page navigation: one line per analysis block, its other headings after it."""
     items = ""
     for kind, parts in blocks:
@@ -687,11 +310,11 @@ def contents(blocks: list[tuple[str, list[tuple[str, str]]]], views: bool) -> st
 
 def topic_blocks(
     slug: str, features: frozenset[str], results: hub.Results
-) -> list[tuple[str, list[tuple[str, str]]]]:
+) -> list[tuple[str, Parts]]:
     """Analysis blocks of a topic; of the derived questions only those that have an answer."""
     answered = {"intro", *results.get("derived", {}).get("sections", {})}
     out = []
-    for kind, parts in ANALYSES.get(slug, []):
+    for kind, parts in site_pages.ANALYSES.get(slug, []):
         keep = [p for p in parts if kind != "derived" or p[0] in answered]
         if kind in features and (kind != "derived" or len(keep) > 1):
             out.append((kind, keep))
@@ -768,34 +391,12 @@ def render_topic(
 def build(
     topics: list[Topic],
     out: Path,
-    climate_json: Path | None = None,
-    hydro_json: Path | None = None,
-    airenergy_json: Path | None = None,
-    waste_json: Path | None = None,
-    forest_json: Path | None = None,
-    water_json: Path | None = None,
-    nature_json: Path | None = None,
-    wateruse_json: Path | None = None,
-    monitoring_json: Path | None = None,
-    energy_json: Path | None = None,
-    circular_json: Path | None = None,
+    inputs: Mapping[str, Path | None] | None = None,
 ) -> list[Path]:
-    """Write the site; analysis sections appear only for the JSON inputs that exist."""
+    """Write the site; ``inputs`` maps an analysis to its JSON, missing ones are left out."""
     out.mkdir(parents=True, exist_ok=True)
     written = [out / "index.html"]
-    inputs = {
-        "climate": climate_json,
-        "hydro": hydro_json,
-        "airenergy": airenergy_json,
-        "waste": waste_json,
-        "forest": forest_json,
-        "water": water_json,
-        "nature": nature_json,
-        "wateruse": wateruse_json,
-        "monitoring": monitoring_json,
-        "energy": energy_json,
-        "circular": circular_json,
-    }
+    inputs = {name: (inputs or {}).get(name) for name in hub.DATA}
     features: set[str] = set()
     for name, path in inputs.items():
         if path and path.exists():
@@ -829,19 +430,8 @@ def main() -> None:
     ap.add_argument("--inventory", type=Path, default=Path("data/kaur_viz_inventar.csv"))
     ap.add_argument("--topics", type=Path, default=Path("data/teemad.toml"))
     ap.add_argument("--out", type=Path, default=Path("_site"))
-    ap.add_argument("--climate", type=Path, default=None, help="aggregated climate.json to embed")
-    ap.add_argument("--hydro", type=Path, default=None, help="aggregated hydro.json to embed")
-    ap.add_argument(
-        "--airenergy", type=Path, default=None, help="aggregated airenergy.json to embed"
-    )
-    ap.add_argument("--waste", type=Path, default=None, help="aggregated waste.json to embed")
-    ap.add_argument("--forest", type=Path, default=None, help="aggregated forest.json to embed")
-    ap.add_argument("--water", type=Path, default=None, help="aggregated water.json to embed")
-    ap.add_argument("--nature", type=Path, default=None, help="aggregated nature.json to embed")
-    ap.add_argument("--wateruse", type=Path, default=None, help="aggregated wateruse.json to embed")
-    ap.add_argument("--monitoring", type=Path, default=None, help="monitoring.json to embed")
-    ap.add_argument("--energy", type=Path, default=None, help="energy.json to embed")
-    ap.add_argument("--circular", type=Path, default=None, help="circular.json to embed")
+    for name, info in hub.DATA.items():
+        ap.add_argument(f"--{name}", type=Path, metavar="JSON", help=f"result file: {info.name}")
     ap.add_argument(
         "--published",
         action="store_true",
@@ -863,7 +453,7 @@ def main() -> None:
                 raise SystemExit(f"not building: {len(missing)} problem(s) in published results")
             if absent := derived_analysis.missing(derived_analysis.derive(hub.load(given))):
                 raise SystemExit(f"not building: no answer for {', '.join(absent)}")
-        files = build(topics, args.out, **{f"{name}_json": p for name, p in given.items()})
+        files = build(topics, args.out, given)
     LOG.info("wrote %d pages to %s", len(files), args.out)
 
 

@@ -33,6 +33,7 @@ import run_monitoring as rmo
 import run_nature as rna
 import run_waste as rw
 import run_water as rwa
+import site_pages as sp
 from tests import test_air_analysis as tai
 from tests import test_bird_analysis as tbi
 from tests import test_circular_analysis as tci
@@ -172,7 +173,8 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     cij.write_text(json.dumps(tci.build()), encoding="utf-8")
     topics = b.load_topics(Path("data/teemad.toml"), Path("data/kaur_viz_inventar.csv"))
     out = tmp / "_site"
-    b.build(topics, out, cj, hj, aj, wj, fj, wtj, nj, uj, mj, ej, cij)
+    results = (cj, hj, aj, wj, fj, wtj, nj, uj, mj, ej, cij)
+    b.build(topics, out, {p.stem: p for p in results})
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(out))
     handler.log_message = lambda *a, **k: None  # type: ignore[attr-defined]
     with socketserver.TCPServer(("127.0.0.1", 0), handler) as srv:
@@ -383,7 +385,7 @@ def test_every_chart_names_its_source_and_can_be_downloaded(browser: Browser, si
 def question_page(browser: Browser, site: str, answers: dict[str, Any], width: int) -> Page:
     """Every question chart on one page, drawn from ``answers``."""
     page = browser.new_page(viewport={"width": width, "height": 800})
-    scripts = ("charts.js", *b.SCRIPTS["derived"][1:])
+    scripts = sp.scripts(["derived"])
     page.route(
         "**/questions.html",
         lambda r: r.fulfill(

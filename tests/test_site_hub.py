@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-import build_site as b
 import site_hub as hub
+import site_pages as sp
 
 META = {"generated_utc": "2026-10-05T08:00:00+00:00"}
 
@@ -76,18 +76,31 @@ def test_status_names_publishers_and_analysis_dates() -> None:
 
 
 def test_every_analysis_has_a_publisher_and_every_headline_a_section() -> None:
-    assert set(hub.DATA) | {"derived"} == set(b.SCRIPTS)
+    assert set(hub.DATA) | {"derived"} == set(sp.USES)
     source = Path(hub.__file__).read_text(encoding="utf-8")
     prefixes = "|".join(hub.DATA)
     anchors = set(re.findall(rf'"((?:{prefixes})-\w+)"', source))
     sections = {
         f"{kind}-{key}"
-        for blocks in b.ANALYSES.values()
+        for blocks in sp.ANALYSES.values()
         for kind, parts in blocks
         for key, heading in parts
         if heading
     }
     assert len(anchors) >= 12 and anchors <= sections
+
+
+def test_every_part_of_a_page_has_a_builder_and_every_script_exists() -> None:
+    src = Path("site_src")
+    for blocks in sp.ANALYSES.values():
+        for kind, parts in blocks:
+            text = (src / f"{kind}-page.js").read_text(encoding="utf-8")
+            assert f"mount('{kind}'" in text
+            for key, _ in parts:
+                assert re.search(rf"^    {key}\b", text, re.M), f"{kind}-page.js: no builder {key}"
+    listed = sp.scripts(sp.USES)
+    assert len(listed) == len(set(listed))
+    assert set(listed) == {p.name for p in src.glob("*.js")}
 
 
 def test_sources_name_publisher_licence_and_day_and_cannot_close_the_script() -> None:
