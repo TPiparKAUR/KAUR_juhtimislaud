@@ -148,3 +148,10 @@ def test_build_is_json_serialisable() -> None:
     )
     json.dumps(d)
     assert "kesk_x" not in json.dumps(d)
+
+
+def test_national_parks_are_listed_without_their_zones() -> None:
+    parks = alad().with_columns(tyyp_selg=pl.lit("rahvuspark"), nimi=pl.lit("Park"))
+    rows = rn.national_parks(parks)
+    assert [r["pindala_maa"] for r in rows] == [100.0, None, 50.0]
+    assert rows[0]["al_staatus_selg"] == "kaitsealune"

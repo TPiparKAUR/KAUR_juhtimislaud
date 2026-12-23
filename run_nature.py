@@ -20,6 +20,15 @@ import polars as pl
 import nature_analysis as na
 
 LOG = logging.getLogger("run_nature")
+PARK_COLUMNS = ("nimi", "al_staatus_selg", "pindala_maa", "pindala_vesi", "pindala_meri")
+
+
+def national_parks(alad: pl.DataFrame) -> list[dict[str, Any]]:
+    """The six national parks one by one, to compare with the official area (log only)."""
+    parks = alad.filter(
+        (pl.col("tyyp_selg") == "rahvuspark") & pl.col("al_voondtyyp_selg").is_null()
+    )
+    return parks.select(c for c in PARK_COLUMNS if c in parks.columns).to_dicts()
 
 
 def build(
@@ -78,6 +87,8 @@ def main(argv: list[str] | None = None) -> None:
     (args.out / "nature.json").write_text(
         json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
+    for park in national_parks(a):
+        LOG.info("national park %s", park)
     LOG.info("wrote %s", args.out / "nature.json")
 
 

@@ -85,7 +85,10 @@ kui sellel on põhjendus.
 - **Mis toimis:** tulemusfaili arvude lugemine enne tekstide muutmist leidis kaitsealade topeltloendamise, metsa arvude
   vastuolu ja vale põhjenduse mulla juures; testid leidsid avalehe katkise lingi.
 - **Mis ei toiminud:** kaitsealade pindala viga oli lehel oktoobrist saadik, sest summat ei võrreldud ühegi ametliku arvuga.
-- **Järgmisel korral teisiti:** pane iga uue registrianalüüsi juurde üks ametlik võrdlusarv ja selle allikas.
+- **Pärast loodusandmete uuendust (sama päev):** parkide arv klappis (6), pindala mitte (+19%). Võrdlus tehti alles pärast
+  avaldamist; vahe põhjus on lahtine.
+- **Järgmisel korral teisiti:** pane iga uue registrianalüüsi juurde üks ametlik võrdlusarv ja võrdle nii arvu kui ka summat enne
+  avaldamist.
 
 ### 2026-12-22: välisõhu lehe ülevaatus
 

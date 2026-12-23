@@ -25,7 +25,7 @@ window.KaurCharts.mount('nature', (d) => {
       }
       const [top] = topLand;
       C.natureBars(host, { rows: topLand.map((r) => ({ name: r.name, value: r.land_ha / 1000, note: `${fmt(r.n, 0)} ala` })), unit: 'tuhat ha', fmt: (v) => fmt(v, 1), title: 'Kaitsealade pindala', subtitle: 'Maismaa pindala kaitseala liigi järgi, tuhat ha.', color: C.SLOTS[2],
-        note: 'Eri liiki alad võivad kattuda, seega ei saa pindalasid kokku liita. Kaitsealade vööndeid eraldi ei loeta. Ühik (ha) on eeldatud.' });
+        note: 'Eri liiki alad võivad kattuda, seega ei saa pindalasid kokku liita. Kaitsealade vööndeid eraldi ei loeta. Rahvusparkide pindala on siin suurem kui Euroopa kaitsealade andmebaasis; põhjus on selgitamata. Ühik (ha) on eeldatud.' });
       C.punch(host, `Kõige suurema maismaapindalaga kaitseala liik on ${top.name}: ${fmt(top.land_ha / 1000, 0)} tuhat ha.`);
     },
     habgroups(host) {
