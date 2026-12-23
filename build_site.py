@@ -255,16 +255,16 @@ def render_index(
             '<div class="chart-slot" data-climate="kpis"></div>'
             '<div class="chart-slot" data-climate="annual"></div>'
             '<div class="chart-slot" data-climate="forest"></div>'
-            '<p><a href="ilm-ja-kliima.html">Kogu kliimaanalüüs: kuud, jaamad, sademed, äärmused, '
-            "andmete kvaliteet →</a></p></section>"
+            '<p><a href="ilm-ja-kliima.html">Kogu kliimaanalüüs: kuud, jaamad, sademed, külmad ja '
+            "kuumad päevad →</a></p></section>"
         )
     if "hydro" in features:
         hero += (
             '<section aria-labelledby="vesi">'
             '<h2 id="vesi">Kliima ja vesi: kuidas sademed jõgedesse jõuavad?</h2>'
             '<div class="chart-slot" data-hydro="link"></div>'
-            '<p><a href="vesi.html">Kogu hüdroloogia analüüs: režiim, erivool, kestvuskõver, '
-            "ekstreemid, veetemperatuur →</a></p></section>"
+            '<p><a href="vesi.html">Kogu hüdroloogia analüüs: vooluhulk, suur- ja madalvesi, '
+            "veetemperatuur →</a></p></section>"
         )
     body = (
         "<h1>Keskkonnaülevaade</h1>"

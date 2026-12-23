@@ -313,7 +313,7 @@
       title: opt.title, subtitle: opt.subtitle,
       legend: [['box', opt.wet ? 'var(--neg)' : 'var(--pos)', opt.posLabel], ['box', opt.wet ? 'var(--pos)' : 'var(--neg)', opt.negLabel],
         ...(p10 ? [['whisk', 'var(--ink-2)', 'Jaamade vahe: 10.–90. protsentiil']] : []),
-        ...(tr ? [['dash', 'var(--ink)', 'Theil–Sen trend']] : [])],
+        ...(tr ? [['dash', 'var(--ink)', 'Pikaajaline suund']] : [])],
       table: { head: ['Aasta', opt.valueHead, 'Jaamade 10.–90. pct', 'Jaamu'], rows },
       note: opt.note,
     });
@@ -391,7 +391,7 @@
     const rows = items.map((it) => [it.label, `${sgn(it.t.slope_per_decade, opt.dec)} [${fmt(it.t.lo, opt.dec)}; ${fmt(it.t.hi, opt.dec)}]`, String(it.t.n)]);
     const stage = frame(host, {
       title: opt.title, subtitle: opt.subtitle,
-      legend: [['dot', 'var(--pos)', 'Vahemik ei sisalda nulli'], ['hollow', 'var(--ink-2)', 'Vahemik sisaldab nulli (trend pole eristatav)']],
+      legend: [['dot', 'var(--pos)', 'Kindel muutus'], ['hollow', 'var(--ink-2)', 'Muutus ei ole kindel']],
       table: { head: ['Näitaja', `Trend (${opt.unit}) [95% vahemik]`, 'Aastaid'], rows }, note: opt.note,
     });
     responsive(stage, (box, w) => {
@@ -458,15 +458,11 @@
   /* ---- 5. small-multiple index lines ---- */
   function indexPanel(host, block, opt) {
     const yrs = block.aasta;
-    const tr = block.trend;
     const rows = yrs.map((y, i) => [String(y), fmt(block.mean[i], 1), `${fmt(block.q10[i], 1)} … ${fmt(block.q90[i], 1)}`, fmt(100 * block.share_any[i], 0), String(block.n[i])]);
     const stage = frame(host, {
       title: opt.title, subtitle: opt.subtitle,
-      table: { head: ['Aasta', `Keskmine (${opt.unit})`, '10.–90. pct', 'Jaamu ≥1 sündmusega, %', 'Jaamu'], rows }, note: opt.note,
+      table: { head: ['Aasta', `Keskmine (${opt.unit})`, 'Jaamade vahemik (10.–90. protsentiil)', 'Jaamu, kus seda esines, %', 'Jaamu'], rows }, note: opt.note,
     });
-    const verdict = tr && tr.slope_per_decade !== null
-      ? ((tr.lo > 0 || tr.hi < 0) ? `Trend ${sgn(tr.slope_per_decade, opt.dec ?? 1)} ${opt.unit.replace('/a', ' aastas')} kümnendi kohta (95% ${fmt(tr.lo, opt.dec ?? 1)} … ${fmt(tr.hi, opt.dec ?? 1)}): eristub nullist` : `Trend ${sgn(tr.slope_per_decade, opt.dec ?? 1)} ${opt.unit.replace('/a', ' aastas')} kümnendi kohta (95% ${fmt(tr.lo, opt.dec ?? 1)} … ${fmt(tr.hi, opt.dec ?? 1)}): ei erine nullist`) : '';
-    stage.insertAdjacentHTML('beforebegin', `<p class="viz-verdict">${verdict}</p>`);
     responsive(stage, (box, w) => {
       const m = { l: 40, r: 8, t: 10, b: 24 }, h = opt.height || 190;
       const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': opt.title }, box);
@@ -481,40 +477,10 @@
       yrs.forEach((yr, i) => {
         const c = el('circle', { cx: x(yr), cy: y(block.mean[i]), r: 3, class: 'pt', tabindex: 0 }, svg);
         const hit = el('rect', { x: x(yr) - 6, width: 12, y: m.t, height: h - m.t - m.b, fill: 'transparent' }, svg);
-        const tipf = () => `<b>${yr}</b><br>Keskmine: <b>${fmt(block.mean[i], 1)} ${opt.unit}</b><br>Jaamade vahe: ${fmt(block.q10[i], 1)} … ${fmt(block.q90[i], 1)}<br>${fmt(100 * block.share_any[i], 0)}% jaamadest ≥1 sündmus`;
+        const tipf = () => `<b>${yr}</b><br>Keskmine: <b>${fmt(block.mean[i], 1)} ${opt.unit}</b><br>Jaamade vahe: ${fmt(block.q10[i], 1)} … ${fmt(block.q90[i], 1)}<br>${fmt(100 * block.share_any[i], 0)}% jaamadest vähemalt üks kord`;
         hover(hit, tipf); hover(c, tipf, { mouse: false });
       });
       [yrs[0], 2000, 2010, 2020, yrs[yrs.length - 1]].filter((v, i, a) => a.indexOf(v) === i).forEach((yr) => el('text', { x: x(yr), y: h - 6, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr)));
-    });
-  }
-
-  /* ---- 6. coverage matrix ---- */
-  function coverage(host, comp, stations, opt) {
-    const names = Object.fromEntries(stations.map((s) => [s.code, s.name]));
-    const by = new Map();
-    for (const [st, yr, mo] of comp.cells) { if (!by.has(st)) by.set(st, new Map()); by.get(st).set(yr, mo); }
-    const order = [...by.keys()].sort((a, b) => Math.min(...by.get(a).keys()) - Math.min(...by.get(b).keys()) || names[a].localeCompare(names[b], 'et'));
-    const years = comp.years;
-    const rows = order.map((st) => [names[st], String(Math.min(...by.get(st).keys())), String([...by.get(st).values()].filter((v) => v === 12).length)]);
-    const stage = frame(host, { title: opt.title, subtitle: opt.subtitle, table: { head: ['Jaam', 'Esimene aasta', 'Täis-aastaid (12 kuud)'], rows }, note: opt.note });
-    const legend = document.createElement('div');
-    legend.className = 'viz-ramp';
-    legend.innerHTML = '<span>1 kuu</span><i class="seq"></i><span>12 kuud</span>';
-    host.insertBefore(legend, stage.nextSibling);
-    responsive(stage, (box, w) => {
-      const m = { l: 110, r: 8, t: 6, b: 24 }, rh = 15, h = m.t + rh * order.length + m.b;
-      const cw = (w - m.l - m.r) / years.length;
-      const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': opt.title }, box);
-      order.forEach((st, r) => {
-        el('text', { x: m.l - 6, y: m.t + rh * r + rh - 4, 'text-anchor': 'end', class: 'tick' }, svg, names[st]);
-        years.forEach((yr, i) => {
-          const mo = by.get(st).get(yr);
-          if (mo === undefined) { el('rect', { x: m.l + cw * i, y: m.t + rh * r, width: Math.max(1, cw - 0.6), height: rh - 1, class: 'cell-empty' }, svg); return; }
-          const rect = el('rect', { x: m.l + cw * i, y: m.t + rh * r, width: Math.max(1, cw - 0.6), height: rh - 1, fill: mo === 12 ? sequential(12, 12) : sequential(2 + 7 * (mo / 12), 12), class: 'cell' }, svg);
-          hover(rect, () => `<b>${names[st]} ${yr}</b><br>${mo} kuud andmetega${mo < 12 ? ' – <b>puudulik aasta</b>' : ''}`);
-        });
-      });
-      years.forEach((yr, i) => { if (yr % 5 === 0 || i === 0) el('text', { x: m.l + cw * i + cw / 2, y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr)); });
     });
   }
 
@@ -548,7 +514,7 @@
   const moved = (a, b) => (b > a ? 'tõusis' : b < a ? 'langes' : 'püsis');
 
   window.KaurCharts = {
-    mount, moved, annualBars, heatGrid, forest, stationDots, indexPanel, coverage, fmt, sgn, punch, PAL,
+    mount, moved, annualBars, heatGrid, forest, stationDots, indexPanel, fmt, sgn, punch, PAL,
     csvText, kit: { el, frame, responsive, niceTicks, axisTicks, yearLabels, linePath, wrapLines, multiline, hover, axisY, tickDec, diverging, sequential, median, MINUS },
   };
 })();

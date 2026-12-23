@@ -205,7 +205,7 @@ def browser() -> Iterator[Browser]:
     "path,min_svgs",
     [
         ("index.html", 3),
-        ("ilm-ja-kliima.html", 13),
+        ("ilm-ja-kliima.html", 9),
         ("vesi.html", 9),
         ("valisohk.html", 4),
         ("energeetika.html", 1),
@@ -495,6 +495,18 @@ def test_felling_below_increment_is_not_read_as_a_growing_forest(
     assert "tagavara siiski vähenes" in falling
     rising = punch_with(browser, site, "mets.html", "forest", js % "1 + i", sel)
     assert "vähenes" not in rising and "juurdekasvust" in rising
+
+
+@pytest.mark.browser
+def test_uncertain_climate_trend_is_not_stated_as_a_change(browser: Browser, site: str) -> None:
+    sel = "[data-climate=precip] .viz-punch"
+    js = "Object.assign(d.precipitation.annual.trend, {slope_per_decade: 3, lo: %s, hi: 9})"
+    assert "kindlat muutust" in punch_with(
+        browser, site, "ilm-ja-kliima.html", "climate", js % "-1", sel
+    )
+    assert "on kasvanud" in punch_with(
+        browser, site, "ilm-ja-kliima.html", "climate", js % "1", sel
+    ).replace("1991-2025", "").replace("  ", " ")
 
 
 @pytest.mark.browser
