@@ -4,7 +4,7 @@ woodland key habitats.  All outputs are aggregates; no names, coordinates or fre
 Interpretation choices (repeated in the output ``meta``):
 
 * The register holds a protected area and each of its zones (``al_voondtyyp_selg``) as separate
-  rows.  Zones are left out: with them national parks had more than twice their official area.
+  rows.  Zones are left out: with them national parks had 534 000 ha instead of 295 000 ha.
   Areas of different types still overlap, so areas are never summed across types.
   Units of ``pindala_*`` are assumed to be hectares.
 * Natura standard-database versions are labelled by ``elpst_tyyp_selg`` ("2010", "2012", "2015",

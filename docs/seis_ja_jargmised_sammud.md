@@ -96,9 +96,9 @@ tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`
 - Suurkiskjad: jahipiirkondade vaatlustabelis muutub aruandluse struktuur (aruandvaid piirkondi sadadest üheni, indikaatorid ainult mõnel aastal); vaja meetodi kirjeldust ja struktuurimuutuste selgitust Keskkonnaagentuurilt.
 - Metsa bilanss: tagavara muutus 2019–2024 on umbes 10 mln m³ aastas (±2,2) väiksem kui juurdekasv miinus raie. Kas juurdekasv on bruto ja kas looduslik suremus on eraldi? Eraldi bilansigraafikut enne vastust ei avaldata;
   juurdekasvu ja raie graafik ütleb alates 2026-12-23, et need arvud ei klapi (2015–2024: +49 ja −31 mln m³).
-- Kaitsealade pindala: vööndid on analüüsist välja jäetud, loodusandmed uuendati 23.12.2026 ja graafik on
-  tagasi. Rahvusparke on nüüd kuus, kuid **pindala ei klapi**: maismaa 198 375 + meri 93 612 = 291 987 ha, EUNIS-es
-  244 754 ha (+19%). `run_nature.py` kirjutab järgmisel analüüsil iga pargi pindala töölogisse; sealt otsi põhjus.
+- Kaitsealade pindala (lahendatud 23.12.2026): kuus rahvusparki, 198 375 ha maad, 2 845 ha siseveekogusid ja 93 612 ha merd,
+  kokku 294 832 ha. EUNIS-e 244 754 ha on vananenud: Alutaguse on nüüd 69 768 ha (ERR annab laienduse järel sama arvu) ja
+  Vilsandi 48 595 ha (Protected Planet sama). Merelaiendus Vilsandil (18 259 ha) on kavandatav ja arvutusest väljas.
 - Rangelt kaitstav mets kasvas 11% → 20% metsamaast (2014 → 2024). Eksperdilt: kui palju on sellest ümberliigitamine?
 - Natura elupaikade hinnang on 2010 → 2026 90% juhtudest sama. Eksperdilt: kas hinnanguid on vahepeal uuendatud?
 - Korela jaama jõetemperatuur nihkub 2017 (jaam on jõgede soojenemise graafikust välja jäetud); põhjus vajab hüdroloogi selgitust.

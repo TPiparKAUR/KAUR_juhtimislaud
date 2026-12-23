@@ -151,8 +151,8 @@ Allikas: f_alad, f_rahvalad, f_rahvalad_elupaikstat, f_rahvalad_lkohtstat, f_lko
 koordinaatide ja vabatekstita). Tegu on registritega, mitte seirega.
 
 - **Viga, parandatud 2026-12-23:** registris on kaitseala ja selle vööndid eraldi kirjed ja meie pindala liitis mõlemad.
-  Rahvuspargid said 262 kirjet ja 534 tuhat ha, ametlikult (EUNIS/CDDA) on neid 6 ja 244 754 ha. Analüüs jätab vööndid
-  nüüd välja. Pärast 23.12.2026 uuendust on parke 6, kuid pindala koos merega 291 987 ha, 19% üle EUNIS-e arvu (põhjus lahtine).
+  Rahvuspargid said 262 kirjet ja 534 tuhat ha. Nüüd on neid 6, koos vee ja merega 294 832 ha. Alutaguse ja Vilsandi pindala
+  klapib hektari täpsusega ERR-i ja Protected Planeti arvuga.
 - Eri liiki kaitsealade pindalad võivad kattuda, seega tüüpide vahel ei liideta.
 - Natura elupaikade säilimisklass 2010 -> 2026 samas alas: 90% muutumata (138 paranes, 141 halvenes, n=2851);
   hinnang ei näita suunda.
