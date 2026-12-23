@@ -1,4 +1,4 @@
-# Seis ja järgmised sammud (uuendatud 2026-12-22)
+# Seis ja järgmised sammud (uuendatud 2026-12-23)
 
 Selle faili eesmärk on lasta jätkata ilma varasemat vestlust lugemata. Kõik analüüsid jooksevad GitHub
 Actionsis (sandbox ei pääse Eesti hostidele); tulemused loetakse harudest `git fetch origin <haru>` +
@@ -14,7 +14,7 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 | energeetika | energiabilanss, elekter, soojus ja KHG (energy); käitiste soojus ja elekter (airenergy) |
 | valisohk | õhuseire (monitoring); käitiste õhuheited (airenergy) |
 | mets | SMI metsainventuur (forest); puude võrad (monitoring) |
-| liigid | Natura ja võõrliigid (nature); suurkiskjad, linnud, seire ulatus (monitoring) |
+| liigid | kaitsealused liigid (nature); linnud, suurkiskjate andmete piirangud (monitoring) |
 | okosusteemid | kaitsealad, elupaigad, vääriselupaigad (nature) |
 | vesi | veekogumite seisund (water); veekvaliteet (monitoring); jõed (hydro); veekasutus (wateruse) |
 | muld-ja-maahoive | mullaseire (monitoring) |
@@ -86,7 +86,7 @@ tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`
   Eksperdilt: kas taaskasutuse toimingute rühmad jäätmete lehel on sobivad ja miks 2014. aasta laoseis ei klapi (4,5 korda).
 - Jäätmetabeli ühik (t), negatiivsed read, ohtlike jäätmete osakaalu hüpe 2019 → 2020.
 - Natura SDF säilimishinnangu seos EL aruandluse seisundiga.
-- Mullaseire meetodimuutused (pH, P, Cu, Corg): mediaan 2002–2006 → 2022–2026 pH 6,6 → 6,3 ja Corg 1,86% → 2,60% ei ole paarisvõrdlus (alad ja meetodid erinevad); ekspert peab kinnitama.
+- Mullaseire: pH meetodi märge muutus 2018 (kas KCl-lahus jäi samaks?), vase ja teiste metallide labori meetod vahetus. Mediaan 2002–2006 → 2022–2026 pH 6,6 → 6,3 ja Corg 1,86% → 2,60% ei ole paarisvõrdlus (proovikohad erinevad); ekspert peab kinnitama.
 - Välisõhu leht (2026-12-22): 16 graafikust 7. Eksperdilt: miks on käitiste aruannetes sama allika, aine ja kütuse kohta
   mitu rida (CO 2022: 68% kogusest); kas tegevusalade lühinimed sobivad (1A1c „Kütuste tootmine“, 3Dc „Muu põllumajandus“);
   kas 2024. aasta 25 tolmust päeva olid looduslikku päritolu. NO₂ ja PM2,5 samade jaamade võrdlus tekib järgmise
@@ -94,7 +94,12 @@ tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`
 - Välisõhu seire: jaama tüüp (linn/liiklus/taust) ja mõõtmise samm tabelis puuduvad; plii µg/m³ märgisega read on tõenäoliselt ng/m³ (ühiku märgistus tuleb andmeomanikul kinnitada); ppbv read on välja jäetud.
 - Lindude indeks: lihtsustatud ahelindeks punktloendustest; ekspert peab kinnitama meetodi (TRIM vs ahelindeks), punktide valiku, liigivaliku ja äärmuslike liikide (nt piiritaja, aed-roolind) käsitluse.
 - Suurkiskjad: jahipiirkondade vaatlustabelis muutub aruandluse struktuur (aruandvaid piirkondi sadadest üheni, indikaatorid ainult mõnel aastal); vaja meetodi kirjeldust ja struktuurimuutuste selgitust Keskkonnaagentuurilt.
-- Metsa bilanss: tagavara muutus 2019–2024 on umbes 10 mln m³ aastas (±2,2) väiksem kui juurdekasv miinus raie. Kas juurdekasv on bruto ja kas looduslik suremus on eraldi? Enne vastust graafikut ei avaldata.
+- Metsa bilanss: tagavara muutus 2019–2024 on umbes 10 mln m³ aastas (±2,2) väiksem kui juurdekasv miinus raie. Kas juurdekasv on bruto ja kas looduslik suremus on eraldi? Eraldi bilansigraafikut enne vastust ei avaldata;
+  juurdekasvu ja raie graafik ütleb alates 2026-12-23, et need arvud ei klapi (2015–2024: +49 ja −31 mln m³).
+- Kaitsealade pindala: vööndid on analüüsist välja jäetud, kuid graafik tuleb tagasi alles pärast käsku
+  `uv run python refresh.py nature --run`. Siis võrdle rahvusparkide pindala ametlikuga (244 754 ha koos merega).
+- Rangelt kaitstav mets kasvas 11% → 20% metsamaast (2014 → 2024). Eksperdilt: kui palju on sellest ümberliigitamine?
+- Natura elupaikade hinnang on 2010 → 2026 90% juhtudest sama. Eksperdilt: kas hinnanguid on vahepeal uuendatud?
 - Korela jaama jõetemperatuur nihkub 2017 (jaam on jõgede soojenemise graafikust välja jäetud); põhjus vajab hüdroloogi selgitust.
 - Soojatoodangu hüpped 2003 ja 2018 ei ole ilmaga seletatavad (sirgest välja jäetud); vajab Statistikaameti selgitust.
 - Litsentsid: Statistikaameti ja Eurostati tingimused on loetud otsingutulemusest, mitte lehelt; KAUR-i litsents on „reeglina“ CC BY 4.0, andmestikuti kinnitamata.

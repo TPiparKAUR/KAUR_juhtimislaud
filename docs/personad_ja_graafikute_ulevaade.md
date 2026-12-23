@@ -33,9 +33,9 @@ Skaala: **Kindel** = kontrollitud andmete või testidega; **Eeldus** = lehel mä
 | Trend aastaajati (forest) | kus soojenemine on eristatav? | **Kindel:** Theil–Sen ja ploki-bootstrap testitud. Kokkuvõte ütleb: kevad ja sügis eristatavad, talv ja suvi mitte | keskmine | 35 aastat; talve suur kõikumine; vahemik laiem kui lugeja intuitsioon |
 | Kuu × aasta soojuskaart | millal toimus soojenemine? | **Kindel:** riigi keskmine ≥ 5 jaamaga | kõrge | skaala ±5 °C kärbitud |
 | Jaamade trendid | kas ühtlane? | **Kindel:** 20/20 jaama positiivne ja eristatav; vahemikud jaama kaupa | keskmine | ruumiline paiknemine puudub (pole kaarti) |
-| Sademed % normist (tulbad, forest) | muutub sademete hulk? | **Kindel:** summade suhe, mitte kuusuhete keskmine; trend ei ole eristatav | keskmine | gabariidi alamõõtmine (märgitud); jaamad ≠ ühtlane võrk |
-| Äärmusnäitajad (6 paneeli) | kas külmapäevad/kuumapäevad/sademed muutuvad? | **Kindel:** FD eristatav; HD30, TR20 ei ole eristatavad; medianist keskmiseks parandatud | keskmine | harvad sündmused on diskreetsed; lühike rida |
-| Andmete katvus | kus on lüngad? | **Kindel:** kuude arv jaama-aasta kohta | keskmine | puuduvad jaamade nihked/ümberpaigutused (andmetes ei ole) |
+| Sademed % normist | muutub sademete hulk? | **Kindel:** summade suhe, mitte kuusuhete keskmine; ei aastas ega üheski aastaajas kindlat muutust | keskmine | tuule ja lume tõttu jääb osa sademetest mõõtmata (märgitud) |
+| Külma-, suve- ja kuumapäevad, suurim ööpäevane sadu | kas neid on rohkem või vähem? | **Kindel:** külmapäevad −8,5 kümnendis (−14,2…−3,6); teistel kindlat muutust ei ole. Jääpäevad ja troopilised ööd eemaldati 23.12.2026 | keskmine | harvad sündmused; lühike rida |
+| Andmete katvus | – | **Eemaldatud 23.12.2026:** 4 jaama 25-st alustas pärast 1991. aastat, see on nüüd meetodi tekstis | – | – |
 
 ### Hüdroloogia (`vesi`)
 
@@ -65,10 +65,10 @@ Allikas: SMI arvutustulemused (`f_smi_tulemused`, 332 433 rida, 1999–2024), ig
 
 | Graafik | Küsimus | Faktikontroll | Tihedus | Teadaolevad nõrkused |
 |---|---|---|---|---|
-| Metsamaa pindala, tagavara, hektaritagavara (veavahemikuga) | kui palju mets on ja kas see muutub? | **Kindel:** read valitakse tabeli, näitaja ja täpse klassifikaatorikombinatsiooni järgi; puuliikide, omandirühmade ja majanduskategooriate summa = 100,0% kogusummast. **Eeldus:** ühikud (tuhat ha, tuhat m³) tuletatud suurusjärgust; viga = 95% poolvahemik (Mets 2021, lk 17, 124), andmebaasi `usaldusnivoo` on 0 | kõrge | periood 5 a: järjestikused aastad ei ole sõltumatud |
-| Juurdekasv ja raie | kas raiutakse rohkem kui kasvab? | **Eeldus:** SMI raie, mitte raiedokumentide statistika; juurdekasvu definitsioon kinnitamata; suhte viga ligikaudne | keskmine | ei võrdu ametliku raiestatistikaga |
-| Struktuur (puuliik, omand, majanduskategooria, vanus) | kuidas on mets jaotunud? | **Kindel:** summad tiilivad kogusumma; **Lahtine:** vanuseklassid (vaata allpool) | keskmine | vanuseklassid kahes skeemis (10 ja 20 a) samas klassifikaatoris |
-| Maakonnad | kus on tagavara suurem? | **Kindel:** ±-vahemikud kuvatud | keskmine | väikeste rühmade viga suur (hinnangute 11% on ebatäpsemad kui ±50%) |
+| Tagavara (veavahemikuga) | kas metsa on rohkem või vähem? | **Kindel:** 490 → 453 mln m³ (2017 → 2024), suurem kui viga; puuliikide, omanike ja majandamisrühmade summa = 100,0%. **Eeldus:** ühikud; viga = 95% poolvahemik. Pindala, hektaritagavara ja omand on nüüd tekstis | kõrge | periood 5 a: järjestikused aastad ei ole sõltumatud |
+| Juurdekasv ja raie | kas raiutakse rohkem kui kasvab? | **Lahtine:** 2015–2024 juurdekasv miinus raie = +49 mln m³, tagavara −31 mln m³. Leht ütleb vastuolu välja; põhjus vajab eksperti | keskmine | ei võrdu ametliku raiestatistikaga |
+| Puuliik, vanus, majandatav ja kaitstav mets | mis metsas muutus? | **Kindel:** võrdlus 2014 → 2024, muutus nimetatakse ainult siis, kui see ületab vea | keskmine | rangelt kaitstava metsa kasv võib osalt olla ümberliigitamine |
+| Maakonnad | kas tagavara vähenes kõikjal? | **Kindel:** kõigis 15 maakonnas rohkem kui viga (Tartu veapiiril) | keskmine | väikeste rühmade viga suur |
 | Surnud puit | kui palju on kõdupuitu? | **Eeldus:** püsti + lamapuit liidetud ligikaudse veaga | madal | viga suur |
 
 **Puänt (peamine sõnum) kõigil graafikutel.** Iga graafik algab lausega, mille arvud on arvutatud andmetest
@@ -150,7 +150,10 @@ registris, 7041 seisundirida). Puänt-sõnumid tulevad andmetest; koondhinnangu 
 Allikas: f_alad, f_rahvalad, f_rahvalad_elupaikstat, f_rahvalad_lkohtstat, f_lkohad, f_vepid (ilma
 koordinaatide ja vabatekstita). Tegu on registritega, mitte seirega.
 
-- Kaitsealade pindalad kattuvad (vööndid, püsielupaigad), seega tüüpide vahel ei liideta.
+- **Viga, parandatud 2026-12-23:** registris on kaitseala ja selle vööndid eraldi kirjed ja meie pindala liitis mõlemad.
+  Rahvuspargid said 262 kirjet ja 534 tuhat ha, ametlikult (EUNIS/CDDA) on neid 6 ja 244 754 ha. Analüüs jätab vööndid
+  nüüd välja; graafik on lehelt peidus, kuni loodusandmed uuendatakse.
+- Eri liiki kaitsealade pindalad võivad kattuda, seega tüüpide vahel ei liideta.
 - Natura elupaikade säilimisklass 2010 -> 2026 samas alas: 90% muutumata (138 paranes, 141 halvenes, n=2851);
   hinnang ei näita suunda.
 - Vääriselupaikade registreerimine toimus kampaaniatena (2000-2001, 2018-2022); registreeritud arv ei ole
@@ -161,9 +164,9 @@ koordinaatide ja vabatekstita). Tegu on registritega, mitte seirega.
 
 ## Muld (seiretabel, päris andmetega)
 
-Graafikud: pH, orgaaniline süsinik/huumus, toitained, raskmetallid perioodide kaupa (mediaan, p10–p90) ning
-meetodite loetelu. Puänt on andmetest tuletatud ja märgib meetodimuutust; paarisvõrdlus puudub, kui korduvaid
-proovialasid on alla 20. Ülevaatamata valdkonnaekspertide poolt.
+Graafikud: pH, orgaaniline süsinik ja metallid (valikuga) viie aasta kaupa, mediaan ja vahemik, kuhu jääb 80% proovidest.
+Leht ütleb, et muutust hinnata ei saa. Põhjus on proovikohtade vahetumine; süsinikul ei ole põhjus meetod, nagu varem
+kirjas oli (1750 väärtust 1919-st on sama Dumas' meetodiga). Valdkonnaeksperdi ülevaatuseta.
 
 ## Välisõhu kvaliteet (seiretabel, päris andmetega)
 

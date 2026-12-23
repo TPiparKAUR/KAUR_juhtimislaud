@@ -95,7 +95,7 @@ workbook = "Keskkonnalevaade-Liigid-Liikideseisund"
 teema = "liigid"
 meie = "puudub"
 andmed = "teadmata"
-markus = "Seiretabelis on liikide kohta ridu (liikide arv aastas), kuid liikide seisundi hinnang (nt EL aruandlus) ei ole selles tabelis tuvastatud."
+markus = "Seiretabelis on liikide kohta ridu, kuid liikide seisundi hinnang (nt EL aruandlus) ei ole selles tabelis tuvastatud."
 
 [[vaade]]
 workbook = "Keskkonnalevaade-Liigid-Punasenimestikuliigid"
@@ -151,7 +151,7 @@ workbook = "Keskkonnalevaade-Maahive-PllumuldadePh"
 teema = "muld-ja-maahoive"
 meie = "osaliselt"
 andmed = "API:f_keskkonnaseire"
-markus = "Mulla pH perioodide mediaanid mullaseire andmetest (kaarti ei ole); meetod muutus 2018."
+markus = "Mulla pH perioodide mediaanid mullaseire andmetest (kaarti ei ole); proovikohad vahetuvad."
 
 [[vaade]]
 workbook = "Keskkonnalevaade-Maahive-Mahepllumajanduseosakaal"
@@ -376,7 +376,7 @@ workbook = "Keskkonnalevaade-Mets-Kaitstavmets"
 teema = "mets"
 meie = "osaliselt"
 andmed = "API:f_alad"
-markus = "Kaitstav mets: meil kaitsealad ja vääriselupaigad, mitte metsamaa osakaal."
+markus = "Rangelt kaitstava metsa osakaal metsamaast metsainventuuri järgi ja vääriselupaigad; mitte õiguslik kaitse."
 
 [[vaade]]
 workbook = "Eestikeskminesademetesumma"

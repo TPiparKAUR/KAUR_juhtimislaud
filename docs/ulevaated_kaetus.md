@@ -38,7 +38,7 @@ Genereeritud `analyse_ulevaated.py` poolt failidest `data/ulevaate_kaetus.toml` 
 | Jäätmed | Keskkonnaülevaade - Jäätmed - Olmejäätmed | 284 | olemas | API:f_jaatmeliikumine_fix_riik | Olmejäätmete (peatükk 20) vood 2004-2025 ja suurimad liigid; olmejäätmete ametlik määratlus võib erineda peatükist 20. |
 | Jäätmed | Jäätmearuandlus_KKP jäätmete teemalehtede valdkonnad_Ehitus - lammutusjäätmed | 260 | olemas | API:f_jaatmeliikumine_fix_riik | Ehitus- ja lammutusjäätmed on peatükk 17 jäätmetekke graafikul. |
 | Jäätmed | Keskkonnaülevaade - Jäätmed - Kogujäätme teke valdkonniti | 252 | olemas | API:f_jaatmeliikumine_fix_riik | Teke peatükkide kaupa. |
-| Liigid | Keskkonnaülevaade - Liigid - Liikide seisund | 785 | puudub | teadmata | Seiretabelis on liikide kohta ridu (liikide arv aastas), kuid liikide seisundi hinnang (nt EL aruandlus) ei ole selles tabelis tuvastatud. |
+| Liigid | Keskkonnaülevaade - Liigid - Liikide seisund | 785 | puudub | teadmata | Seiretabelis on liikide kohta ridu, kuid liikide seisundi hinnang (nt EL aruandlus) ei ole selles tabelis tuvastatud. |
 | Liigid | Keskkonnaülevaade - Liigid - Lindude indeks | 649 | osaliselt | API:f_keskkonnaseire | Esialgne haudelinnustiku koondindeks punktloendustest (lihtsustatud ahelindeks, mitte TRIM ega ametlik indeks); ekspert peab meetodi kinnitama. |
 | Liigid | Keskkonnaülevaade - Liigid - Punase nimestiku liigid | 631 | puudub | teadmata | Punane nimestik; API-s ei ole tuvastatud. |
 | Liigid | Keskkonnaülevaade - Liigid - Suurkiskjate arvukus | 562 | puudub | API:f_keskkonnaseire | Seiretabelis on jahipiirkondade vaatlusaruanded, kuid aruandluse struktuur muutub aastate vahel nii tugevalt (aruandvaid piirkondi sadadest üheni), et arvukust ega trendi ei saa hinnata; lehel on ainult aruandluse struktuur. |
@@ -46,9 +46,9 @@ Genereeritud `analyse_ulevaated.py` poolt failidest `data/ulevaate_kaetus.toml` 
 | Mets | Keskkonnaülevaade - Mets - Lehtpuu_Okaspuu | 400 | olemas | API:f_smi_tulemused | Puuliigid (tagavara enamuspuuliigi järgi). |
 | Mets | Keskkonnaülevaade - Mets - Üraskid | 391 | puudub | teadmata | Kuuse-kooreüraskid (metsakaitse seire). |
 | Mets | Keskkonnaülevaade - Mets - Raiemahud | 346 | osaliselt | API:f_smi_tulemused | Meil SMI raiehinnang; ametlik raiestatistika on teine allikas. |
-| Mets | Keskkonnaülevaade - Mets - Kaitstav mets | 283 | osaliselt | API:f_alad | Kaitstav mets: meil kaitsealad ja vääriselupaigad, mitte metsamaa osakaal. |
+| Mets | Keskkonnaülevaade - Mets - Kaitstav mets | 283 | osaliselt | API:f_alad | Rangelt kaitstava metsa osakaal metsamaast metsainventuuri järgi ja vääriselupaigad; mitte õiguslik kaitse. |
 | Muld ja maahõive | Keskkonnaülevaade - Maahõive - Maahõive | 296 | puudub | väline | Maahõive jaotus. |
-| Muld ja maahõive | Keskkonnaülevaade - Maahõive - Põllumuldade Ph | 202 | osaliselt | API:f_keskkonnaseire | Mulla pH perioodide mediaanid mullaseire andmetest (kaarti ei ole); meetod muutus 2018. |
+| Muld ja maahõive | Keskkonnaülevaade - Maahõive - Põllumuldade Ph | 202 | osaliselt | API:f_keskkonnaseire | Mulla pH perioodide mediaanid mullaseire andmetest (kaarti ei ole); proovikohad vahetuvad. |
 | Muld ja maahõive | Keskkonnaülevaade - Maahõive - Mahepõllumajanduse osakaal | 178 | puudub | väline | Mahepõllumajandusmaa osakaal (PRIA/Statistikaamet). |
 | Ökosüsteemid | Rohemõõdikud - Elurikkus - detail - elurikkus - Loodusdirektiivi elupaigatüüpide seisund Eestis ja Euroopa Liidus | 497 | osaliselt | API:f_rahvalad_elupaikstat | Meil Natura SDF ala-taseme hinnang; EL elupaigatüüpide aruande seisund puudub. |
 | Ökosüsteemid | Keskkonnaülevaade - Ökosüsteemid - Öko hüved ja sidusus | 264 | puudub | teadmata | Ökosüsteemiteenused vs sidusus. |

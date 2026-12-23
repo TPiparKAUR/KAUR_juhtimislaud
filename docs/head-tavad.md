@@ -69,7 +69,23 @@ kui sellel on põhjendus.
 - **Esimese ja viimase aasta asemel võrdle kolme aasta keskmisi.** Põhjus: NO₂ „6,5 → 5,1“ oli kahe üksiku aasta vahe,
   kolme aasta keskmised on 6,0 ja 6,1.
 
+- **Võrdle registri summat ühe ametliku arvuga enne avaldamist.** Põhjus: leht näitas 262 rahvusparki, kuigi neid on kuus;
+  register hoiab ala ja selle vööndeid eraldi ridadena ning summa luges sama maa mitu korda.
+- **Kui kaks graafikut räägivad teineteisele vastu, ütle seda lehel.** Põhjus: raie oli 72% juurdekasvust, kuid tagavara
+  vähenes; ilma selgituseta loeb lugeja sellest, et metsa tuleb juurde.
+- **Põhjendus, miks muutust ei hinnata, peab samuti andmetest tulema.** Põhjus: mulla süsiniku juures süüdistasime meetodit,
+  kuid meetod oli sama ja vahetusid proovikohad.
+
 ## Arendusvoorude logi
+
+### 2026-12-23: metsa, kliima, liikide, ökosüsteemide ja mulla lehe ülevaatus
+
+- **Mis tehti:** 44 graafikust sai 26: mets 14 → 9, kliima 13 → 9, liigid 9 → 3, ökosüsteemid 5 → 2, muld 3 → 3. Iga leht on
+  eraldi commit. Lühendid ja sõnad „eristatav“, „veapiir“ ja „paaritatud“ on asendatud tavaliste sõnadega.
+- **Mis toimis:** tulemusfaili arvude lugemine enne tekstide muutmist leidis kaitsealade topeltloendamise, metsa arvude
+  vastuolu ja vale põhjenduse mulla juures; testid leidsid avalehe katkise lingi.
+- **Mis ei toiminud:** kaitsealade pindala viga oli lehel oktoobrist saadik, sest summat ei võrreldud ühegi ametliku arvuga.
+- **Järgmisel korral teisiti:** pane iga uue registrianalüüsi juurde üks ametlik võrdlusarv ja selle allikas.
 
 ### 2026-12-22: välisõhu lehe ülevaatus
 
