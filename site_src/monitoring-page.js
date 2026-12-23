@@ -13,6 +13,15 @@ window.KaurCharts.mount('monitoring', (d) => {
   const first = (a) => a[0], last = (a) => a[a.length - 1];
 
   const lines = C.lines;
+  /* Soil: five-year periods with at least 20 plots; band = 10th to 90th percentile of samples. */
+  const span = (r) => r.period.replace('-', '–');
+  const soilRows = (key) => (((d.soil || {}).indicators || {})[key] || { periods: [] }).periods.filter((r) => r.plots >= 20);
+  const soilBand = (host, key, o) => {
+    const rows = soilRows(key);
+    if (!rows.length) { host.innerHTML = '<p class="viz-note">Proovikohti on liiga vähe, et graafikut näidata.</p>'; return null; }
+    C.bandLine(host, { ...o, label: 'Mediaan', bandLabel: '80% proovidest', nHead: 'Proovikohti', step: 5, years: rows.map((r) => ({ year: +r.period.slice(0, 4) + 2, label: span(r), pct: r.median, lo: r.p10, hi: r.p90, n: r.plots })) });
+    return last(rows);
+  };
   /* Mehlich III extracts only the plant-available part; a median over it and total content has no meaning. */
   const mixedExtraction = (ind) => { const ms = (ind.methods || []).map((m) => m.analyys_meetod_nimi || ''); return ms.some((m) => m.includes('Mehlich')) && ms.some((m) => m && !m.includes('Mehlich')); };
   const mean = (rows, f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
@@ -69,52 +78,39 @@ window.KaurCharts.mount('monitoring', (d) => {
     },
     sfindings(host) {
       const so = d.soil; if (!so) { host.innerHTML = '<p class="viz-note">Mullaseire andmeid ei ole.</p>'; return; }
-      const I = so.indicators, li = [];
-      li.push(`<li><b>Mida see on:</b> riikliku mullaseire (KESE) mulla (A-horisont ja muud proovid) mõõtmised alates 2002: ${fmt(so.checks.rows, 0)} väärtust ${fmt(so.checks.plots, 0)} proovialalt. Perioodid on 5-aastased ja proovialad ei ole perioodide vahel samad, seega perioodide mediaane ei tõlgendata trendina; muutust hinnatakse ainult proovialadel, mida on mõõdetud nii esimeses kui viimases perioodis (paaritatud). Normide ja sihttasemetega võrdlust ei ole tehtud.</li>`);
-      const pr = (n) => I[n] && I[n].paired;
-      for (const [n, u, dec] of [['pH', '', 2], ['Orgaaniline süsinik', '% KA', 2]]) {
-        const p = pr(n); if (p) li.push(`<li><b>${n}:</b> samal ${fmt(p.plots, 0)} proovialal ${p.from} → ${p.to}: mediaan ${fmt(p.median_first, dec)} → ${fmt(p.median_last, dec)} ${u}; mediaanmuutus ${sgn(p.median_change, dec)}, kasvas ${fmt(100 * p.share_increased, 0)}% proovialadest.</li>`);
-      }
-      const metals = ['Vask', 'Tsink', 'Plii', 'Kaadmium', 'Kroom', 'Nikkel', 'Elavhõbe', 'Arseen'].filter((m) => I[m] && !mixedExtraction(I[m]));
-      if (metals.length) li.push(`<li><b>Metallid (mg/kg kuivaines):</b> ${metals.map((m) => `${m.toLowerCase()} mediaan ${fmt(last(I[m].periods).median, 2)} (${last(I[m].periods).period}, ${fmt(last(I[m].periods).samples, 0)} proovi)`).join('; ')}.${I.Tsink && mixedExtraction(I.Tsink) ? ' Tsinki ei esitata, sest osa proove on määratud Mehlich III meetodiga (omastatav osa), osa kogusisaldusena.' : ''}</li>`);
-      const changed = Object.keys(I).filter((n) => (I[n].methods || []).filter((m) => m.rows >= 100).length > 1);
-      if (changed.length) li.push(`<li><b>Meetodimuutus:</b> näitajate ${changed.map((n) => n.toLowerCase()).join(', ')} määramismeetod on perioodide vahel muutunud (nt pH KCl-meetod → ISO 10390 2018, fosfor Egner-Riehm → Mehlich III); perioodid ei ole seetõttu otse võrreldavad ja meetodid on iga graafiku märkuses.</li>`);
-      host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
+      host.innerHTML = `<ul class="findings"><li><b>Mida seire näitab:</b> milline on muld proovikohtades. Andmetes on ${fmt(so.checks.rows, 0)} mõõtmist ${fmt(so.checks.plots, 0)} proovikohast alates 2002. aastast.</li>
+        <li><b>Mida see ei näita:</b> kas muld on muutunud. Eri aastatel on proove võetud eri kohtadest ja osa labori meetodeid on vahetunud.</li></ul>`;
     },
     sph(host) {
-      const so = d.soil; if (!so || !so.indicators.pH) return;
-      const pl = so.indicators.pH.periods.filter((r) => r.plots >= 20);
-      const mk = (label, color, f) => ({ label, color, data: pl.map((r) => ({ year: +r.period.slice(0, 4) + 2, value: f(r), n: r.samples, extra: `${r.period}: ${fmt(r.samples, 0)} proovi, ${fmt(r.plots, 0)} prooviala` })) });
-      lines(host, { title: 'Mulla pH (mullaseire)', subtitle: 'Perioodi mediaan ning 10. ja 90. protsentiil (pH ühikuta); iga punkt on 5-aastane periood.', unit: '', dec: 2, axisDec: 1, nName: 'proove', series: [mk('Mediaan', SLOTS[0], (r) => r.median), mk('10. protsentiil', SLOTS[2], (r) => r.p10), mk('90. protsentiil', SLOTS[1], (r) => r.p90)], note: `Proovialad ei ole perioodide vahel samad; pH väärtused väljaspool 2-10 on välja jäetud (andmevead). Meetodid: ${so.indicators.pH.methods.map((m) => `${m.analyys_meetod_nimi || 'märkimata'} (${m.first_year}–${m.last_year})`).join('; ')}; meetod muutus perioodide vahel.` });
-      const a = first(pl), b = last(pl), p = so.indicators.pH.paired;
-      C.punch(host, `Mulla pH mediaan on ${fmt(a.median, 1)} (${a.period}) ja ${fmt(b.median, 1)} (${b.period}); ${p ? `samadel ${fmt(p.plots, 0)} proovialadel on mediaanmuutus ${sgn(p.median_change, 2)} ja ${fmt(100 * p.share_increased, 0)}% proovialadel pH kasvas` : 'paaritatud võrdlust ei saa teha'}; perioodide erinevus võib tuleneda proovialade koosseisust.`);
+      const r = soilBand(host, 'pH', { title: 'Mulla pH', subtitle: 'Proovide mediaan viie aasta kaupa. Mida väiksem pH, seda happelisem muld.', unit: '', dec: 1, axisDec: 1, from: 4,
+        note: 'Alates 2018. aastast on labori meetod andmetes teisiti märgitud. Kas mõõtmisviis ka muutus, on kinnitamata. Telg ei alga nullist.' });
+      if (r) C.punch(host, `Pooltes proovides oli mulla pH alla ${fmt(r.median, 1)}, kümnendikus alla ${fmt(r.p10, 1)} (${span(r)}).`);
     },
     sorg(host) {
-      const so = d.soil; if (!so || !so.indicators['Orgaaniline süsinik']) return;
-      const I = so.indicators['Orgaaniline süsinik'], pl = I.periods.filter((r) => r.plots >= 20);
-      const mk = (label, color, f) => ({ label, color, data: pl.map((r) => ({ year: +r.period.slice(0, 4) + 2, value: f(r), n: r.samples, extra: `${r.period}: ${fmt(r.samples, 0)} proovi, ${fmt(r.plots, 0)} prooviala` })) });
-      lines(host, { title: 'Mulla orgaaniline süsinik (mullaseire)', subtitle: '% kuivaines; perioodi mediaan ning 10. ja 90. protsentiil.', unit: '%', dec: 2, axisDec: 1, nName: 'proove', series: [mk('Mediaan', SLOTS[0], (r) => r.median), mk('10. protsentiil', SLOTS[2], (r) => r.p10), mk('90. protsentiil', SLOTS[1], (r) => r.p90)], note: `Proovialad ei ole perioodide vahel samad; huumus ja orgaaniline süsinik on eri näitajad. Meetodid: ${I.methods.map((m) => `${m.analyys_meetod_nimi || 'märkimata'} (${m.first_year}–${m.last_year})`).join('; ')}; meetod muutus aastate vahel.` });
-      const a = first(pl), b = last(pl), p = I.paired;
-      C.punch(host, `Orgaanilise süsiniku mediaan on ${fmt(a.median, 2)}% (${a.period}) ja ${fmt(b.median, 2)}% (${b.period}); ${p ? `samadel ${fmt(p.plots, 0)} proovialadel on mediaanmuutus ${sgn(p.median_change, 2)} protsendipunkti` : 'paaritatud võrdlust ei saa teha'}; erinevus perioodide vahel võib tuleneda proovialade koosseisust.`);
+      const r = soilBand(host, 'Orgaaniline süsinik', { title: 'Orgaaniline süsinik mullas', subtitle: 'Proovide mediaan viie aasta kaupa, % kuivast mullast.', unit: '%', dec: 1, axisDec: 0,
+        note: 'Mediaani tõus ei tõenda, et süsinikku on mulda juurde tulnud: proovikohad ei ole samad.' });
+      if (r) C.punch(host, `Pooltes proovides oli orgaanilist süsinikku üle ${fmt(r.median, 1)}% (${span(r)}). Muutust ajas ei saa hinnata, sest proovikohad vahetuvad.`);
     },
     smetals(host) {
       const so = d.soil; if (!so) return;
-      const names = ['Vask', 'Tsink', 'Plii', 'Kaadmium', 'Kroom', 'Nikkel', 'Elavhõbe', 'Arseen'].filter((m) => so.indicators[m]);
+      const names = ['Plii', 'Kaadmium', 'Elavhõbe', 'Kroom', 'Nikkel', 'Arseen', 'Vask', 'Tsink'].filter((m) => so.indicators[m] && soilRows(m).length && !mixedExtraction(so.indicators[m]));
       if (!names.length) return;
-      C.selectable(host, names.map((n) => ({ value: n, text: n })), names[0], 'Element:', (holder, key) => {
-        const I = so.indicators[key], pl = I.periods.filter((r) => r.plots >= 20);
-        if (!pl.length) { holder.innerHTML = `<p class="viz-note">${key}: ühelgi perioodil ei ole vähemalt 20 prooviala.</p>`; return; }
-        const mk = (label, color, f) => ({ label, color, data: pl.map((r) => ({ year: +r.period.slice(0, 4) + 2, value: f(r), n: r.samples, extra: `${r.period}: ${fmt(r.samples, 0)} proovi, ${fmt(r.plots, 0)} prooviala, alla määramispiiri ${r.below_loq_mark}` })) });
-        lines(holder, { title: `${key} mullas (mullaseire)`, subtitle: 'mg/kg kuivaines; perioodi mediaan ja 90. protsentiil.', unit: 'mg/kg', dec: 2, axisDec: 1, nName: 'proove', series: [mk('Mediaan', SLOTS[0], (r) => r.median), mk('90. protsentiil', SLOTS[1], (r) => r.p90)], note: 'Ühikud on teisendatud mg/kg kuivaines (ppm = mg/kg; µg/kg ja ppb ÷ 1000). Väärtus võib olla kogusisaldus või taimedele kättesaadav osa (meetodid: ' + (I.methods.map((m) => `${m.analyys_meetod_nimi || 'meetod märkimata'} (${m.first_year}–${m.last_year})`).join('; ') || 'ei ole märgitud') + '); fraktsioon on kinnitamata ja elementide vahel võrreldamatu. Piirväärtustega võrdlust ei ole tehtud. Proovialad ei ole perioodide vahel samad.' });
-        if (pl.length) { const a = first(pl), b = last(pl), p = I.paired; C.punch(holder, `${key}: mediaan ${fmt(a.median, 2)} mg/kg (${a.period}) ja ${fmt(b.median, 2)} (${b.period}); 90. protsentiil ${fmt(b.p90, 1)}; ${p ? `samadel ${fmt(p.plots, 0)} proovialadel on mediaanmuutus ${sgn(p.median_change, 2)} mg/kg` : 'paaritatud võrdlust ei saa teha'}; piirväärtustega ei ole võrreldud.`); }
+      C.selectable(host, names.map((n) => ({ value: n, text: n })), names[0], 'Metall:', (holder, key) => {
+        const I = so.indicators[key], small = Math.max(...soilRows(key).map((r) => r.median)) < 1, dec = small ? 3 : 1;
+        const labs = I.methods.filter((m) => m.analyys_meetod_nimi && m.rows > 5).length > 1;
+        const r = soilBand(holder, key, { title: `${key} mullas`, subtitle: 'Proovide mediaan viie aasta kaupa, mg kilogrammis kuivas mullas.', unit: 'mg/kg', dec, axisDec: small ? 2 : 0,
+          note: 'Piirväärtustega ei ole võrreldud. Osa meetodeid mõõdab ainult taimedele kättesaadavat osa, seepärast ei saa metalle omavahel võrrelda.' });
+        C.punch(holder, `${key}: pooltes proovides alla ${fmt(r.median, dec)} mg/kg (${span(r)}, ${fmt(r.plots, 0)} proovikohta). Muutust ajas ei saa hinnata, sest ${labs ? 'labori meetod ja proovikohad on vahetunud' : 'proovikohad vahetuvad'}.`);
       });
     },
     smethods(host) {
       const so = d.soil; if (!so) return;
-      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee), keskkonnaseire tabel (KESE), mullaseire programm; mõõdetud või laboris määratud väärtused (mitte hinnangud ega mudelid).</p>
-        <p><b>Tõlgendus (kinnitamata):</b> ${so.meta.interpretation.join(' ')}</p>
-        <p><b>Piirangud:</b> proovialad ei ole perioodide vahel samad, proovivõtusügavus ja horisont erinevad (andmeväljad on enamasti täitmata); põllumuld ja muud mullaseire alad pole siin eristatud; metaboolsed näitajad, normid ja tõlgendus vajavad pedoloogi kinnitust. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
+      const zinc = so.indicators.Tsink && mixedExtraction(so.indicators.Tsink) ? ' Tsinki ei näita, sest osa proovidest mõõdeti kogusisaldust, osast ainult taimedele kättesaadavat osa.' : '';
+      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaeksperdi ülevaatuseta</span>
+        <p><b>Andmed:</b> Keskkonnaagentuuri avaandmed, riikliku keskkonnaseire mullaseire labori tulemused.</p>
+        <p><b>Graafikud:</b> joon on proovide mediaan. Värviline ala näitab, millisesse vahemikku jäi 80% proovidest. Viieaastane periood on näidatud, kui proovikohti on vähemalt 20.</p>
+        <p><b>Meetodid:</b> kontsentratsioonid on teisendatud ühikusse mg/kg. pH väärtused alla 2 ja üle 10 on välja jäetud kui vead.${zinc}</p>
+        <p><b>Piirangud:</b> proovi sügavus on enamasti märkimata ja põllumulda ei ole muust mullast eristatud. Proovikohad ei esinda kogu Eestit. Andmed on koondatud ${d.meta.generated_utc.slice(0, 10)}.</p></div>`;
     },
     bindex(host) {
       const b = d.birds; if (!b) return;

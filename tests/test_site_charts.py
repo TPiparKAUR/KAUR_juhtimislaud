@@ -531,6 +531,17 @@ def test_double_counted_protected_areas_are_not_drawn(browser: Browser, site: st
 
 
 @pytest.mark.browser
+def test_soil_medians_of_different_plots_are_not_a_trend(browser: Browser, site: str) -> None:
+    js = """const i = d.soil.indicators, any = Object.values(i)[0];
+      any.periods.forEach((r) => { r.plots = 50; });
+      i['Orgaaniline süsinik'] = any;"""
+    text = punch_with(
+        browser, site, "muld-ja-maahoive.html", "monitoring", js, "[data-monitoring=sorg]"
+    )
+    assert "ei saa hinnata" in text and "80% proovidest" in text
+
+
+@pytest.mark.browser
 def test_fuel_jump_in_the_last_year_is_flagged(browser: Browser, site: str) -> None:
     """A tenfold jump of one fuel must not become the headline of the chart."""
     sel = "[data-energy=hfuel] .viz-punch"

@@ -224,10 +224,10 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
         (
             "monitoring",
             [
-                ("sfindings", "Mullaseire: peamised tulemused"),
-                ("sph", ""),
-                ("sorg", ""),
-                ("smetals", ""),
+                ("sfindings", "Muld lühidalt"),
+                ("sph", "Mulla happesus"),
+                ("sorg", "Orgaaniline süsinik"),
+                ("smetals", "Metallid mullas"),
                 ("smethods", ""),
             ],
         ),

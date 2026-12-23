@@ -287,8 +287,8 @@ def soil(res: Results) -> list[Indicator]:
         Indicator(
             f"{num(r['median'], 1)}%",
             f"orgaanilist süsinikku mullas (mediaan), {r['period'].replace('-', chr(0x2013))}",
-            f"{num(r['plots'])} prooviala; muutust ei hinnata, sest meetod on vahetunud",
-            "monitoring-sfindings",
+            f"{num(r['plots'])} prooviala; muutust ei hinnata, sest proovikohad vahetuvad",
+            "monitoring-sorg",
         )
     ]
 
