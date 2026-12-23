@@ -16,7 +16,7 @@
     const rows = years.map((y) => [String(y), ...o.series.flatMap((s) => { const r = s.data.find((x) => x.year === y); return r ? [fmt(r.value, o.dec), pct(r.err)] : ['–', '–']; })]);
     const stage = frame(host, {
       title: o.title, subtitle: o.subtitle,
-      legend: [...o.series.map((s) => ['dot', s.color, s.label]), ['band', GREY, 'suhteline viga (±, 95%, eeldatud)']],
+      legend: [...o.series.map((s) => ['dot', s.color, s.label]), ['band', GREY, 'hinnangu viga (95%, eeldatud)']],
       table: { head: ['Aasta', ...o.series.flatMap((s) => [`${s.label} (${o.unit})`, `${s.label}: viga`])], rows }, note: o.note,
     });
     responsive(stage, (box, w) => {
@@ -46,7 +46,7 @@
     const rows = o.cats.map((c) => [c.label, ...c.points.flatMap((p) => [fmt(p.value, o.dec), pct(p.err)])]);
     const stage = frame(host, {
       title: o.title, subtitle: o.subtitle,
-      legend: [...names.map((n) => ['box', n.color, n.name]), ['whisk', 'var(--ink-2)', 'viga (±, 95%, eeldatud)']],
+      legend: [...names.map((n) => ['box', n.color, n.name]), ['whisk', 'var(--ink-2)', 'hinnangu viga (95%, eeldatud)']],
       table: { head: ['', ...names.flatMap((n) => [`${n.name} (${o.unit})`, `${n.name}: viga`])], rows }, note: o.note,
     });
     responsive(stage, (box, w) => {

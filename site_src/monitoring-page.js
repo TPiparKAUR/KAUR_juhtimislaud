@@ -63,30 +63,15 @@ window.KaurCharts.mount('monitoring', (d) => {
   };
 
   const builders = {
-    mcfindings(host) {
-      const all = cr.all, l = last(all), f = first(all), ex = extremes(all);
-      const li = [];
-      li.push(`<li><b>Mida see on:</b> riikliku metsaseire (KESE) puude võra okka-/lehekao hinnangud ${f.year}–${l.year}: ${fmt(cr.checks.rows, 0)} hinnangut, ${fmt(l.plots, 0)} prooviala (${l.year}). Hinnang on tabelis <b>klassina</b> (nt „>20-25%“), mitte arvuna; klassi esindab ülempiir. Kahjustusklassid on ICP Forests tavapärased (kinnitamata rakendus).</li>`);
-      li.push(`<li><b>Kahjustunud puud (>25% okka-/lehekadu):</b> ${pctv(f.share_damaged)} (${f.year}) → ${pctv(l.share_damaged)} (${l.year}); kõrgeim ${pctv(ex.hi.share_damaged)} (${ex.hi.year}), madalaim ${pctv(ex.lo.share_damaged)} (${ex.lo.year})${l.share_damaged > ex.lo.share_damaged * 1.2 ? '; pärast madalseisu on osakaal taas tõusnud' : ''}. Osakaal on puude, mitte proovialade lõikes.</li>`);
-      for (const k of Object.keys(NAMES)) { const r = sp(k); if (r.length) li.push(`<li><b>${NAMES[k]}:</b> kahjustunud puid ${pctv(first(r).share_damaged)} → ${pctv(last(r).share_damaged)} (${first(r).year}–${last(r).year}), ${fmt(last(r).trees, 0)} puud ${last(r).year}.</li>`); }
-      host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
-    },
     mcrown(host) {
-      const series = Object.keys(NAMES).map((k, i) => ({ label: NAMES[k], color: COLS[i], data: dmg(sp(k)) }));
-      lines(host, { title: 'Kahjustunud puude osakaal (üle 25% okka-/lehekadu)', subtitle: 'Hinnatud puudest, % aastas; metsaseire proovialad (aastate lõikes ei pruugi proovialade koosseis olla sama).', series,
-        note: 'Okka-/lehekadu on klassina; „kahjustunud“ = ülempiir üle 25%. Osakaal on puude lõikes; puude ja proovialade arv on tabelivaates. Esimeste aastate (1993–1996) kõrge mändide osakaal võib tuleneda hindamismeetodist või proovialade koosseisust (kinnitamata).' });
-      const p = sp('harilik mänd'), k = sp('harilik kuusk');
-      const al = last(cr.all);
-      if (!(p.length && k.length)) C.punch(host, `Kahjustunud puude osakaal oli ${al.year}. aastal ${pctv(al.share_damaged)} (${fmt(al.trees, 0)} puud, ${al.plots} prooviala); liigipõhiseid võrdlusi ei ole piisavalt andmeid.`);
-      else C.punch(host, `Kahjustunud puude osakaal ${last(p).year}. aastal: harilik mänd ${pctv(last(p).share_damaged)}, harilik kuusk ${pctv(last(k).share_damaged)}; aastate vaheline muutus võib kajastada ilmastikku, kuid ka proovialade koosseisu (puid ${fmt(last(p).trees, 0)} ja ${fmt(last(k).trees, 0)}).`);
-    },
-    mcrownclass(host) {
-      C.selectable(host, Object.keys(NAMES).map((k) => ({ value: k, text: NAMES[k] })), 'harilik mänd', 'Puuliik:', (holder, key) => {
-        const rows = sp(key);
-        const series = ['none', 'slight', 'moderate', 'severe'].map((c, i) => ({ key: c, label: cr.meta.class_labels[c], color: [C.PAL.CONS[1], C.PAL.CONS[2], C.PAL.CONS[3], C.PAL.CLS[5]][i], values: new Map(rows.map((r) => [String(r.year), r.trees ? (100 * r.counts[c]) / r.trees : 0])) }));
-        C.stackedBars(holder, { years: rows.map((r) => String(r.year)), scale: 1, unit: '%', dec: 0, height: 300, noLabels: true, series, coverage: new Map(rows.map((r) => [String(r.year), r.trees])), title: `${NAMES[key]}: okka-/lehekao klassid`, subtitle: 'Osakaal hinnatud puudest, %; n = hinnatud puude arv.', note: 'Hindamata puud on välja jäetud; klassipiirid on ICP Forests tavapärased (kinnitamata).' });
-        if (rows.length) { const a = first(rows), b = last(rows); C.punch(holder, `${NAMES[key]}: tugevalt kahjustunud või surnud puid ${fmt(100 * b.counts.severe / b.trees, 1)}% (${b.year}), mõõdukalt kahjustunud ${fmt(100 * b.counts.moderate / b.trees, 0)}%; ${a.year}. aastal vastavalt ${fmt(100 * a.counts.severe / a.trees, 1)}% ja ${fmt(100 * a.counts.moderate / a.trees, 0)}%.`); }
-      });
+      const keys = Object.keys(NAMES).filter((k) => sp(k).length), series = keys.map((k) => ({ label: NAMES[k], color: COLS[Object.keys(NAMES).indexOf(k)], data: dmg(sp(k)) }));
+      const recent = (k) => { const r = sp(k).slice(-3); return { from: r[0].year, to: last(r).year, share: mean(r, (x) => x.share_damaged) }; };
+      const few = sp('arukask').length ? ` Arukaski hinnati ${last(sp('arukask')).year}. aastal ainult ${fmt(last(sp('arukask')).plots, 0)} proovialal, seega on kase tulemus ebakindel.` : '';
+      lines(host, { title: 'Kahjustunud võraga puud', subtitle: 'Puud, mille võrast puudub üle 25% okastest või lehtedest, % hinnatud puudest.', series,
+        note: `Proovialad ei ole kõigil aastatel samad.${few}` });
+      if (!keys.length) return;
+      const r = keys.map((k) => ({ k, ...recent(k) })).sort((a, b) => b.share - a.share), of = { 'harilik mänd': 'mändidest', 'harilik kuusk': 'kuuskedest', arukask: 'arukaskedest' };
+      C.punch(host, `Kahjustunud võraga on ${r.map((x) => `${pctv(x.share)} ${of[x.k]}`).join(', ')} (${r[0].from}–${r[0].to} keskmine).`);
     },
     sfindings(host) {
       const so = d.soil; if (!so) { host.innerHTML = '<p class="viz-note">Mullaseire andmeid ei ole.</p>'; return; }
@@ -284,10 +269,10 @@ window.KaurCharts.mount('monitoring', (d) => {
         <p><b>Piirangud:</b> tulemused kirjeldavad seirekohti, mitte kogu Eestit. Sisaldus ei ole sama mis merre või järve jõudev kogus. Veekogu ametlikku seisundit need arvud ei näita.</p></div>`;
     },
     mmethods(host) {
-      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee), keskkonnaseire tabel (KESE), ${fmt(cov.rows, 0)} rida; metsaseire okka-/lehekadu ${fmt(cr.checks.rows, 0)} hinnangut. Tegu on seireandmetega, mitte arvukuse hinnangutega.</p>
-        <p><b>Tõlgendus (kinnitamata):</b> ${d.meta.interpretation.join(' ')} ${cr.meta.interpretation.join(' ')}</p>
-        <p><b>Piirangud:</b> okka-/lehekadu on visuaalne klassihinnang (hindajate erinevus ei ole andmetes); proovialade koosseis ei ole aastati tingimata sama; arvukuse ja asurkonna indekseid (nt lindude indeks, suurkiskjad) ei ole siin arvutatud, sest see nõuab seire kavaga arvestavat meetodit. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
+      host.innerHTML = `<div class="methods"><b>Võrade seisundi andmed</b> <span class="review-flag">valdkonnaeksperdi ülevaatuseta</span>
+        <p><b>Andmed:</b> Keskkonnaagentuuri avaandmed, riikliku keskkonnaseire metsaseire: ${fmt(cr.checks.rows, 0)} hinnangut ${first(cr.all).year}–${last(cr.all).year}.</p>
+        <p><b>Meetod:</b> hindaja määrab puu okka- või lehekao silma järgi. Kahjustunuks loeme puu, millel on kadu üle 25%; piir on üleeuroopalise metsaseire (ICP Forests) tava, selle kasutus Eestis on kinnitamata.</p>
+        <p><b>Piirangud:</b> hindajate erinevust andmed ei näita. Andmed on koondatud ${d.meta.generated_utc.slice(0, 10)}.</p></div>`;
     },
   };
   return builders;

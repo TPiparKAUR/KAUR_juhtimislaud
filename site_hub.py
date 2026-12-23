@@ -204,7 +204,7 @@ def forest(res: Results) -> list[Indicator]:
                 f"{num(s['value'] / 1000)} mln m³",
                 f"kasvavate puude tagavara, {s['year']}",
                 f"{signed(100 * change['pct'], 1)}% aastast {change['from']} ({verdict} veapiiri)",
-                "forest-area",
+                "forest-stock",
             )
         )
     return out

@@ -485,6 +485,19 @@ def punch_with(browser: Browser, site: str, path: str, name: str, js: str, selec
 
 
 @pytest.mark.browser
+def test_felling_below_increment_is_not_read_as_a_growing_forest(
+    browser: Browser, site: str
+) -> None:
+    """The estimates of felling, increment and stock do not add up; the page has to say so."""
+    sel = "[data-forest=balance] .viz-punch"
+    js = "d.national.stock.forEach((r, i, a) => { r.err = 0.01; r.value = 1e5 * (%s); })"
+    falling = punch_with(browser, site, "mets.html", "forest", js % "a.length - i", sel)
+    assert "tagavara siiski vähenes" in falling
+    rising = punch_with(browser, site, "mets.html", "forest", js % "1 + i", sel)
+    assert "vähenes" not in rising and "juurdekasvust" in rising
+
+
+@pytest.mark.browser
 def test_fuel_jump_in_the_last_year_is_flagged(browser: Browser, site: str) -> None:
     """A tenfold jump of one fuel must not become the headline of the chart."""
     sel = "[data-energy=hfuel] .viz-punch"

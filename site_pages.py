@@ -165,16 +165,12 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
         (
             "forest",
             [
-                ("findings", "Mets: peamised tulemused"),
-                ("area", "Metsavarud"),
-                ("stock", ""),
-                ("perha", ""),
-                ("balance", "Juurdekasv ja raie"),
-                ("species", "Metsa struktuur"),
-                ("owners", ""),
-                ("management", ""),
+                ("findings", "Mets lühidalt"),
+                ("stock", "Kas metsa on rohkem või vähem?"),
+                ("balance", "Raie ja juurdekasv"),
+                ("species", "Milline mets on"),
                 ("age", ""),
-                ("counties", "Maakonnad"),
+                ("management", ""),
                 ("deadwood", "Surnud puit"),
                 ("methods", ""),
             ],
@@ -190,9 +186,7 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
         (
             "monitoring",
             [
-                ("mcfindings", "Metsaseire: puude võrade seisund"),
-                ("mcrown", ""),
-                ("mcrownclass", ""),
+                ("mcrown", "Puude võrade seisund"),
                 ("mmethods", ""),
             ],
         ),
