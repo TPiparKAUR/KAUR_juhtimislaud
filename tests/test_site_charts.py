@@ -520,6 +520,17 @@ def test_bird_index_inside_its_range_is_no_change(browser: Browser, site: str) -
 
 
 @pytest.mark.browser
+def test_double_counted_protected_areas_are_not_drawn(browser: Browser, site: str) -> None:
+    """Results made before zones were left out show more than twice the area of national parks."""
+    sel = "[data-nature=areas]"
+    old = punch_with(
+        browser, site, "okosusteemid.html", "nature", "delete d.protected_areas.zones", sel
+    )
+    assert "Graafik tuleb tagasi" in old and "tuhat ha" not in old
+    assert "tuhat ha" in punch_with(browser, site, "okosusteemid.html", "nature", "", sel)
+
+
+@pytest.mark.browser
 def test_fuel_jump_in_the_last_year_is_flagged(browser: Browser, site: str) -> None:
     """A tenfold jump of one fuel must not become the headline of the chart."""
     sel = "[data-energy=hfuel] .viz-punch"

@@ -6,9 +6,8 @@
   const { el, frame, responsive, hover } = C.kit;
   const { stackedBars, SLOTS } = C;
   const pct = (a, b) => (b ? (100 * a) / b : 0);
-  const { CONS, CHANGE } = C.PAL;
+  const { CONS } = C.PAL;
   const CONS_NAMES = { 1: 'Väga hästi säilinud', 2: 'Hästi säilinud', 3: 'Keskmiselt või vähe säilinud' };
-  const SP_NAMES = { 1: 'Eeskujulik', 2: 'Hea', 3: 'Keskmine või vähenenud' };
 
   /* Horizontal bars: rows = [{ name, value, note? }]. */
   function hbars(host, o) {
@@ -39,19 +38,5 @@
       coverage: new Map(used.map((c) => [c.label, c.n])), title: o.title, subtitle: o.subtitle, note: o.note });
   }
 
-  function paired(host, o) {
-    const p = o.paired, rows = [{ label: o.label, n: p.n, v: p }];
-    const series = [['improved', 'Paranes', CHANGE.improved], ['same', 'Sama klass', CHANGE.same], ['worsened', 'Halvenes', CHANGE.worsened]].map(([key, label, color]) => ({
-      key, label, color, values: new Map(rows.map((r) => [r.label, pct(r.v[key], r.n)])) }));
-    stackedBars(host, { years: rows.map((r) => r.label), scale: 1, unit: '%', dec: 0, height: 200, noLabels: true, series, coverage: new Map(rows.map((r) => [r.label, r.n])), title: o.title, subtitle: o.subtitle, note: o.note });
-  }
-
-  /* Count per year as bars. */
-  function yearly(host, o) {
-    const years = o.rows.map((r) => String(r.year));
-    stackedBars(host, { years, scale: 1, unit: o.unit, dec: 0, height: 260, noLabels: true,
-      series: [{ key: 'v', label: o.label, color: o.color || SLOTS[2], values: new Map(o.rows.map((r) => [String(r.year), r.value])) }], title: o.title, subtitle: o.subtitle, note: o.note });
-  }
-
-  Object.assign(window.KaurCharts, { natureBars: hbars, natureClasses: classes, naturePaired: paired, natureYearly: yearly, NATURE: { CONS_NAMES, SP_NAMES, CONS } });
+  Object.assign(window.KaurCharts, { natureBars: hbars, natureClasses: classes, NATURE: { CONS_NAMES, CONS } });
 })();

@@ -3,8 +3,10 @@ woodland key habitats.  All outputs are aggregates; no names, coordinates or fre
 
 Interpretation choices (repeated in the output ``meta``):
 
-* Protected areas overlap (zones, permanent habitats inside protected areas), so areas are never
-  summed across area types.  Units of ``pindala_*`` are assumed to be hectares.
+* The register holds a protected area and each of its zones (``al_voondtyyp_selg``) as separate
+  rows.  Zones are left out: with them national parks had more than twice their official area.
+  Areas of different types still overlap, so areas are never summed across types.
+  Units of ``pindala_*`` are assumed to be hectares.
 * Natura standard-database versions are labelled by ``elpst_tyyp_selg`` ("2010", "2012", "2015",
   "2026"); the numeric code differs for two versions (2014, 2023), the label is used.
 * Species-site counts reflect survey effort and registration practice, not abundance.
@@ -34,7 +36,9 @@ YEAR_RE = re.compile(r"(?:19|20)\d{2}")
 
 
 def protected_areas(alad: pl.DataFrame) -> dict[str, Any]:
-    """Count and area per area type (no summation across types: areas overlap)."""
+    """Count and area per area type, without zones (no summation across types: areas overlap)."""
+    rows = alad.height
+    alad = alad.filter(pl.col("al_voondtyyp_selg").is_null())
     designated = alad.filter(pl.col("al_staatus_selg").str.starts_with(KEEP))
     planned = alad.filter(~pl.col("al_staatus_selg").str.starts_with(KEEP))
 
@@ -55,6 +59,7 @@ def protected_areas(alad: pl.DataFrame) -> dict[str, Any]:
         ]
 
     return {
+        "zones": rows - alad.height,
         "designated": designated.height,
         "planned": planned.height,
         "by_type": agg(designated, "tyyp_selg"),

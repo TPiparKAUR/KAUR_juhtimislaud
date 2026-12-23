@@ -37,8 +37,8 @@ def build(
             "source": "keskkonnaandmed.envir.ee: f_alad, f_rahvalad, f_rahvalad_elupaikstat, "
             "f_rahvalad_lkohtstat, f_lkohad, f_vepid",
             "interpretation": [
-                "Kaitsealade pindalad kattuvad (vööndid, püsielupaigad kaitsealade sees), seega "
-                "pindalasid ei liideta tüüpide vahel; ühik (ha) on eeldatud.",
+                "Kaitseala vööndid on registris eraldi kirjed ja need on välja jäetud. Eri liiki "
+                "alad võivad kattuda, seega pindalasid ei liideta; ühik (ha) on eeldatud.",
                 "Natura standardbaasi versioone tähistab tabeli selgitus (2010, 2012, 2015, 2026); "
                 "mõne versiooni numbriline kood erineb selgitusest, kasutatakse selgitust.",
                 "Natura elupaigaklass „säilinud“ on ala-taseme hinnang, mitte riiklik soodsa "

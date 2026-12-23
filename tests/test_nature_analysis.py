@@ -13,11 +13,12 @@ import run_nature as rn
 def alad() -> pl.DataFrame:
     return pl.DataFrame(
         {
-            "al_staatus_selg": ["kaitsealune", "kaitsealune", "kavandatav kaitstav ala"],
-            "tyyp_selg": ["looduskaitseala", "püsielupaik", "looduskaitseala"],
-            "iucn_tyyp_selg": ["Ib - Kõnnumaa", None, None],
-            "pindala_maa": [100.0, None, 50.0],
-            "pindala_meri": [None, None, None],
+            "al_staatus_selg": [*["kaitsealune"] * 3, "kavandatav kaitstav ala"],
+            "tyyp_selg": ["looduskaitseala", "looduskaitseala", "püsielupaik", "looduskaitseala"],
+            "al_voondtyyp_selg": [None, "piiranguvöönd", None, None],  # a zone of the first area
+            "iucn_tyyp_selg": ["Ib - Kõnnumaa", None, None, None],
+            "pindala_maa": [100.0, 80.0, None, 50.0],
+            "pindala_meri": [None, None, None, None],
         }
     )
 
@@ -98,7 +99,7 @@ def vepid_frame() -> pl.DataFrame:
 
 def test_protected_areas_split_designated_and_planned_without_summing_types() -> None:
     p = na.protected_areas(alad())
-    assert (p["designated"], p["planned"]) == (2, 1)
+    assert (p["designated"], p["planned"], p["zones"]) == (2, 1, 1)
     by = {r["name"]: r for r in p["by_type"]}
     assert by["looduskaitseala"]["land_ha"] == 100.0 and by["püsielupaik"]["n_land_area"] == 0
     assert all("total" not in k for k in p)

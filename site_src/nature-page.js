@@ -3,9 +3,8 @@ window.KaurCharts.mount('nature', (d) => {
   'use strict';
   const C = window.KaurCharts, { fmt } = C;
   const pa = d.protected_areas, hb = d.habitats, sp = d.species_stats, ss = d.species_sites, kh = d.key_habitats;
-  const lastV = hb.per_version[hb.per_version.length - 1], firstV = hb.per_version[0];
+  const lastV = hb.per_version[hb.per_version.length - 1];
   const share = (a, b) => (b ? (100 * a) / b : 0);
-  const ha = (v) => `${fmt(v, 0)} ha`;
   const topLand = [...pa.by_type].filter((r) => r.n_land_area > 0).sort((a, b) => b.land_ha - a.land_ha);
   const GROUPS = { Katteseemnetaimed: 'Õistaimed' };
   const goodShare = (v) => share(v.counts['1'] + v.counts['2'], v.rated);
@@ -13,42 +12,36 @@ window.KaurCharts.mount('nature', (d) => {
   const builders = {
     /* ---- Ökosüsteemid ---- */
     efindings(host) {
-      const li = [];
-      li.push(`<li><b>Mida see on:</b> kaitsealade, Natura alade, Natura elupaigatüüpide ja vääriselupaikade registrite koondid (Keskkonnaagentuuri avaandmed). Nimesid ja koordinaate ei laeta ega avaldata. Pindalad kattuvad (vööndid ja püsielupaigad kaitsealade sees), seepärast ei liideta neid tüüpide vahel; ühik (ha) on eeldatud.</li>`);
-      li.push(`<li><b>Kaitsealad:</b> ${fmt(pa.designated, 0)} kehtivat kaitsealust ala või objekti ja ${fmt(pa.planned, 0)} kavandatavat; suurima maismaapindalaga tüüp on ${topLand[0].name} (${ha(topLand[0].land_ha)}), mereosa suurim on hoiualadel.</li>`);
-      li.push(`<li><b>Natura elupaigad:</b> ${fmt(lastV.records, 0)} elupaigatüübi kirjet ${fmt(lastV.sites, 0)} alal (versioon ${lastV.version}); ${fmt(goodShare(lastV), 0)}% hinnatud kirjetest on „väga hästi“ või „hästi säilinud“. Sama ala ja elupaigatüübi võrdluses ${firstV.version} → ${lastV.version} on ${fmt(share(hb.paired.same, hb.paired.n), 0)}% klassist muutumata (${fmt(hb.paired.improved, 0)} paranes, ${fmt(hb.paired.worsened, 0)} halvenes, n=${fmt(hb.paired.n, 0)}).</li>`);
-      li.push(`<li><b>Vääriselupaigad:</b> ${fmt(kh.n, 0)} registrikirjet, kokku ${ha(kh.area_ha)} (kattuvaid osi ei ole kontrollitud); ainult ${fmt(kh.with_contract, 0)} (${fmt(share(kh.with_contract, kh.n), 1)}%) on kehtiva lepinguga. Registreerimine toimus kampaaniatena (vt graafikut), seega registreeritud arvu kasv ei näita vääriselupaikade arvu muutust looduses.</li>`);
+      const p = hb.paired, li = [];
+      li.push(`<li><b>Elupaigad Natura 2000 aladel:</b> ${fmt(goodShare(lastV), 0)}% hinnatud elupaikadest on säilinud hästi või väga hästi (${lastV.version}).</li>`);
+      if (p && p.n) li.push(`<li><b>Muutus:</b> ${p.from}. ja ${p.to}. aasta hinnang on ${fmt(share(p.same, p.n), 0)}% juhtudest sama; paranes ${fmt(p.improved, 0)} ja halvenes ${fmt(p.worsened, 0)} hinnangut. Suur osa hinnanguid võib olla vahepeal uuendamata (kinnitamata).</li>`);
+      li.push(`<li><b>Metsa vääriselupaigad:</b> registris on ${fmt(kh.n, 0)} ala, kokku ${fmt(kh.area_ha / 1000, 0)} tuhat ha. Kehtiv kaitseleping on ${fmt(kh.with_contract, 0)} alal. Registri kasv näitab uusi inventuure, mitte seda, et vääriselupaiku tekkis juurde.</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
     areas(host) {
-      C.natureBars(host, { rows: topLand.map((r) => ({ name: `${r.name} (${fmt(r.n, 0)})`, value: r.land_ha })), unit: 'ha', title: 'Kaitsealade maismaapindala tüübi järgi', subtitle: 'Kehtivate kaitsealade ja objektide maismaapindala; sulgudes alade arv.', color: C.SLOTS[2],
-        note: 'Tüüpide pindalad kattuvad ja neid ei liideta. Pindala puudub osal kirjetest (nt kudemis- ja elupaigad, mõned üksikobjektid). Ühik (ha) on eeldatud.' });
-      C.punch(host, `Suurima maismaapindalaga tüüp on ${topLand[0].name} (${ha(topLand[0].land_ha)}), kuid arvult on kõige rohkem ${[...pa.by_type].sort((a, b) => b.n - a.n)[0].name} (${fmt([...pa.by_type].sort((a, b) => b.n - a.n)[0].n, 0)}); pindalasid ei liideta, sest tüübid kattuvad.`);
+      if (pa.zones == null) { // results made before zones were told apart count the same land twice
+        host.innerHTML = '<p class="viz-note">Kaitsealade pindala siin praegu ei ole. Varasem graafik liitis kaitseala ja selle sees olevad vööndid, seega oli pindala liiga suur (rahvusparkidel üle kahe korra). Graafik tuleb tagasi, kui andmed on uuesti koondatud.</p>';
+        return;
+      }
+      const [top] = topLand;
+      C.natureBars(host, { rows: topLand.map((r) => ({ name: r.name, value: r.land_ha / 1000, note: `${fmt(r.n, 0)} ala` })), unit: 'tuhat ha', fmt: (v) => fmt(v, 1), title: 'Kaitsealade pindala', subtitle: 'Maismaa pindala kaitseala liigi järgi, tuhat ha.', color: C.SLOTS[2],
+        note: 'Eri liiki alad võivad kattuda, seega ei saa pindalasid kokku liita. Kaitsealade vööndeid eraldi ei loeta. Ühik (ha) on eeldatud.' });
+      C.punch(host, `Kõige suurema maismaapindalaga kaitseala liik on ${top.name}: ${fmt(top.land_ha / 1000, 0)} tuhat ha.`);
     },
     habgroups(host) {
-      const g = hb.groups_latest;
-      C.natureClasses(host, { cats: g.map((x) => ({ label: x.name, counts: x.counts, n: x.rated })), title: `Natura elupaigatüüpide säilimine rühmade kaupa (versioon ${lastV.version})`, subtitle: 'Osakaal hinnatud elupaigakirjetest, %; n = kirjete arv (ala × elupaigatüüp).', height: 330,
-        note: 'Hinnang on Natura ala standardandmebaasi ala-taseme hinnang elupaiga säilimisele, mitte riiklik soodsa seisundi hinnang.' });
-      const rs = [...g].filter((x) => x.rated >= 30).sort((a, b) => b.counts['3'] / b.rated - a.counts['3'] / a.rated);
-      const worst = rs[0], best = rs[rs.length - 1];
-      if (!(worst && best && worst !== best)) C.punch(host, `Hinnatud elupaigakirjeid on rühmades liiga vähe, et rühmi usaldusväärselt võrrelda (n=${g.reduce((a, x) => a + x.rated, 0)}).`);
-      else C.punch(host, `Kõige suurema „keskmiselt või vähe säilinud“ osakaaluga rühm on ${worst.name.toLowerCase()} (${fmt(share(worst.counts['3'], worst.rated), 0)}% kirjetest, n=${worst.rated}), väikseima osakaaluga ${best.name.toLowerCase()} (${fmt(share(best.counts['3'], best.rated), 0)}%, n=${best.rated}).`);
-    },
-    habchange(host) {
-      C.naturePaired(host, { paired: hb.paired, label: `${hb.paired.from} → ${hb.paired.to}`, title: 'Natura elupaiga säilimisklassi muutus samas alas', subtitle: 'Osakaal kirjetest, mis on hinnatud mõlemas versioonis; n = kirjete arv.', note: 'Hinnang on ekspertide ja andmete täiendamise tulemus; muutus ei pruugi kajastada tegelikku muutust looduses.' });
-      C.punch(host, `Sama ala ja elupaigatüübi säilimisklass on ${hb.paired.from}. ja ${hb.paired.to}. versioonis ${fmt(share(hb.paired.same, hb.paired.n), 0)}% kirjetest sama (paranes ${fmt(hb.paired.improved, 0)}, halvenes ${fmt(hb.paired.worsened, 0)}); Natura hinnang ei näita seega mõõdetavat suunda.`);
+      const g = hb.groups_latest, poor = (x) => share(x.counts['3'], x.rated);
+      C.natureClasses(host, { cats: g.map((x) => ({ label: x.name, counts: x.counts, n: x.rated })), title: 'Natura 2000 elupaikade säilimine', subtitle: `Osa hinnatud elupaikadest, % (${lastV.version}); n = hinnangute arv.`, height: 330,
+        note: 'Üks hinnang on ühe elupaigatüübi seisund ühel alal, sõltumata selle suurusest. See ei ole hinnang kogu Eesti kohta.' });
+      const rs = g.filter((x) => x.rated >= 100).sort((a, b) => poor(b) - poor(a)), worst = rs[0], best = rs[rs.length - 1];
+      C.punch(host, rs.length > 1
+        ? `Suurtest rühmadest on kõige kehvemini säilinud ${worst.name.toLowerCase()}: ${fmt(poor(worst), 0)}% hinnangutest on „keskmiselt või vähe säilinud“. Kõige paremini on säilinud ${best.name.toLowerCase()} (${fmt(poor(best), 0)}%).`
+        : `Hinnanguid on liiga vähe, et rühmi võrrelda (${fmt(g.reduce((a, x) => a + x.rated, 0), 0)}).`);
     },
     keyhab(host) {
-      const t = kh.by_type.slice(0, 12);
-      C.natureBars(host, { rows: t.map((r) => ({ name: r.name, value: r.area_ha, note: `${fmt(r.n, 0)} vääriselupaika` })), unit: 'ha', title: 'Vääriselupaigad tüübi järgi', subtitle: `Registreeritud vääriselupaikade pindala (12 suurimat tüüpi ${kh.by_type.length}-st).`, color: C.SLOTS[2], fmt: (v) => fmt(v, 0),
-        note: 'Vääriselupaigad on metsa tüübiti tuvastatud elupaigad; pindala ha (eeldatud).' });
-      C.punch(host, `Kõige suurema pindalaga tüüp on „${t[0].name}“ (${ha(t[0].area_ha)}, ${fmt(share(t[0].area_ha, kh.area_ha), 0)}% koguala ${ha(kh.area_ha)}).`);
-    },
-    keyhabYear(host) {
-      const rows = kh.by_year.map((r) => ({ year: r.year, value: r.n }));
-      C.natureYearly(host, { rows, unit: 'tk', label: 'Esmakordselt registreeritud vääriselupaigad', title: 'Vääriselupaikade esmaregistreerimine aasta järgi', subtitle: 'Registreeritud vääriselupaikade arv esmase registreerimise aasta järgi.', note: `Esmase registreerimise kuupäev puudus või ei olnud tuvastatav ${fmt(kh.year_unparsed, 0)} kirjel.` });
-      const top = [...kh.by_year].sort((a, b) => b.n - a.n).slice(0, 3).sort((a, b) => a.year - b.year);
-      C.punch(host, `Registreerimine toimus kampaaniatena: ${top.map((r) => `${r.year} (${fmt(r.n, 0)})`).join(', ')}; registreeritud arvu kasv peegeldab inventeerimist, mitte vääriselupaikade tegelikku arvu.`);
+      const t = kh.by_type.slice(0, 10), [a, b] = t;
+      C.natureBars(host, { rows: t.map((r) => ({ name: r.name, value: r.area_ha / 1000, note: `${fmt(r.n, 0)} vääriselupaika` })), unit: 'tuhat ha', title: 'Vääriselupaikade pindala', subtitle: `Registris olevad vääriselupaigad tüübi järgi, tuhat ha${kh.by_type.length > 10 ? '; kümme suuremat tüüpi' : ''}.`, color: C.SLOTS[2], fmt: (v) => fmt(v, 1),
+        note: 'Vääriselupaik on metsaosa, kus elab tõenäoliselt ohustatud või haruldasi liike. Ühik (ha) on eeldatud; alade kattumist ei ole kontrollitud.' });
+      C.punch(host, `Vääriselupaikade pindalast moodustavad suurima osa ${a.name.toLowerCase()} (${fmt(share(a.area_ha, kh.area_ha), 0)}%)${b ? ` ja ${b.name.toLowerCase()} (${fmt(share(b.area_ha, kh.area_ha), 0)}%)` : ''}.`);
     },
     /* ---- Liigid ---- */
     findings(host) {

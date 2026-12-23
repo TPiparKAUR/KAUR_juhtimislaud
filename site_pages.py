@@ -193,12 +193,10 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
         (
             "nature",
             [
-                ("efindings", "Kaitsealad ja elupaigad: peamised tulemused"),
+                ("efindings", "Ökosüsteemid lühidalt"),
+                ("habgroups", "Natura 2000 elupaigad"),
+                ("keyhab", "Metsa vääriselupaigad"),
                 ("areas", "Kaitsealad"),
-                ("habgroups", "Natura elupaigad"),
-                ("habchange", ""),
-                ("keyhab", "Vääriselupaigad"),
-                ("keyhabYear", ""),
                 ("methods", ""),
             ],
         ),
