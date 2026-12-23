@@ -120,25 +120,28 @@
 
   /* A yearly share with its 95% interval: years = [{ year, pct, lo, hi, extra }]. */
   function bandLine(host, o) {
-    const R = o.years;
+    const R = o.years, unit = o.unit ?? '%', dec = o.dec ?? 1, band = o.bandLabel || '95% vahemik', step = o.step || 1;
+    const name = (r) => r.label || String(r.year), of = unit ? ` (${unit})` : '', val = (v) => `${fmt(v, dec)}${unit === '%' ? '%' : unit && ` ${unit}`}`;
     const stage = frame(host, { title: o.title, subtitle: o.subtitle, note: o.note,
-      legend: [['dot', UP, o.label], ['band', UP, '95% vahemik']],
-      table: { head: ['Aasta', `${o.label} (%)`, 'Alumine 95% (%)', 'Ülemine 95% (%)', o.nHead], rows: R.map((r) => [String(r.year), fmt(r.pct, 1), fmt(r.lo, 1), fmt(r.hi, 1), fmt(r.n, 0)]) } });
+      legend: [['dot', UP, o.label], ['band', UP, band]],
+      table: { head: ['Aasta', `${o.label}${of}`, `${band}: alates${of}`, `${band}: kuni${of}`, o.nHead], rows: R.map((r) => [name(r), fmt(r.pct, dec), fmt(r.lo, dec), fmt(r.hi, dec), fmt(r.n, 0)]) } });
     responsive(stage, (box, w) => {
-      const m = { l: 46, r: 18, t: 26, b: 28 }, h = 300;
+      const wide = R.some((r) => r.label), m = { l: 46, r: wide ? 36 : 18, t: 26, b: 28 }, h = 300;
       const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': o.title }, box);
-      const ticks = axisTicks(0, Math.max(...R.map((r) => r.hi)), 5), top = ticks[ticks.length - 1];
+      const ticks = axisTicks(o.from ?? 0, Math.max(...R.map((r) => r.hi)), 5), low = ticks[0], top = ticks[ticks.length - 1];
       const years = R.map((r) => r.year), a = years[0], b = years[years.length - 1];
-      const x = (yr) => m.l + (w - m.l - m.r) * ((yr - a) / (b - a || 1)), y = (v) => m.t + (h - m.t - m.b) * (1 - v / top);
-      axisY(el('g', {}, svg), y, ticks, w, m, '%', 0);
-      for (const yr of yearLabels(years, w < 500 ? 5 : 8)) el('text', { x: x(yr), y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, String(yr));
+      const x = (yr) => m.l + (w - m.l - m.r) * ((yr - a) / (b - a || 1)), y = (v) => m.t + (h - m.t - m.b) * (1 - (v - low) / (top - low || 1));
+      axisY(el('g', {}, svg), y, ticks, w, m, unit, o.axisDec ?? 0);
+      if (o.ref != null) el('line', { x1: m.l, x2: w - m.r, y1: y(o.ref), y2: y(o.ref), stroke: 'var(--ink-2)', 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, svg);
+      const labels = new Map(R.map((r) => [r.year, name(r)]));
+      for (const yr of yearLabels(years, w < 500 ? 5 : 8)) el('text', { x: x(yr), y: h - 8, 'text-anchor': 'middle', class: 'tick' }, svg, labels.get(yr) ?? String(yr));
       const runs = []; // the band breaks where a year is missing, like the line
-      for (const r of R) { const run = runs[runs.length - 1]; if (run && r.year === run[run.length - 1].year + 1) run.push(r); else runs.push([r]); }
+      for (const r of R) { const run = runs[runs.length - 1]; if (run && r.year === run[run.length - 1].year + step) run.push(r); else runs.push([r]); }
       for (const run of runs) el('path', { d: `M${run.map((r) => `${x(r.year)},${y(r.hi)}`).join('L')}L${[...run].reverse().map((r) => `${x(r.year)},${y(r.lo)}`).join('L')}Z`, fill: UP, opacity: 0.18 }, svg);
       el('path', { d: linePath(R.map((r) => [r.year, r.pct]), x, y), fill: 'none', stroke: UP, 'stroke-width': 2.4 }, svg);
       for (const r of R) {
         const c = el('circle', { cx: x(r.year), cy: y(r.pct), r: 3.6, fill: UP, tabindex: 0 }, svg);
-        hover(c, () => `<b>${r.year}</b><br>${o.label}: <b>${fmt(r.pct, 1)}%</b><br>95% vahemik: ${fmt(r.lo, 1)} … ${fmt(r.hi, 1)}%<br>${o.nHead}: ${fmt(r.n, 0)}`);
+        hover(c, () => `<b>${name(r)}</b><br>${o.label}: <b>${val(r.pct)}</b><br>${band}: ${fmt(r.lo, dec)} … ${val(r.hi)}<br>${o.nHead}: ${fmt(r.n, 0)}`);
       }
     });
   }

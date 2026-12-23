@@ -217,9 +217,9 @@ def species(res: Results) -> list[Indicator]:
     return [
         Indicator(
             f"{num(good_share(v))}%",
-            f"hinnatud Natura liigikirjetest on heas kaitsestaatuses, {v['version']}",
+            f"hinnatud Natura liigikirjetest on märgitud heaks või eeskujulikuks, {v['version']}",
             f"{num(100 * (1 - v['rated'] / v['records']))}% kirjetest on hindamata",
-            "nature-spstats",
+            "nature-findings",
         )
     ]
 

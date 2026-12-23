@@ -1,9 +1,8 @@
-/* Renders monitoring coverage and tree-crown condition from data/monitoring.json. */
+/* Renders tree-crown, bird, predator, soil, air and water monitoring from data/monitoring.json. */
 window.KaurCharts.mount('monitoring', (d) => {
   'use strict';
   const C = window.KaurCharts, { fmt, SLOTS } = C;
-  const { el, frame, responsive, niceTicks, hover, axisY } = C.kit;
-  const cr = d.crown, cov = d.coverage;
+  const cr = d.crown;
   const maxY = +d.meta.generated_utc.slice(0, 4) - 1; // the running year is incomplete
   const MINN = 30; // fewer samples per year are not shown
   const MINST = 3; // years with fewer stations are not shown (min and max would be single stations)
@@ -56,11 +55,6 @@ window.KaurCharts.mount('monitoring', (d) => {
 
   const sp = (k) => cr.species[k] || [];
   const dmg = (rows) => rows.map((r) => ({ year: r.year, value: 100 * r.share_damaged, n: r.trees, plots: r.plots }));
-  const extremes = (rows) => {
-    const hi = rows.reduce((a, r) => (r.share_damaged > a.share_damaged ? r : a), rows[0]);
-    const lo = rows.reduce((a, r) => (r.share_damaged < a.share_damaged ? r : a), rows[0]);
-    return { hi, lo };
-  };
 
   const builders = {
     mcrown(host) {
@@ -122,61 +116,21 @@ window.KaurCharts.mount('monitoring', (d) => {
         <p><b>Tõlgendus (kinnitamata):</b> ${so.meta.interpretation.join(' ')}</p>
         <p><b>Piirangud:</b> proovialad ei ole perioodide vahel samad, proovivõtusügavus ja horisont erinevad (andmeväljad on enamasti täitmata); põllumuld ja muud mullaseire alad pole siin eristatud; metaboolsed näitajad, normid ja tõlgendus vajavad pedoloogi kinnitust. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
-    bfindings(host) {
-      const b = d.birds; if (!b) { host.innerHTML = '<p class="viz-note">Linnuloenduste andmeid ei ole.</p>'; return; }
-      const c = b.composite, f = first(c), l = last(c), li = [];
-      const pts = b.checks.points_per_year;
-      li.push(`<li><b>Mida see on:</b> haudelinnustiku punktloenduste (KESE) esialgne koondindeks ${f.year}–${l.year}: ${fmt(b.checks.rows, 0)} rida, ${fmt(b.checks.points, 0)} loenduspunkti, ${fmt(b.species_used, 0)} liiki ${fmt(b.species_total, 0)}-st (ainult liigid, mille ahel on igal aastal kehtiv). See on lihtsustatud ahelindeks, <b>mitte</b> ametlik lindude indeks ega TRIM; punktid ei ole juhuvalim.</li>`);
-      li.push(`<li><b>Koondindeks:</b> ${fmt(f.index, 0)} (${f.year}) → ${fmt(l.index, 0)} (${l.year}), 95% bootstrap-vahemik ${fmt(l.lo, 0)}–${fmt(l.hi, 0)}; loendatud punkte aastas ${fmt(Math.min(...pts), 0)}–${fmt(Math.max(...pts), 0)}.</li>`);
-      const sp = b.species.filter((s) => !s.extreme), down = sp.filter((s) => s.last < 100).length;
-      li.push(`<li><b>Liigid:</b> ${fmt(down, 0)} liigi indeks on lõpuaastaks alla 100 ja ${fmt(sp.length - down, 0)} üle 100 (esimene aasta = 100); üksikliikide vahemikke ei ole näidatud. Välja on jäetud ${fmt(b.species_extreme, 0)} liiki, mille ahel läheb üle 10-kordse tõusu või languse (tõenäoline loendusmeetodi või punktide koosseisu artefakt); kõik kehtiva ahelaga liigid (${fmt(b.species_all_chain, 0)}) annaksid lõpuaastaks koondindeksi ${fmt(last(b.composite_all_chain_species).index, 0)}.</li>`);
-      host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
-    },
     bindex(host) {
       const b = d.birds; if (!b) return;
-      const c = b.composite.filter((r) => r.year <= maxY);
-      const mk = (label, color, f) => ({ label, color, data: c.map((r, i) => ({ year: r.year, value: f(r), n: b.points_per_link[Math.max(0, i - 1)] || 0, extra: `${fmt(b.checks.points_per_year[b.years.indexOf(r.year)], 0)} punkti` })) });
-      lines(host, { title: 'Haudelinnustiku koondindeks (esialgne)', subtitle: 'Liikide geomeetriline keskmine, esimene aasta = 100; keskmine ning 95% bootstrap-vahemiku piirid.', unit: '', dec: 0, axisDec: 0, nName: 'punkti (lüli)', series: [mk('Koondindeks', SLOTS[0], (r) => r.index), mk('Alumine 95%', SLOTS[2], (r) => r.lo), mk('Ülemine 95%', SLOTS[1], (r) => r.hi)],
-        ref: { value: 100, label: 'esimene aasta = 100' }, note: `Lihtsustatud ahelindeks (mitte TRIM): järjestikuste aastate paarisummad samades punktides; ${fmt(b.species_used, 0)} liiki (${fmt(b.species_extreme, 0)} äärmusliku ahelaga liiki on välja jäetud). Seirevõrgu punktid ei ole Eesti juhuvalim ega elupaikade kaupa kaalutud; meetodimuutused ja loendajate vahetused ei ole nähtavad. Vahemik arvestab ainult punktide valimit.` });
-      const f = first(c), l = last(c);
-      C.punch(host, `Haudelinnustiku punktloenduste koondindeks on ${fmt(l.index, 0)} (${l.year}; ${f.year} = 100), 95% bootstrap-vahemik ${fmt(l.lo, 0)}–${fmt(l.hi, 0)}; ${l.lo > 100 ? 'vahemik jääb üle 100, ' : l.hi < 100 ? 'vahemik jääb alla 100, ' : 'vahemik sisaldab 100, '}kuid punktid ei ole juhuvalim ja indeks on esialgne.`);
+      const c = b.composite.filter((r) => r.year <= maxY), f = first(c), l = last(c);
+      C.bandLine(host, { title: 'Haudelindude koondindeks (esialgne)', subtitle: `${fmt(b.species_used, 0)} linnuliigi keskmine arvukus loenduspunktides; ${f.year} = 100.`, label: 'Koondindeks', nHead: 'Loenduspunkte', unit: '', dec: 0, from: 50, ref: 100,
+        years: c.map((r) => ({ year: r.year, pct: r.index, lo: r.lo, hi: r.hi, n: b.checks.points_per_year[b.years.indexOf(r.year)] })),
+        note: `See ei ole ametlik linnuindeks: arvutus on lihtsustatud ja loenduspunktid ei esinda kogu Eestit. ${fmt(b.species_extreme, 0)} liiki jäi välja, sest nende arv muutus üle kümne korra, mis viitab loenduse muutusele. Koos nendega oleks indeks ${fmt(last(b.composite_all_chain_species).index, 0)}. Telg ei alga nullist.` });
+      C.punch(host, l.lo > 100 || l.hi < 100
+        ? `Haudelinde on loenduspunktides ${fmt(Math.abs(l.index - 100), 0)}% ${l.index > 100 ? 'rohkem' : 'vähem'} kui ${f.year}. aastal (95% vahemik ${fmt(l.lo, 0)}–${fmt(l.hi, 0)}).`
+        : `Haudelindude arvukuses kindlat muutust ei ole: ${l.year}. aasta indeks on ${fmt(l.index, 0)}, kuid 95% vahemik on ${fmt(l.lo, 0)}–${fmt(l.hi, 0)} (${f.year} = 100).`);
     },
-    bspecies(host) {
-      const b = d.birds; if (!b || !b.species.length) return;
-      const sp = b.species.filter((s) => !s.extreme), pick = [...sp.slice(0, 8), ...sp.slice(-8)];
-      C.natureBars(host, { rows: pick.map((s) => ({ name: s.name, value: s.last, note: `${fmt(s.pairs_total, 0)} paari kokku` })), unit: 'indeks', fmt: (v) => fmt(v, 0), title: `Liigid indeksi lõpuaastal (esimene aasta = 100): 8 madalaimat ja 8 kõrgeimat`, subtitle: `${fmt(sp.length, 0)} liigist, mille ahel on kehtiv; liigi indeks lõpuaastal.`, color: SLOTS[3],
-        note: 'Üksikliigi indeksil ei ole usaldusvahemikku näidatud; väikese arvukusega liikide indeks kõigub tugevalt. Tulemus ei ole kaitsestaatuse ega Punase nimestiku hinnang.' });
-      const up = sp.filter((s) => s.last > 100).length;
-      C.punch(host, `${fmt(up, 0)} liiki ${fmt(sp.length, 0)}-st on lõpuaastaks üle algaasta taseme ja ${fmt(sp.length - up, 0)} sellel või madalamal; kõrgeim liik on ${sp[sp.length - 1].name} (${fmt(sp[sp.length - 1].last, 0)}), madalaim ${sp[0].name} (${fmt(sp[0].last, 0)}).`);
-    },
-    pfindings(host) {
+    predators(host) {
       const p = d.predators; if (!p) { host.innerHTML = '<p class="viz-note">Suurkiskjate vaatluste andmeid ei ole.</p>'; return; }
-      const li = [];
-      li.push(`<li><b>Mida see on:</b> jahipiirkondade vaatlusaruanded ja piirkondlikud hinnangud hundi, pruunkaru ja ilvese kohta (KESE, ${fmt(p.checks.rows, 0)} rida, ${fmt(p.checks.districts, 0)} jahipiirkonda). Need on vaatlusaruanded, <b>mitte loendus</b>.</li>`);
-      for (const k of Object.keys(p.species)) {
-        const S = p.species[k], e = S.effort.filter((r) => r.year <= maxY), big = e.filter((r) => r.districts >= 20), l = last(e);
-        li.push(`<li><b>${S.label}:</b> ${big.length ? `vähemalt 20 aruandvat piirkonda ${fmt(big.length, 0)} aastal (${first(big).year}–${last(big).year}); ` : 'ühelgi aastal ei ole vähemalt 20 aruandvat piirkonda; '}viimane aasta ${l.year}: ${fmt(l.districts, 0)} piirkonda, ${fmt(l.observations, 0)} vaatlust.</li>`);
-      }
-      li.push('<li><b>Järeldus:</b> aruandluse struktuur muutub aastate vahel nii tugevalt (aruandvate piirkondade arv kukub ühe liigi puhul sadadest üheni, samal ajal kui vaatluste arv kasvab), et selle andmestiku põhjal ei saa arvukust ega trendi hinnata; arvukuse hindamiseks on vaja ametlikku meetodit ja eksperdi kinnitust.</li>');
-      host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
-    },
-    peffort(host) {
-      const p = d.predators; if (!p) return;
-      const ks = Object.keys(p.species);
-      const series = ks.map((k, i) => ({ label: p.species[k].label, color: COLS[i % COLS.length], data: p.species[k].effort.filter((r) => r.year <= maxY).map((r) => ({ year: r.year, value: r.districts, n: r.observations, extra: `${fmt(r.districts, 0)} piirkonda, ${fmt(r.observations, 0)} vaatlust` })) }));
-      lines(host, { title: 'Aruandvad jahipiirkonnad aastas', subtitle: 'Piirkondi, millest on vähemalt üks vaatlus („Liigi isendite arv“); tooltipis vaatluste arv.', unit: '', dec: 0, axisDec: 0, nName: 'vaatlust', series,
-        note: 'Aruandluse struktuur (mitte arvukus): aruandvate piirkondade arv kõigub liigiti ja aastati suuresti ning vaatluste arv ei ole võrreldav. Põhjus (seire laienemine, aruandluse muutus, sisestuskorraldus) ei ole andmetest nähtav; seetõttu ei näidata vaatluste summat ega indeksit.' });
-      const mx = ks.map((k) => ({ k, r: p.species[k].effort.filter((r) => r.year <= maxY).reduce((a, r) => (r.districts > a.districts ? r : a), { districts: 0 }) }));
-      const k0 = ks.reduce((a, k) => { const e = p.species[k].effort.filter((r) => r.year <= maxY), l = last(e), m = Math.max(...e.map((r) => r.districts)); return l.districts < m / 10 ? k : a; }, ks[0]);
-      const e0 = p.species[k0].effort.filter((r) => r.year <= maxY), l0 = last(e0), m0 = e0.reduce((a, r) => (r.districts > a.districts ? r : a), e0[0]);
-      C.punch(host, `${p.species[k0].label}: aruandvaid piirkondi oli ${fmt(m0.districts, 0)} (${m0.year}) ja ${fmt(l0.districts, 0)} (${l0.year}), samal ajal vaatlusi ${fmt(m0.observations, 0)} ja ${fmt(l0.observations, 0)}; aruandluse struktuur muutub nii, et vaatluste summa ei näita arvukust (suurim piirkondade arv: ${mx.map((x) => `${p.species[x.k].label.toLowerCase()} ${fmt(x.r.districts, 0)}`).join(', ')}).`);
-    },
-    pmethods(host) {
-      const p = d.predators; if (!p) return;
-      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee), keskkonnaseire tabel (KESE), hundi-, karu- ja ilvesevaatlused jahipiirkondades; vaatlusaruanded ja piirkondlikud hinnangud (mitte mudelid).</p>
-        <p><b>Tõlgendus (kinnitamata):</b> ${p.meta.interpretation.join(' ')}</p>
-        <p><b>Piirangud:</b> arvukuse hinnangut ega trendi ei ole arvutatud; selleks on vaja ametlikku meetodit ja eksperdi kinnitust. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
+      const drops = Object.values(p.species).map((s) => { const e = s.effort.filter((r) => r.year <= maxY); return { name: s.label.toLowerCase(), now: last(e), top: e.reduce((a, r) => (r.districts > a.districts ? r : a), e[0]) }; })
+        .filter((s) => s.now.districts < s.top.districts / 10).map((s) => `${s.name}: ${fmt(s.top.districts, 0)} (${s.top.year}) ja ${fmt(s.now.districts, 0)} (${s.now.year})`);
+      host.innerHTML = `<p>Selle andmestiku põhjal <b>ei saa öelda, kui palju hunte, karusid või ilveseid Eestis on</b> ega kas neid on rohkem või vähem. Tegu on jahipiirkondade vaatlustega, mitte loendusega.${drops.length ? ` Aruande esitanud piirkondade arv muutub liiga palju (${drops.join('; ')}).` : ''}</p>`;
     },
     afindings(host) {
       const a = d.air; if (!a) { host.innerHTML = '<p class="viz-note">Välisõhu seire andmeid ei ole.</p>'; return; }
@@ -247,19 +201,6 @@ window.KaurCharts.mount('monitoring', (d) => {
         const t = riverChange(w, key);
         C.punch(holder, t ? `${name} jõgedes ${t}.` : `${name}: jõgede kohta ei ole piisavalt andmeid.`);
       });
-    },
-    mspecies(host) {
-      const rows = cov.species_per_year, ys = rows.map((r) => String(r.year));
-      C.stackedBars(host, { years: ys, scale: 1, unit: 'liiki', dec: 0, height: 280, noLabels: true, series: [{ key: 's', label: 'Registreeritud liike', color: SLOTS[2], values: new Map(rows.map((r) => [String(r.year), r.species])) }], coverage: new Map(rows.map((r) => [String(r.year), r.rows])), title: 'Seires registreeritud liikide arv aastas', subtitle: 'Liigid, mille kohta on aastas vähemalt üks seirerida; n = seireridade arv (liigiga read).',
-        note: 'See on seire ulatuse, mitte liigirikkuse näitaja: liikide arv sõltub seirekavadest, rühmadest (nt metsaseire, linnud, selgrootud) ja määramisest.' });
-      const a = rows.find((r) => r.year >= 1994), b = last(rows);
-      C.punch(host, `Seires registreeritud liikide arv kasvas ${a.species} liigilt (${a.year}) ${b.species} liigini (${b.year}); see peegeldab seire laienemist (ridu ${fmt(a.rows, 0)} → ${fmt(b.rows, 0)}), mitte liigirikkuse muutust.`);
-    },
-    mgroups(host) {
-      const rows = cov.groups.slice(0, 14).map((g) => ({ name: `${g.name} (${g.first_year}–${g.last_year})`, value: g.rows }));
-      C.natureBars(host, { rows, unit: 'rida', title: 'Seireandmete maht näitajate rühma järgi', subtitle: 'Seiretabeli ridade arv rühmati; sulgudes esimene ja viimane aasta.', color: SLOTS[0],
-        note: `Kokku ${fmt(cov.rows, 0)} rida. Rida on üks mõõdetud väärtus või vaatlus; maht ei näita keskkonnaseisundit.` });
-      C.punch(host, `Suurimad rühmad on ${cov.groups[0].name.toLowerCase()} (${fmt(cov.groups[0].rows / 1e6, 1)} mln rida) ja ${cov.groups[1].name.toLowerCase()} (${fmt(cov.groups[1].rows / 1e6, 1)} mln); ${cov.groups.length} rühmast ainult ${cov.groups.filter((g) => g.last_year >= 2024).length} on andmeid aastast 2024 või hilisemast.`);
     },
     wqmethods(host) {
       const w = d.water_quality; if (!w) return;

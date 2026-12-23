@@ -125,10 +125,10 @@ window.KaurCharts.mount('derived', (data) => {
     },
     birddrivers(host) {
       const s = d.birddrivers;
-      C.changeBars(host, { title: 'Liikide panus linnuindeksisse', subtitle: `Mitu punkti muudab liik koondindeksit ${s.to}. aastal (${s.from} = 100); 5 suurimat langetajat ja 5 suurimat tõstjat ${fmt(s.species, 0)} liigist.`, unit: 'indeksipunkti', dec: 1, axisDec: 0, nameHead: 'Liik', axisLabel: 'Panus, indeksipunkti', downLabel: 'Langetab indeksit', upLabel: 'Tõstab indeksit',
+      C.changeBars(host, { title: 'Linnuliigid, mis indeksit kõige rohkem muudavad', subtitle: `Mitu punkti tõstab või langetab liik ${s.to}. aasta koondindeksit; viis suurimat kummaski suunas.`, unit: 'indeksipunkti', dec: 1, axisDec: 0, nameHead: 'Liik', axisLabel: 'Panus, indeksipunkti', downLabel: 'Langetab indeksit', upLabel: 'Tõstab indeksit',
         rows: s.drivers.map((r) => ({ name: r.name, value: r.points, note: `liigi indeks ${fmt(r.index, 0)}` })),
-        note: `Panus on koondindeksi muutus, kui liik välja jätta. Liigi indeks on kasvanud ${s.rising} ja vähenenud ${s.falling} liigil. Esialgne indeks: seirepunktid ei ole Eesti juhuvalim ja üksikliikide vahemikke ei ole arvutatud.` });
-      C.punch(host, `Linnuindeks on ${fmt(s.index, 0)} (${s.to}), kuid ilma viie enim kasvanud liigita oleks see ${fmt(s.without_top5, 0)} ja ilma viie enim vähenenud liigita ${fmt(s.without_bottom5, 0)}.`);
+        note: `${fmt(s.species, 0)} liigist on arvukus loenduspunktides ${s.from}. aastaga võrreldes kasvanud ${s.rising} ja vähenenud ${s.falling} liigil. Üksiku liigi muutus on ebakindel: selle viga ei ole arvutatud.` });
+      C.punch(host, `Mõni liik mõjutab indeksit palju: ilma viie kõige rohkem kasvanud liigita oleks see ${fmt(s.index, 0)} asemel ${fmt(s.without_top5, 0)}.`);
     },
   };
   return builders;

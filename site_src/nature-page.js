@@ -2,11 +2,12 @@
 window.KaurCharts.mount('nature', (d) => {
   'use strict';
   const C = window.KaurCharts, { fmt } = C;
-  const N = C.NATURE, pa = d.protected_areas, hb = d.habitats, sp = d.species_stats, ss = d.species_sites, kh = d.key_habitats;
+  const pa = d.protected_areas, hb = d.habitats, sp = d.species_stats, ss = d.species_sites, kh = d.key_habitats;
   const lastV = hb.per_version[hb.per_version.length - 1], firstV = hb.per_version[0];
   const share = (a, b) => (b ? (100 * a) / b : 0);
   const ha = (v) => `${fmt(v, 0)} ha`;
   const topLand = [...pa.by_type].filter((r) => r.n_land_area > 0).sort((a, b) => b.land_ha - a.land_ha);
+  const GROUPS = { Katteseemnetaimed: 'Õistaimed' };
   const goodShare = (v) => share(v.counts['1'] + v.counts['2'], v.rated);
 
   const builders = {
@@ -51,41 +52,26 @@ window.KaurCharts.mount('nature', (d) => {
     },
     /* ---- Liigid ---- */
     findings(host) {
-      const li = [];
-      li.push(`<li><b>Mida see on:</b> kaitsealuste liikide leiukohtade register ja Natura liikide statistika (Keskkonnaagentuuri avaandmed). Leiukohtade arv sõltub inventeerimise ulatusest ja registreerimise tavast, mitte liigi arvukusest. Koordinaate ja asukohakirjeldusi ei avaldata.</li>`);
-      li.push(`<li><b>Leiukohad:</b> ${fmt(ss.total_sites, 0)} kehtivat leiukohta, neist ${fmt(ss.protected_species_sites, 0)} kaitsealuse liigi ja ${fmt(ss.alien_sites, 0)} võõrliigi leiukohta (neist ${fmt(ss.invasive_sites, 0)} invasiivset). Kaitsekategooriate järgi: I ${fmt(ss.by_category['I kategooria'], 0)}, II ${fmt(ss.by_category['II kategooria'], 0)}, III ${fmt(ss.by_category['III kategooria'], 0)}.</li>`);
-      const a = ss.alien_by_group[0];
-      li.push(`<li><b>Võõrliigid:</b> enamik registreeritud võõrliikide leiukohti on rühmas ${a.name.toLowerCase()} (${fmt(a.sites, 0)} leiukohta ${fmt(a.species, 0)} liigil).</li>`);
-      const v = sp.per_version, f = v[0], l = v[v.length - 1];
-      li.push(`<li><b>Natura liigid:</b> ${fmt(l.species, 0)} liiki ${fmt(l.sites, 0)} alal (versioon ${l.version}); hinnatud kirjetest on ${fmt(share(l.counts['1'] + l.counts['2'], l.rated), 0)}% heas või eeskujulikus kaitsestaatuses (versioon ${f.version}: ${fmt(share(f.counts['1'] + f.counts['2'], f.rated), 0)}%, kuid hinnatud kirjeid oli siis ${fmt(f.rated, 0)}, hiljem ${fmt(l.rated, 0)} – hindamisaluse muutus).</li>`);
+      const li = [], v = sp.per_version[sp.per_version.length - 1], alien = ss.alien_by_group[0];
+      li.push(`<li><b>Kaitsealused liigid:</b> registris on ${fmt(ss.protected_species_sites, 0)} leiukohta.</li>`);
+      if (alien) li.push(`<li><b>Võõrliigid:</b> registris on ${fmt(ss.alien_sites, 0)} leiukohta, neist ${fmt(share(alien.sites, ss.alien_sites), 0)}% on ${(GROUPS[alien.name] || alien.name).toLowerCase()}. See näitab, mida on kaardistatud, mitte seda, millist võõrliiki on kõige rohkem.</li>`);
+      li.push(`<li><b>Natura 2000 alade liigid:</b> ${fmt(goodShare(v), 0)}% hinnatud kirjetest on märgitud heaks või eeskujulikuks (${v.version}), kuid ${fmt(100 - share(v.rated, v.records), 0)}% kirjetest on hindamata.</li>`);
+      li.push('<li><b>Leiukoht ei ole arvukus:</b> leiukohti on rohkem seal, kus on rohkem otsitud.</li>');
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
     spgroups(host) {
-      const g = ss.by_group.slice(0, 10);
-      const cats = g.map((x) => ({ label: x.name, counts: { 1: x.by_category['I kategooria'], 2: x.by_category['II kategooria'], 3: x.by_category['III kategooria'] }, n: x.by_category['I kategooria'] + x.by_category['II kategooria'] + x.by_category['III kategooria'] }));
-      C.natureClasses(host, { cats, names: { 1: 'I kategooria', 2: 'II kategooria', 3: 'III kategooria' }, colors: { 1: C.PAL.CLS[5], 2: C.PAL.CLS[4], 3: C.PAL.CLS[3] }, title: 'Kaitsealuste liikide leiukohad rühmiti ja kaitsekategooriati', subtitle: 'Osakaal rühma kategooriaga leiukohtadest, %; n = leiukohtade arv.', height: 330,
-        note: 'Kaitsekategooriata liigid (nt täpsustamata) on välja jäetud. Leiukohtade arv ei ole arvukuse mõõt.' });
-      const top = g[0], mam = g.find((x) => x.name === 'Imetajad');
-      C.punch(host, `Kõige rohkem leiukohti on rühmas ${top.name.toLowerCase()} (${fmt(top.sites, 0)} leiukohta ${fmt(top.species, 0)} liigil)${mam ? `; imetajatel on I kategooria osakaal ${fmt(share(mam.by_category['I kategooria'], mam.sites), 0)}%` : ''}, aga see kirjeldab registreerimist, mitte arvukust.`);
-    },
-    alien(host) {
-      C.natureBars(host, { rows: ss.alien_by_group.slice(0, 8).map((r) => ({ name: r.name, value: r.sites, note: `${fmt(r.species, 0)} liiki` })), unit: 'leiukohta', title: 'Võõrliikide leiukohad rühmiti', subtitle: 'Registreeritud võõrliikide leiukohtade arv.', color: C.SLOTS[3],
-        note: 'Võõrliikide registreerimine sõltub tähelepanust ja kampaaniatest (nt invasiivsete taimede kaardistus).' });
-      const a = ss.alien_by_group[0];
-      C.punch(host, `${fmt(share(a.sites, ss.alien_sites), 0)}% võõrliikide leiukohtadest on rühmas ${a.name.toLowerCase()} (${fmt(a.species, 0)} liiki); invasiivseks märgitud on ${fmt(share(ss.invasive_sites, ss.alien_sites), 0)}% võõrliikide leiukohtadest.`);
-    },
-    spstats(host) {
-      const cats = sp.per_version.map((v) => ({ label: v.version, counts: v.counts, n: v.rated }));
-      C.natureClasses(host, { cats, names: N.SP_NAMES, title: 'Natura liikide kaitsestaatus alal (standardandmebaasi versioonid)', subtitle: 'Osakaal hinnatud liigi × ala kirjetest, %; n = hinnatud kirjete arv.', height: 280,
-        note: 'Kaitsestaatuse väli on suures osas täitmata (~40% kirjetest) ja versioonide vahel muutus hinnatud kirjete hulk; seetõttu ei ole versioonid otse võrreldavad.' });
-      const v = sp.per_version, f = v[0], l = v[v.length - 1];
-      C.punch(host, `Hinnatud Natura liigikirjetest on ${fmt(share(l.counts['1'] + l.counts['2'], l.rated), 0)}% heas või eeskujulikus kaitsestaatuses (versioon ${l.version}); versioonide vahel hinnatud kirjete arv muutus (${fmt(f.rated, 0)} → ${fmt(l.rated, 0)}), seega osakaalude muutust ei tõlgendata.`);
+      const sites = (g) => Object.values(g.by_category).reduce((a, n) => a + n, 0), name = (g) => GROUPS[g.name] || g.name;
+      const rows = [...ss.by_group].sort((a, b) => sites(b) - sites(a)), all = rows.reduce((a, g) => a + sites(g), 0), [a, b] = rows;
+      C.natureBars(host, { rows: rows.slice(0, 10).map((g) => ({ name: name(g), value: sites(g), note: `${fmt(g.species, 0)} liiki` })), unit: 'leiukohta', title: 'Kaitsealuste liikide leiukohad', subtitle: `Registris olevate leiukohtade arv liigirühma järgi${rows.length > 10 ? ', kümme suuremat rühma' : ''}.`, color: C.SLOTS[2],
+        note: 'Arv sõltub sellest, kui palju on liike otsitud ja registreeritud. Rühmade arvukust selle järgi võrrelda ei saa.' });
+      C.punch(host, `${fmt(share(sites(a), all), 0)}% kaitsealuste liikide leiukohtadest on ${name(a).toLowerCase()}${b ? ` ja ${fmt(share(sites(b), all), 0)}% ${name(b).toLowerCase()}` : ''}.`);
     },
     methods(host) {
-      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee): kaitsealad, Natura (rahvusvahelised) alad, Natura elupaigatüüpide ja liikide statistika, liikide leiukohad, vääriselupaigad. Tegu on registriandmetega, mitte süstemaatilise seirega.</p>
-        <p><b>Tõlgendus (kinnitamata):</b> ${d.meta.interpretation.join(' ')}</p>
-        <p><b>Piirangud:</b> registrite sisu sõltub inventeerimisest ja registreerimispraktikast; liikide arvukust ega elupaikade tegelikku seisundi muutust nende põhjal hinnata ei saa. Soovitatav on täiendada riikliku seire (nt EL elupaigatüüpide aruandluse) andmetega. Genereeritud ${d.meta.generated_utc.slice(0, 10)} (UTC).</p></div>`;
+      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaeksperdi ülevaatuseta</span>
+        <p><b>Andmed:</b> Keskkonnaagentuuri avaandmed Eesti looduse infosüsteemist (EELIS): kaitsealad, Natura 2000 alad, liikide leiukohad ja vääriselupaigad.</p>
+        <p><b>Mis andmed need on:</b> register, mitte korrapärane loendus. Seepärast ei näita need, kas liike või elupaiku on looduses rohkem või vähem.</p>
+        <p><b>Natura hinnang:</b> ekspert hindab elupaika või liiki ühel alal. See ei ole hinnang kogu Eesti kohta.</p>
+        <p><b>Kaitse:</b> kaitsealuste liikide asukohti me ei näita. Andmed on koondatud ${d.meta.generated_utc.slice(0, 10)}.</p></div>`;
     },
   };
   return builders;

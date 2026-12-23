@@ -510,6 +510,16 @@ def test_uncertain_climate_trend_is_not_stated_as_a_change(browser: Browser, sit
 
 
 @pytest.mark.browser
+def test_bird_index_inside_its_range_is_no_change(browser: Browser, site: str) -> None:
+    sel = "[data-monitoring=bindex] .viz-punch"
+    js = "Object.assign(d.birds.composite.at(-1), {index: 109, lo: %s, hi: 118})"
+    unsure = punch_with(browser, site, "liigid.html", "monitoring", js % 96, sel)
+    assert "kindlat muutust ei ole" in unsure
+    sure = punch_with(browser, site, "liigid.html", "monitoring", js % 103, sel)
+    assert "9% rohkem" in sure
+
+
+@pytest.mark.browser
 def test_fuel_jump_in_the_last_year_is_flagged(browser: Browser, site: str) -> None:
     """A tenfold jump of one fuel must not become the headline of the chart."""
     sel = "[data-energy=hfuel] .viz-punch"

@@ -207,29 +207,11 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
         (
             "nature",
             [
-                ("findings", "Liigid: peamised tulemused"),
+                ("findings", "Liigid lühidalt"),
                 ("spgroups", "Kaitsealused liigid"),
-                ("alien", "Võõrliigid"),
-                ("spstats", "Natura liigid"),
-                ("methods", ""),
             ],
         ),
-        (
-            "monitoring",
-            [
-                ("pfindings", "Suurkiskjad: jahipiirkondade vaatlused"),
-                ("peffort", ""),
-                ("pmethods", ""),
-            ],
-        ),
-        (
-            "monitoring",
-            [
-                ("bfindings", "Haudelinnustik: esialgne koondindeks"),
-                ("bindex", ""),
-                ("bspecies", ""),
-            ],
-        ),
+        ("monitoring", [("bindex", "Kuidas lindudel läheb?")]),
         (
             "derived",
             [
@@ -237,13 +219,8 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
                 ("birddrivers", "Mis liigid kujundavad linnuindeksit?"),
             ],
         ),
-        (
-            "monitoring",
-            [
-                ("mspecies", "Seire ulatus: liigid ja näitajad"),
-                ("mgroups", ""),
-            ],
-        ),
+        ("monitoring", [("predators", "Hunt, karu ja ilves")]),
+        ("nature", [("methods", "")]),
     ],
     "muld-ja-maahoive": [
         (
@@ -326,7 +303,13 @@ USES: dict[str, tuple[str, ...]] = {
     "water": ("hydro-charts.js", "airenergy-charts.js", "water-charts.js"),
     "nature": ("hydro-charts.js", "airenergy-charts.js", "nature-charts.js"),
     "wateruse": ("hydro-charts.js", "airenergy-charts.js", "nature-charts.js"),
-    "monitoring": ("hydro-charts.js", "airenergy-charts.js", "nature-charts.js", "lines-chart.js"),
+    "monitoring": (
+        "hydro-charts.js",
+        "airenergy-charts.js",
+        "nature-charts.js",
+        "lines-chart.js",
+        "insight-charts.js",
+    ),
     "energy": ("hydro-charts.js", "airenergy-charts.js", "lines-chart.js"),
     "circular": ("hydro-charts.js", "airenergy-charts.js", "nature-charts.js", "lines-chart.js"),
     "derived": ("lines-chart.js", "insight-charts.js"),
