@@ -84,7 +84,7 @@ tulemustest: 14 graafikut kuuel lehel. Litsentsid on failis `docs/litsentsid.md`
 - Jäätmetabeli märked (`biojaatmed_lipp` jt) hõlmavad kirjeid, mille liik pole selle voo jäätmed (nt segaolmejäätmed ja sõnnik biojäätmete märkega).
 - Jäätmebilanss klapib (laoseis + teke + import = käitlus + eksport + laoseis, vahe kuni 36 t aastas), seega käitlusviise võib liita.
   Eksperdilt: kas taaskasutuse toimingute rühmad jäätmete lehel on sobivad ja miks 2014. aasta laoseis ei klapi (4,5 korda).
-- Jäätmetabeli ühik (t), negatiivsed read, ohtlike jäätmete osakaalu hüpe 2019 → 2020.
+- Jäätmetabeli negatiivsed read.
 - Natura SDF säilimishinnangu seos EL aruandluse seisundiga.
 - Mullaseire: pH meetodi märge muutus 2018 (kas KCl-lahus jäi samaks?), vase ja teiste metallide labori meetod vahetus. Mediaan 2002–2006 → 2022–2026 pH 6,6 → 6,3 ja Corg 1,86% → 2,60% ei ole paarisvõrdlus (proovikohad erinevad); ekspert peab kinnitama.
 - Välisõhu leht (2026-12-22): 16 graafikust 7. Eksperdilt: miks on käitiste aruannetes sama allika, aine ja kütuse kohta
@@ -124,3 +124,15 @@ Järgmised näitajad kataloogist: nitraat põhjavees, jõgede üldlämmastik/-fo
 raskmetallid (tehtud: Muld ja maahõive leht), välisõhu seire (tehtud: Välisõhk leht, jaamade aastakeskmised). Avatud küsimused: okka-/lehekao klassipiirid (ICP Forests?) ja hindajate kooskõla,
 1993–1996 kõrge mändide kahjustusosakaal (meetod või proovialad), mis on „Liigi isendite arv“ hundil/karul
 (vaatlused või jäljed?), lindude haudepaaride loenduse indeksi meetod.
+
+## Ekspertküsimuste vastused (2026-12-24, valdkonnaeksperdi kinnitus puudub)
+
+- **Mets:** tabeli juurdekasv on ilma suremust maha arvamata (6,6 m³/ha; SMI 2025 ettekandes juurdekasv 6,3 ja netojuurdekasv
+  umbes 4,5). Suremus (~4 mln m³ aastas, loetud graafikult) seletab umbes poole vahest. SMI 2025 arvutas tagavara ümber: 2024. aastal
+  465, mitte 453 mln m³. Metsa andmed tuleb uuendada, kui uus arvutus on avaandmetes.
+- **Järved:** tõenäoliselt elavhõbe kalades (keemiline seisund). Kontroll: võrdle veerge `seis_ose` ja `seis_kese` 2015 vs hiljem.
+- **Transport 2025 (+15%):** selgitust ei leitud; tööstus ja äri vähenesid samal ajal 3,5 PJ. Küsida Statistikaametilt.
+- **Jäätmed:** ühik on tonn (2024: 14,59 mln t; 2022: 65% / 32% / 1,4% klapib keskkonnaülevaatega). Lahtised: taaskasutuse viis rühma
+  ja laoseisu hüpe 2014 → 2015.
+- **Õhujaamad:** linn 6 (Liivalaia, Õismäe, Kopli, Tartu, Narva, Kohtla-Järve), taust 4 (Lahemaa, Vilsandi, Saarejärve, Tahkuse); kolm jaama
+  13-st on tuvastamata.

@@ -76,7 +76,18 @@ kui sellel on põhjendus.
 - **Põhjendus, miks muutust ei hinnata, peab samuti andmetest tulema.** Põhjus: mulla süsiniku juures süüdistasime meetodit,
   kuid meetod oli sama ja vahetusid proovikohad.
 
+- **Enne kui küsid eksperdilt, otsi vastust Keskkonnaportaali dokumentidest.** Põhjus: jäätmete ühik ja metsa vastuolu olid seal
+  juba selgitatud, kuid seisid meil „kinnitamata“.
+- **Kontrolli, kas näitaja on bruto või neto.** Põhjus: „72% juurdekasvust raiuti“ jättis välja puud, mis ise surevad.
+
 ## Arendusvoorude logi
+
+### 2026-12-24: vastused ekspertküsimustele
+
+- **Mis tehti:** metsa, jäätmete ja järvede tekstid parandati ametlike allikate järgi; avalehelt eemaldati „72% juurdekasvust raiuti“.
+- **Mis toimis:** oma arvu võrdlemine ametlikuga (jäätmeteke klapib kõigil võrreldud aastatel).
+- **Mis ei toiminud:** ERR-i, ministeeriumi ja Keskkonnaagentuuri lehti ei saanud siit avada; osa väiteid põhineb otsingu kokkuvõttel.
+- **Järgmisel korral teisiti:** arvuta läbi, kui suure osa vahest leitud põhjus seletab, enne kui nimetad vastust kindlaks.
 
 ### 2026-12-23: metsa, kliima, liikide, ökosüsteemide ja mulla lehe ülevaatus
 
