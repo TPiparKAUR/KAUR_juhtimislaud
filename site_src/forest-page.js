@@ -44,7 +44,7 @@ window.KaurCharts.mount('forest', (d) => {
     },
     stock(host) {
       const s = N.stock, now = last(s), peak = s.reduce((a, r) => (r.value > a.value ? r : a), s[0]), c = change(peak, now);
-      C.errLines(host, { title: 'Kasvavate puude tagavara', subtitle: 'Kogu metsamaa puude maht, mln m³.', unit: 'mln m³', dec: 0, series: [{ label: 'Tagavara', color: COL[0], data: inMln(s) }], note: 'Telg ei alga nullist. Iga hinnang hõlmab tõenäoliselt viit aastat (kinnitamata), seega on naaberaastad osaliselt samad andmed.' });
+      C.errLines(host, { title: 'Kasvavate puude tagavara', subtitle: 'Kogu metsamaa puude maht, mln m³.', unit: 'mln m³', dec: 0, series: [{ label: 'Tagavara', color: COL[0], data: inMln(s) }], note: 'Telg ei alga nullist. Iga hinnang hõlmab tõenäoliselt viit aastat (kinnitamata), seega on naaberaastad osaliselt samad andmed. Keskkonnaagentuur arvutas tagavara 2025. aastal uue meetodiga ümber: selle järgi oli see 2017. aastal 497, 2024. aastal 465 ja 2025. aastal 466 mln m³ (SMI 2025). Siin on veel vana arvutus.' });
       C.punch(host, c.sure
         ? `Metsa tagavara oli suurim ${peak.year}. aastal (${mln(peak.value)} mln m³) ja oli ${now.year}. aastaks vähenenud ${fmt(-c.pct, 0)}%, ${mln(now.value)} mln m³-ni.`
         : `Metsa tagavara on ${mln(now.value)} mln m³ (${pe(now.err)}).`);
@@ -53,11 +53,11 @@ window.KaurCharts.mount('forest', (d) => {
       if (none(host, N.felling_to_increment_5y, 'Juurdekasv ja raie')) return;
       const felled = new Map(N.felling_5y.map((r) => [r.year, r.value])), r = last(N.felling_to_increment_5y);
       const years = N.increment.filter((x) => x.year > L - 10 && felled.has(x.year)), left = years.reduce((t, x) => t + x.value - felled.get(x.year), 0);
-      const s = decade(N.stock), puzzle = s.sure && s.v < 0 && left > 0;
-      C.errLines(host, { title: 'Juurdekasv ja raie', subtitle: 'Proovitükkide põhjal hinnatud maht, mln m³ aastas; raie on viie aasta keskmine.', unit: 'mln m³/a', dec: 1, zero: true, series: [{ label: 'Juurdekasv', color: COL[2], data: inMln(N.increment) }, { label: 'Raie', color: COL[1], data: inMln(N.felling_5y) }],
-        note: `${puzzle ? `Aastatel ${years[0].year}–${L} oli juurdekasv raiest kokku umbes ${mln(left)} mln m³ suurem, kuid tagavara vähenes ${mln(-s.v)} mln m³. Raiesse ei ole arvestatud ise surnud puid; kas need või arvutusviis vahe seletavad, peab kinnitama metsandusekspert. ` : ''}Raie erineb raiedokumentide statistikast.` });
-      C.punch(host, puzzle
-        ? `Hinnangu järgi raiuti ${fmt(100 * r.value, 0)}% juurdekasvust, kuid tagavara siiski vähenes. Ainult nende kahe arvu järgi ei saa metsa muutust hinnata.`
+      const s = decade(N.stock), shrinks = s.sure && s.v < 0 && left > 0;
+      C.errLines(host, { title: 'Juurdekasv ja raie', subtitle: 'Proovitükkide põhjal hinnatud maht, mln m³ aastas; raie on viie aasta keskmine.', unit: 'mln m³/a', dec: 1, zero: true, series: [{ label: 'Juurdekasv (suremust maha arvamata)', color: COL[2], data: inMln(N.increment) }, { label: 'Raie', color: COL[1], data: inMln(N.felling_5y) }],
+        note: `Juurdekasvust ei ole maha arvatud puid, mis ise surevad. Keskkonnaagentuuri järgi raiuti majandatavates metsades viimasel kümnendil elusaid puid rohkem, kui neid pärast suremuse mahaarvamist juurde kasvas (SMI 2025). Raie erineb raiedokumentide statistikast.` });
+      C.punch(host, shrinks
+        ? 'Raie on juurdekasvust väiksem, kuid metsa tagavara siiski vähenes: juurdekasvu arvus on ka puud, mis ise surevad.'
         : `Raiuti ${fmt(100 * r.value, 0)}% juurdekasvust (${L}, ${pe(r.err)}).`);
     },
     species(host) {
@@ -95,6 +95,7 @@ window.KaurCharts.mount('forest', (d) => {
         <p><b>Andmed:</b> Keskkonnaagentuuri avaandmed, riikliku statistilise metsainventuuri (SMI) tulemused ${d.meta.years[0]}–${L} (tabel f_smi_tulemused).</p>
         <p><b>Hinnangu viga:</b> tabelis on iga hinnangu juures suhteline viga. Käsitleme seda 95% vahemikuna, nagu aastaraamatus „Mets 2021“. Kahe hinnangu muutust peame kindlaks, kui see on suurem kui nende ühine viga.</p>
         <p><b>Ühikud:</b> tabelis ühikuid ei ole. Hektarid ja kuupmeetrid on tuletatud arvude suurusest (kinnitamata).</p>
+        <p><b>Juurdekasv ja suremus:</b> meie andmetabelis suremust ei ole. Suremus (ligikaudu 4 mln m³ aastas) seletab umbes poole juurdekasvu, raie ja tagavara vahest; ülejäänu võib tulla vanast arvutusviisist (kinnitamata). Selgitus ja uue meetodi arvud pärinevad Keskkonnaagentuuri <a href="https://keskkonnaportaal.ee/sites/default/files/Teemad/Mets/SMI%20tulemused%202025/SMI%202025%20ettekanne.pdf">SMI 2025 ettekandest</a>.</p>
         <p><b>Kontroll:</b> puuliikide, omanike, majandamisrühmade ja vanuseklasside summad klapivad kogusummaga.</p>
         <p><b>Piirangud:</b> mitme aasta andmed kattuvad, seega ei näita graafik ühe aasta muutust. Mida väiksem rühm, seda ebatäpsem hinnang. Andmed on koondatud ${d.meta.generated_utc.slice(0, 10)}.</p></div>`;
     },

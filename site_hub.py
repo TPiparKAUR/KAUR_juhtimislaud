@@ -181,21 +181,6 @@ def air(res: Results) -> list[Indicator]:
 
 def forest(res: Results) -> list[Indicator]:
     nat, out = res["forest"]["national"], []
-    ratio = nat["felling_to_increment_5y"]
-    if r := last(ratio):
-        err = (
-            f" (±{num(100 * r['err'] * r['value'])} protsendipunkti)"
-            if r["err"] is not None
-            else ""
-        )
-        out.append(
-            Indicator(
-                f"{num(100 * r['value'])}%",
-                f"juurdekasvust raiuti, {r['year']}{err}",
-                earlier(at(ratio, r["year"] - 10), lambda x: f"{num(100 * x['value'])}%"),
-                "forest-balance",
-            )
-        )
     change = (res["forest"]["changes"].get("stock") or {}).get("last_10_years")
     if (s := last(nat["stock"])) and change:
         verdict = "ületab" if change["distinguishable"] else "ei ületa"

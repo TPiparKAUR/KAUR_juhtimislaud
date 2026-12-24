@@ -119,7 +119,10 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     wj = tmp / "waste.json"
     wj.write_text(json.dumps(rw.build(waste_frame(), None, "2026-01-01")), encoding="utf-8")
     fj = tmp / "forest.json"
-    fj.write_text(json.dumps(rf.build(forest_cube(), "2026-01-01")), encoding="utf-8")
+    forest = rf.build(forest_cube(), "2026-01-01")
+    ten_years = {"from": 2014, "to": 2024, "pct": -0.06, "distinguishable": True}
+    forest["changes"]["stock"] = {"last_10_years": ten_years}  # the cube spans fewer years
+    fj.write_text(json.dumps(forest), encoding="utf-8")
     wtj = tmp / "water.json"
     wtj.write_text(
         json.dumps(
@@ -488,11 +491,11 @@ def punch_with(browser: Browser, site: str, path: str, name: str, js: str, selec
 def test_felling_below_increment_is_not_read_as_a_growing_forest(
     browser: Browser, site: str
 ) -> None:
-    """The estimates of felling, increment and stock do not add up; the page has to say so."""
+    """Increment includes trees that die on their own, so felling below it proves no growth."""
     sel = "[data-forest=balance] .viz-punch"
     js = "d.national.stock.forEach((r, i, a) => { r.err = 0.01; r.value = 1e5 * (%s); })"
     falling = punch_with(browser, site, "mets.html", "forest", js % "a.length - i", sel)
-    assert "tagavara siiski vähenes" in falling
+    assert "tagavara siiski vähenes" in falling and "surevad" in falling
     rising = punch_with(browser, site, "mets.html", "forest", js % "1 + i", sel)
     assert "vähenes" not in rising and "juurdekasvust" in rising
 

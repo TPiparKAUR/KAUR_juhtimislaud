@@ -16,12 +16,10 @@ META = {"generated_utc": "2026-10-05T08:00:00+00:00"}
 
 
 def forest(distinguishable: bool = True) -> dict[str, Any]:
-    ratio = [{"year": y, "value": v, "err": 0.1} for y, v in ((2014, 0.6), (2024, 0.7))]
     stock = {"pct": -0.064, "from": 2014, "to": 2024, "distinguishable": distinguishable}
     return {
         "meta": META,
         "national": {
-            "felling_to_increment_5y": ratio,
             "stock": [{"year": 2024, "value": 452843.0, "err": 0.02}],
         },
         "changes": {"stock": {"last_10_years": stock}},
@@ -34,12 +32,10 @@ def test_numbers_use_estonian_format() -> None:
     assert hub.num(-0.001, 1) == "0,0"  # no minus sign on a rounded zero
 
 
-def test_forest_headline_states_error_and_whether_the_change_exceeds_it() -> None:
-    ratio, stock = hub.headlines("mets", {"forest": forest()})
-    assert ratio.value == "70%" and "±7 protsendipunkti" in ratio.text
-    assert ratio.compare == "2014: 60%"
+def test_forest_headline_states_whether_the_change_exceeds_the_error() -> None:
+    (stock,) = hub.headlines("mets", {"forest": forest()})
     assert stock.value == "453 mln m³" and "ületab veapiiri" in stock.compare
-    _, unclear = hub.headlines("mets", {"forest": forest(distinguishable=False)})
+    (unclear,) = hub.headlines("mets", {"forest": forest(distinguishable=False)})
     assert "ei ületa veapiiri" in unclear.compare
 
 
