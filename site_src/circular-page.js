@@ -61,7 +61,7 @@ window.KaurCharts.mount('circular', (d) => {
     },
     cactivity(host) {
       const a = last(d.activity), rows = [...a.activities].sort((x, y) => y.value - x.value).slice(0, 9).map((r) => ({ name: r.name.replace(/^\.+/, ''), value: r.value / 1e6, note: `${fmt(share(r.value, a.total), 0)}% jäätmetekkest` }));
-      C.natureBars(host, { rows, unit: 'Mt', fmt: (v) => fmt(v, 2), title: `Jäätmeteke tegevusala järgi (${a.year})`, subtitle: 'Üheksa suurimat tegevusala, Mt (ühik tonn on eeldatud).', color: SLOTS[2],
+      C.natureBars(host, { rows, unit: 'Mt', fmt: (v) => fmt(v, 2), title: `Jäätmeteke tegevusala järgi (${a.year})`, subtitle: 'Üheksa suurimat tegevusala, Mt.', color: SLOTS[2],
         note: 'Andmed avaldatakse üle aasta. Jäätmekäitluse all on ka jäätmete töötlemisel tekkinud uued jäätmed.' });
       const t = rows[0];
       C.punch(host, `${a.year}. aastal tekkis kõige rohkem jäätmeid tegevusalal „${t.name.toLowerCase()}“: ${fmt(t.value, 1)} Mt ehk ${t.note}.`);
@@ -70,7 +70,7 @@ window.KaurCharts.mount('circular', (d) => {
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
         <p><b>Allikas:</b> Statistikaamet (tabelid KK99, KK610, KK068, RAA0012) ja Eurostat (cei_srm030). Need on ametlik statistika, mitte Keskkonnaagentuuri mõõtmised. Analüüsitud ${d.meta.generated_utc.slice(0, 10).split('-').reverse().join('.')}.</p>
         <p><b>Arvutus:</b> SKP on püsivhindades (2020). Ringleva materjali määra on arvutanud Eurostat. Taaskasutuse ja ladestamise osakaal on arvutatud siin Statistikaameti tabelist.</p>
-        <p><b>Piirangud:</b> jäätmete ühik tonn on eeldatud, sest tabelis seda ei ole. Majanduse ja jäätmete võrdlus ei näita põhjust.</p></div>`;
+        <p><b>Piirangud:</b> jäätmete tabelis ühikut ei ole. Tonn on kontrollitud: jäätmeteke on sama mis Keskkonnaagentuuri keskkonnaülevaates (2024: 14,59 mln t). Majanduse ja jäätmete võrdlus ei näita põhjust.</p></div>`;
     },
   };
   return builders;

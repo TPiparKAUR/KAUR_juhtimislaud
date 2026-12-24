@@ -22,7 +22,7 @@ window.KaurCharts.mount('waste', (d) => {
     host.append(hostA, hostB);
     const rows = (f) => st.flows[f] || [];
     const [unit, scale, dec] = C.wasteUnit(Math.max(0, ...LINES.flatMap(([f]) => rows(f).map((r) => r.tonnes))));
-    C.lines(hostA, { title: `${name}: teke ja käitlus`, subtitle: `${unit} aastas (ühik tonn on eeldatud).`, unit, dec, axisDec: dec, nName: '–', note,
+    C.lines(hostA, { title: `${name}: teke ja käitlus`, subtitle: `${unit} aastas.`, unit, dec, axisDec: dec, nName: '–', note,
       series: LINES.map(([f, label, i]) => ({ label, color: C.SLOTS[i], data: rows(f).map((r) => ({ year: r.aasta, value: r.tonnes / scale })) })) });
     const val = (f, y) => (rows(f).find((r) => r.aasta === y) || { tonnes: null }).tonnes;
     const g = val('Jäätmeteke', last), r = val('Taaskasutamine', last), l = val('Ladestatud prügilasse', last), l0 = val('Ladestatud prügilasse', first), g0 = val('Jäätmeteke', first);
@@ -36,13 +36,13 @@ window.KaurCharts.mount('waste', (d) => {
     }
     const top = st.top_generation.slice(0, 8);
     if (!top.length) return;
-    C.natureBars(hostB, { rows: top.map((t) => ({ name: t.jaatmeliik_nimi, value: t.tonnes / 1e3 })), unit: 'kt', fmt: (v) => fmt(v, v < 10 ? 1 : 0), title: `${name}: suurimad jäätmeliigid ${last}`, subtitle: 'Jäätmeteke, kt (ühik tonn on eeldatud).', color: C.SLOTS[0] });
+    C.natureBars(hostB, { rows: top.map((t) => ({ name: t.jaatmeliik_nimi, value: t.tonnes / 1e3 })), unit: 'kt', fmt: (v) => fmt(v, v < 10 ? 1 : 0), title: `${name}: suurimad jäätmeliigid ${last}`, subtitle: 'Jäätmeteke, kt.', color: C.SLOTS[0] });
     C.punch(hostB, `Suurim osa on ${top[0].jaatmeliik_nimi.split(' (sealhulgas')[0].toLowerCase()}: ${amt(top[0].tonnes)}${g ? ` ehk ${pct(100 * top[0].tonnes / g)}` : ''}.`);
   }
 
   const builders = {
     findings(host) {
-      const li = [`<li><b>Mida see on:</b> riigi jäätmearuandluse koondandmed ${first}–${last}. Ühikut andmetabelis ei ole; siin on <b>eeldatud, et arvud on tonnides</b> (1 kt = 1000 t, 1 Mt = 1 miljon t).</li>`];
+      const li = [`<li><b>Mida see on:</b> riigi jäätmearuandluse koondandmed ${first}–${last}. Arvud on tonnides (1 kt = 1000 t, 1 Mt = 1 miljon t).</li>`];
       const g = flow('Jäätmeteke', last);
       if (g) li.push(`<li><b>Jäätmeteke:</b> ${mt(g.tonnes)} (${last}). Sellest ${pct(100 * sum(chapter(last, isBig)) / g.tonnes)} tuleb kaevandamisest ja põletamisest (sh põlevkivituhk).</li>`);
       const out = ['Taaskasutamine', 'Ladestatud prügilasse'].map((f) => flow(f, last));
@@ -68,7 +68,8 @@ window.KaurCharts.mount('waste', (d) => {
       const hs = d.hazardous_generation.filter((r) => r.share != null).sort((a, b) => a.aasta - b.aasta), h = hs.find((r) => r.aasta === last);
       if (!h) return;
       const drop = hs.slice(1).map((r, i) => ({ y: r.aasta, a: hs[i].share, b: r.share })).sort((p, q) => (p.b - p.a) - (q.b - q.a))[0];
-      const why = drop && drop.a - drop.b > 0.15 ? ` ${drop.y}. aastal langes see ühe aastaga ${pct(100 * drop.a)}-lt ${pct(100 * drop.b)}-ni, tõenäoliselt märkimise muutuse tõttu (kinnitamata).` : '';
+      const big = drop && drop.a - drop.b > 0.15, cause = big && drop.y === 2020 ? ', sest põlevkivituhka ei loeta enam ohtlikuks jäätmeks' : '';
+      const why = big ? ` ${drop.y}. aastal langes see ühe aastaga ${pct(100 * drop.a)}-lt ${pct(100 * drop.b)}-ni${cause}.` : '';
       C.punch(host, `Ohtlikud jäätmed olid ${last}. aastal ${fmt(100 * h.share, 1)}% jäätmetekkest.${why}`);
     },
     top(host) {
@@ -108,7 +109,7 @@ window.KaurCharts.mount('waste', (d) => {
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
         <p><b>Allikas:</b> Keskkonnaagentuuri avaandmed (tabel f_jaatmeliikumine_fix_riik), mis põhinevad ettevõtete jäätmearuannetel. Siin on ainult riigi koondarvud. Analüüsitud ${d.meta.generated_utc.slice(0, 10).split('-').reverse().join('.')}.</p>
         <p><b>Bilanss klapib:</b> aasta alguse laoseis + teke + import on võrdne taaskasutatud, kõrvaldatud, ladestatud, eksporditud ja määratlemata käitlusega jäätmete ning aasta lõpu laoseisu summaga. Suurim vahe ühel aastal on ${fmt(C.wasteBalanceError(d), 0)} tonni. Seepärast saab käitlusviise omavahel võrrelda ja liita.</p>
-        <p><b>Piirangud:</b> ühik tonn on eeldatud ja tuleb andmeomanikul kinnitada. Aruandjate ring ja jäätmete märkimine on ajas muutunud, viimase aasta andmed võivad täieneda. Negatiivsed read (parandused või ümberliigitamine, põhjus kinnitamata) on summades sees.</p></div>`;
+        <p><b>Piirangud:</b> andmetabelis ühikut ei ole. Tonn on kontrollitud Keskkonnaagentuuri <a href="https://keskkonnaportaal.ee/et/keskkonnaulevaade/keskkonnaulevaade-jaatmed-ja-ringmajandus">keskkonnaülevaate</a> järgi: 2024. aasta jäätmeteke on mõlemas 14,59 mln t. Taaskasutuse viiside rühmitus on meie oma (kinnitamata). Aruandjate ring ja jäätmete märkimine on ajas muutunud, viimase aasta andmed võivad täieneda. Negatiivsed read (parandused või ümberliigitamine, põhjus kinnitamata) on summades sees.</p></div>`;
     },
   };
   return builders;

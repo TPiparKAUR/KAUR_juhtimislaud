@@ -25,7 +25,7 @@
     }
     const years = d.meta.years;
     const [unit, scale, dec] = unitFor(Math.max(...years.map((y) => series.reduce((a, x) => a + (x.values.get(y) || 0), 0))));
-    stackedBars(host, { years, scale, unit, dec, height: 320, title: o.title, subtitle: `${o.subtitle}, ${unit} aastas (ühik tonn on eeldatud).`, series, note: o.note });
+    stackedBars(host, { years, scale, unit, dec, height: 320, title: o.title, subtitle: `${o.subtitle}, ${unit} aastas.`, series, note: o.note });
   }
 
   const flowMap = (d, names) => {
@@ -43,7 +43,7 @@
     series.push({ key: 'Muu', label: 'Muul viisil kõrvaldatud või määratlemata', color: GREY, values: flowMap(d, (n) => OUT_REST.includes(n)) });
     const years = d.meta.years, total = (y) => series.reduce((a, s) => a + (s.values.get(y) || 0), 0);
     const [unit, scale, dec] = unitFor(Math.max(...years.map(total)));
-    stackedBars(host, { years, scale, unit, dec, height: 320, title: 'Kuhu jäätmed läksid', subtitle: `Aasta jooksul käideldud ja eksporditud jäätmed, ${unit} aastas (ühik tonn on eeldatud).`, series,
+    stackedBars(host, { years, scale, unit, dec, height: 320, title: 'Kuhu jäätmed läksid', subtitle: `Aasta jooksul käideldud ja eksporditud jäätmed, ${unit} aastas.`, series,
       note: 'Käideldakse ka varasemate aastate jäätmeid laost, seepärast võib aasta summa erineda jäätmetekkest. Taaskasutamine hõlmab ka sortimist, tagasitäidet ja energiaks põletamist; see ei ole ELi ringlussevõtu määr.' });
     return { years, share: (f, y) => (100 * (series.find((s) => s.key === f).values.get(y) || 0)) / total(y) };
   }
@@ -74,7 +74,7 @@
     const years = d.meta.years.filter((y) => total.get(y) > 0 && Math.abs(named(y) / total.get(y) - 1) < 0.01);
     if (!years.length) return null;
     const [unit, scale, dec] = unitFor(Math.max(...years.map(named)));
-    stackedBars(host, { years, scale, unit, dec, height: 320, title: 'Kuidas jäätmeid taaskasutati', subtitle: `Taaskasutatud jäätmed toimingu järgi, ${unit} aastas (ühik tonn on eeldatud).`, series,
+    stackedBars(host, { years, scale, unit, dec, height: 320, title: 'Kuidas jäätmeid taaskasutati', subtitle: `Taaskasutatud jäätmed toimingu järgi, ${unit} aastas.`, series,
       note: `Rühmad on koostatud selle lehe jaoks andmetabeli toimingutest. Näidatud on aastad, kus peaaegu kogu taaskasutusel on toiming märgitud (alates ${years[0]}).` });
     return { year: years[years.length - 1], parts: series.map((s) => [s.label, (100 * (s.values.get(years[years.length - 1]) || 0)) / named(years[years.length - 1])]) };
   }
@@ -85,8 +85,8 @@
     const oth = new Map(d.hazardous_generation.map((r) => [r.aasta, r.total - r.hazardous]));
     const mx = Math.max(...d.hazardous_generation.map((r) => r.total));
     const [unit, scale, dec] = unitFor(mx);
-    stackedBars(host, { years, scale, unit, dec, height: 280, title: 'Ohtlike jäätmete teke', subtitle: `Jäätmeteke, ${unit} aastas (ühik tonn on eeldatud).`, series: [{ key: 'haz', label: 'Ohtlikud jäätmed', color: SLOTS[7], values: haz }, { key: 'oth', label: 'Muud jäätmed', color: SLOTS[0], values: oth }],
-      note: 'Ohtlikuks märkimist mõjutab kõige rohkem põlevkivituhk (peatükk 10).' });
+    stackedBars(host, { years, scale, unit, dec, height: 280, title: 'Ohtlike jäätmete teke', subtitle: `Jäätmeteke, ${unit} aastas.`, series: [{ key: 'haz', label: 'Ohtlikud jäätmed', color: SLOTS[7], values: haz }, { key: 'oth', label: 'Muud jäätmed', color: SLOTS[0], values: oth }],
+      note: 'Põlevkivituhk loeti ohtlikuks jäätmeks kuni 2019. aastani. Seepärast ei saa varasemaid ja hilisemaid aastaid võrrelda.' });
   }
 
   function trade(host, d, punchFn) {
@@ -116,7 +116,7 @@
     const rows = d.top_generation;
     const max = Math.max(...rows.map((r) => r.tonnes), 1);
     const [unit, scale, dec] = unitFor(max);
-    const frm = frame(host, { title: `Suurimad jäätmeliigid ${d.meta.latest_year}`, subtitle: `Jäätmeteke jäätmeliigi järgi, ${unit} (ühik tonn on eeldatud).`,
+    const frm = frame(host, { title: `Suurimad jäätmeliigid ${d.meta.latest_year}`, subtitle: `Jäätmeteke jäätmeliigi järgi, ${unit}.`,
       table: { head: ['Kood', 'Nimetus', `Kogus, ${unit}`], rows: rows.map((r) => [r.jaatmeliik, r.jaatmeliik_nimi, fmt(r.tonnes / scale, dec)]) },
       note: `${d.meta.latest_year}. aasta andmed võivad veel täieneda.` });
     responsive(frm, (box, w) => {
