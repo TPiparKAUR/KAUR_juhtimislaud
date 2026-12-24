@@ -55,7 +55,7 @@ window.KaurCharts.mount('water', (d) => {
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
         <p><b>Allikas:</b> Keskkonnaagentuuri avaandmed: veekogumite register, seisundihinnangud, survetegurid ja põhjaveekogumite seisund. Need on hinnangud, mitte mõõtmised. Analüüsitud ${d.meta.generated_utc.slice(0, 10).split('-').reverse().join('.')}.</p>
         <p><b>Arvutus:</b> osakaal on arvutatud veekogumitest, millel on seisundiklass. Muutuse graafik võrdleb samu veekogumeid ${base}. aastal ja viimasel hilisemal hindamisel.</p>
-        <p><b>Piirangud:</b> pärast ${base}. aastat hinnatakse aastas ainult osa veekogumeid ja need ei ole juhuslikult valitud. Hindamise viis ja piirväärtused võivad ajas muutuda. Kinnitamata on, millest koondhinnang täpselt koosneb.</p></div>`;
+        <p><b>Piirangud:</b> pärast ${base}. aastat hinnatakse aastas ainult osa veekogumeid ja need ei ole juhuslikult valitud. Hindamise viis ja piirväärtused võivad ajas muutuda. Koondhinnang on ökoloogilise ja keemilise seisundi halvem tulemus (<a href="https://keskkonnaportaal.ee/et/keskkonnaulevaade/keskkonnaulevaade-vesi">keskkonnaülevaade</a>).</p></div>`;
     },
   };
   return builders;

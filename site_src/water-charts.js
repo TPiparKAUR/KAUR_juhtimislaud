@@ -35,7 +35,7 @@
     stackedBars(host, { years: used.map(name), scale: 1, unit: '%', dec: 0, height: 260, noLabels: true, series,
       coverage: new Map(used.map((k) => [name(k), get(k).n])),
       title: `Kuidas samade veekogumite seisund muutus pärast ${p.baseline_year}. aastat`, subtitle: `% veekogumitest: ${p.baseline_year}. aasta võrreldud viimase hilisema hinnanguga${p.later_years ? ` (${p.later_years.min}–${p.later_years.max})` : ''}; n = veekogumite arv.`,
-      note: 'Uuesti hinnatud veekogumid ei ole juhuslikult valitud, seega ei kirjelda tulemus kõiki veekogumeid. Muutunud võib olla ka hindamise viis; põhjust andmed ei näita.' });
+      note: 'Uuesti hinnatud veekogumid ei ole juhuslikult valitud, seega ei kirjelda tulemus kõiki veekogumeid. Koondhinnang võetakse ökoloogilisest ja keemilisest seisundist halvema järgi. Põhjust need andmed ei näita. Järvede halvem hinnang tuleb tõenäoliselt suurel määral keemilisest seisundist (elavhõbe kalades), mitte järve elustiku halvenemisest (kinnitamata).' });
   }
 
   /* Horizontal bars: share of assessed water bodies with a significant pressure. */
