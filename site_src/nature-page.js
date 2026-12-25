@@ -54,10 +54,11 @@ window.KaurCharts.mount('nature', (d) => {
     },
     spgroups(host) {
       const sites = (g) => Object.values(g.by_category).reduce((a, n) => a + n, 0), name = (g) => GROUPS[g.name] || g.name;
-      const rows = [...ss.by_group].sort((a, b) => sites(b) - sites(a)), all = rows.reduce((a, g) => a + sites(g), 0), [a, b] = rows;
+      const rows = [...ss.by_group].sort((a, b) => sites(b) - sites(a)), all = rows.reduce((a, g) => a + sites(g), 0);
+      const strict = rows.reduce((a, g) => a + (g.by_category['I kategooria'] || 0), 0);
       C.natureBars(host, { rows: rows.slice(0, 10).map((g) => ({ name: name(g), value: sites(g), note: `${fmt(g.species, 0)} liiki` })), unit: 'leiukohta', title: 'Kaitsealuste liikide leiukohad', subtitle: `Registris olevate leiukohtade arv liigirühma järgi${rows.length > 10 ? ', kümme suuremat rühma' : ''}.`, color: C.SLOTS[2],
         note: 'Arv sõltub sellest, kui palju on liike otsitud ja registreeritud. Rühmade arvukust selle järgi võrrelda ei saa.' });
-      C.punch(host, `${fmt(share(sites(a), all), 0)}% kaitsealuste liikide leiukohtadest on ${name(a).toLowerCase()}${b ? ` ja ${fmt(share(sites(b), all), 0)}% ${name(b).toLowerCase()}` : ''}.`);
+      C.punch(host, `${strict ? `Kõige rangemat kaitset (I kategooria) vajab ${fmt(strict, 0)} leiukohta ehk ${fmt(share(strict, all), 0)}% registris olevatest. ` : ''}Leiukohtade arv ei näita, kas liikidel läheb hästi.`);
     },
     methods(host) {
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaeksperdi ülevaatuseta</span>

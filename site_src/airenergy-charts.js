@@ -114,25 +114,5 @@
     });
   }
 
-  function energyFuel(host, d) {
-    const rows = d.energy.by_fuel;
-    const by = seriesOf(rows.map((r) => ({ ...r, fuel: r.fuel ?? 'Muu' })), 'fuel', 'heat');
-    const total = (k) => [...by.get(k).values()].reduce((a, b) => a + b, 0);
-    const keys = [...by.keys()].filter((k) => k !== 'Muu').sort((a, b) => total(b) - total(a));
-    const series = keys.map((k, i) => ({ key: k, label: k, color: FUEL_COLOR[k] || C.PAL.GREY_LO, values: by.get(k) }));
-    if (by.has('Muu')) series.push({ key: 'Muu', label: 'Muu', color: C.PAL.GREY_LO, values: by.get('Muu') });
-    stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'TWh', dec: 1, height: 320, title: 'Deklareeritud soojatoodang kütuse järgi', subtitle: 'Aruannetes deklareeritud soojus, ühik eeldatud MWh (tabeli skeemis puudub). Ebareaalse soojus/kütus suhtega read on välja jäetud; „Muu“ sisaldab ka kütuseta ridu.',
-      series, note: `Väljajäetud read: ${d.meta.data_quality.heat.flagged_rows} (ühiku- või sisestusvea tunnused). Aruannete arv muutub aastati; see on kõigi aruandvate käitiste, mitte kogu Eesti soojatoodang.` });
-  }
-
-  function energyElectricity(host, d) {
-    const rows = d.energy.by_fuel;
-    const by = seriesOf(rows.map((r) => ({ ...r, fuel: r.fuel ?? 'Muu' })), 'fuel', 'electricity');
-    const total = (k) => [...by.get(k).values()].reduce((a, b) => a + b, 0);
-    const keys = [...by.keys()].filter((k) => total(k) > 0).sort((a, b) => total(b) - total(a));
-    const series = keys.map((k, i) => ({ key: k, label: k, color: FUEL_COLOR[k] || C.PAL.GREY_LO, values: by.get(k) }));
-    stackedBars(host, { years: d.meta.years, scale: 1e6, unit: 'TWh', dec: 2, height: 260, title: 'Deklareeritud elektritoodang kütuse järgi', subtitle: 'Soojus- ja elektrijaamade aruannetest; ühik eeldatud MWh.', series, note: 'Aruandjate koosseis muutub, seega ei ole see riigi elektritoodangu statistika.' });
-  }
-
-  Object.assign(window.KaurCharts, { stackedBars, seriesOf, SLOTS, GREY, aeCo2: co2, aeSectors: sectors, aePollutants: pollutants, aeCounties: counties, aeFuel: energyFuel, aeElectricity: energyElectricity });
+  Object.assign(window.KaurCharts, { stackedBars, seriesOf, SLOTS, GREY, aeCo2: co2, aeSectors: sectors, aePollutants: pollutants, aeCounties: counties });
 })();

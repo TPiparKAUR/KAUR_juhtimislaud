@@ -105,13 +105,6 @@
     });
   }
 
-  function stocks(host, d) {
-    const data = d.stock_continuity.filter((r) => r.ratio != null).map((r) => ({ year: r.aasta, value: r.ratio, extra: `lõpus ${fmt(r.closing / 1e3, 0)} kt, järgmise aasta alguses ${fmt(r.next_opening / 1e3, 0)} kt` }));
-    if (!data.length) return;
-    C.lines(host, { title: 'Kas laoseis klapib aastast aastasse', subtitle: 'Järgmise aasta alguse laoseis jagatud aasta lõpu laoseisuga; 1 tähendab, et need klapivad.', unit: 'korda', dec: 2, axisDec: 0, nName: '–', height: 220, series: [{ label: 'Laoseisude suhe', color: SLOTS[0], data }], ref: { value: 1, label: 'klapib' },
-      note: 'See näitab andmete kvaliteeti, mitte jäätmete liikumist. Vahe võib tulla aruandjate vahetumisest või parandustest (kinnitamata).' });
-  }
-
   function topTypes(host, d) {
     const rows = d.top_generation;
     const max = Math.max(...rows.map((r) => r.tonnes), 1);
@@ -133,5 +126,5 @@
     });
   }
 
-  Object.assign(window.KaurCharts, { wasteUnit: unitFor, wasteChapters: chapters, wasteTreatment: treatment, wasteOperations: operations, wasteBalanceError: balanceError, wasteHazardous: hazardous, wasteTrade: trade, wasteStocks: stocks, wasteTopTypes: topTypes });
+  Object.assign(window.KaurCharts, { wasteUnit: unitFor, wasteChapters: chapters, wasteTreatment: treatment, wasteOperations: operations, wasteBalanceError: balanceError, wasteHazardous: hazardous, wasteTrade: trade, wasteTopTypes: topTypes });
 })();

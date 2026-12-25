@@ -11,7 +11,6 @@ window.KaurCharts.mount('waste', (d) => {
   const chapter = (y, keep) => d.generation_by_chapter.filter((r) => r.aasta === y && keep(r.pohigrupp));
   const sum = (rows) => rows.reduce((a, r) => a + r.tonnes, 0);
   const isBig = (k) => BIG.includes(k), isRest = (k) => !BIG.includes(k);
-  const folds = (r) => Math.max(r.ratio, 1 / r.ratio); // how many times two stocks differ
 
   const LINES = [['Jäätmeteke', 'Tekkis', 0], ['Taaskasutamine', 'Taaskasutati', 2], ['Ladestatud prügilasse', 'Ladestati prügilasse', 1], ['Saadud kodumajapidamistelt', 'Saadi kodumajapidamistelt', 6]];
   function stream(host, key, name, note) {
@@ -98,17 +97,13 @@ window.KaurCharts.mount('waste', (d) => {
         return `${verb} ${last}. aastal ${all ? amt(all.tonnes) : '–'} jäätmeid.${top && top[1] > 0 ? ` Viimasel viiel aastal oli suurim partner ${top[0]} (kokku ${amt(top[1])}).` : ''}`;
       });
     },
-    stocks(host) {
-      C.wasteStocks(host, d);
-      const r = d.stock_continuity.filter((x) => x.ratio > 0);
-      if (!r.length) return;
-      const ok = r.filter((x) => folds(x) <= 1.05).length, worst = [...r].sort((a, b) => folds(b) - folds(a))[0];
-      C.punch(host, `Aasta lõpu laoseis klappis järgmise aasta algusega ${ok} korral ${r.length}-st (vahe kuni 5%). Suurim vahe oli ${worst.aasta}. aasta lõpus: ${fmt(folds(worst), 1)} korda.`);
-    },
     methods(host) {
+      const stocks = d.stock_continuity.filter((r) => r.ratio > 0), folds = (r) => Math.max(r.ratio, 1 / r.ratio); // how many times two stocks differ
+      const odd = [...stocks].sort((a, b) => folds(b) - folds(a))[0];
       host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
         <p><b>Allikas:</b> Keskkonnaagentuuri avaandmed (tabel f_jaatmeliikumine_fix_riik), mis põhinevad ettevõtete jäätmearuannetel. Siin on ainult riigi koondarvud. Analüüsitud ${d.meta.generated_utc.slice(0, 10).split('-').reverse().join('.')}.</p>
         <p><b>Bilanss klapib:</b> aasta alguse laoseis + teke + import on võrdne taaskasutatud, kõrvaldatud, ladestatud, eksporditud ja määratlemata käitlusega jäätmete ning aasta lõpu laoseisu summaga. Suurim vahe ühel aastal on ${fmt(C.wasteBalanceError(d), 0)} tonni. Seepärast saab käitlusviise omavahel võrrelda ja liita.</p>
+        ${odd ? `<p><b>Laoseis:</b> aasta lõpu laoseis klapib järgmise aasta algusega ${stocks.filter((r) => folds(r) <= 1.05).length} korral ${stocks.length}-st (vahe kuni 5%). Suurim vahe oli ${odd.aasta}. aasta lõpus: ${fmt(folds(odd), 1)} korda; põhjus on kinnitamata.</p>` : ''}
         <p><b>Piirangud:</b> andmetabelis ühikut ei ole. Tonn on kontrollitud Keskkonnaagentuuri <a href="https://keskkonnaportaal.ee/et/keskkonnaulevaade/keskkonnaulevaade-jaatmed-ja-ringmajandus">keskkonnaülevaate</a> järgi: 2024. aasta jäätmeteke on mõlemas 14,59 mln t. Taaskasutuse viiside rühmitus on meie oma (kinnitamata). Aruandjate ring ja jäätmete märkimine on ajas muutunud, viimase aasta andmed võivad täieneda. Negatiivsed read (parandused või ümberliigitamine, põhjus kinnitamata) on summades sees.</p></div>`;
     },
   };

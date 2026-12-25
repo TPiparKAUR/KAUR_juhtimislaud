@@ -34,18 +34,6 @@ window.KaurCharts.mount('airenergy', (d) => {
       if (bad.length) li.push(`<li><b>Muutust ei saa hinnata:</b> ${bad.map(([name]) => name).join(', ')}. Põhjus on aruannetes, vaata graafikut ja selle selgitust.</li>`);
       host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
     },
-    efindings(host) {
-      const li = [];
-      const ht = d.energy.heat_total_mwh;
-      if (!ht.length) { host.innerHTML = '<p class="viz-note">Soojatoodangu andmeid ei ole.</p>'; return; }
-      const h0 = ht[0], h1 = ht[ht.length - 1];
-      li.push(`<li><b>Mida see on:</b> käitajate deklareeritud soojus- ja elektritoodang (${first}–${last}), ühik <b>eeldatud</b> MWh; mitte riiklik energiabilanss. Aruannetes on ainult välisõhuloaga käitajad, seetõttu erinevad kogused ja nende muutus Statistikaameti elektri- ja soojatoodangust (vt lehe energiabilansi osa); riigi kogutoodangu kohta kasuta Statistikaameti arve. Deklareeritud soojus ${fmt(h0.heat / 1e6, 1)} TWh (${h0.year}) → ${fmt(h1.heat / 1e6, 1)} TWh (${h1.year}), aruannete arv ${reports(first)} → ${reports(last)}.</li>`);
-      const fuel = (f, y) => d.energy.by_fuel.filter((r) => r.fuel === f && r.aruanne_aasta === y).reduce((a, r) => a + r.heat, 0);
-      const names = [...new Set(d.energy.by_fuel.map((r) => r.fuel).filter(Boolean))];
-      const jumps = names.map((f) => [f, fuel(f, first), fuel(f, years[1])]).filter(([, a, b]) => a > 5e5 && b > 0).map(([f, a, b]) => [f, b / a - 1, a, b]).sort((x, y) => x[1] - y[1]);
-      if (jumps.length && jumps[0][1] < -0.5) li.push(`<li><b>Kontrolli vajav:</b> ${jumps[0][0].toLowerCase()} soojus ${fmt(jumps[0][2] / 1e6, 1)} → ${fmt(jumps[0][3] / 1e6, 1)} TWh aastate ${first} ja ${years[1]} vahel (${fmt(100 * jumps[0][1], 0)}%). Põhjust (sisestusviga, ühik, aruandjate koosseis) ei tea; enne järelduste tegemist tuleb andmeomanikuga üle kontrollida.</li>`);
-      host.innerHTML = `<ul class="findings">${li.join('')}</ul>`;
-    },
     co2(host) {
       C.aeCo2(host, d);
       const a = tot(d.co2, 'CO2 bio', first), b = tot(d.co2, 'CO2 bio', last);
@@ -85,26 +73,6 @@ window.KaurCharts.mount('airenergy', (d) => {
         <p><b>Korduvad read:</b> samas aruandes võib sama allika, aine ja kütuse kohta olla mitu rida. Me ei tea, kas need on kordused või eri heited, seega on kõik alles. CO₂ summat vähendaks nende eemaldamine ${fmt(100 * Math.min(...gaps), 0)}–${fmt(100 * Math.max(...gaps), 0)}%.</p>
         <p><b>Millal muutust ei hinnata:</b> kui aine on ühel aastal kirjas vähemalt 1,5 korda rohkemates aruannetes kui teisel või kui korduvate ridade eemaldamine muudab tulemust vähemalt 15 protsendipunkti.</p>
         <p><b>Piirangud:</b> aruandjate hulk muutub ja andmeid on ainult aastatest ${first}–${last}. Heitkogustega kauplemise jaotust ei näidata, sest varasematel aastatel on see enamasti märkimata.</p></div>`;
-    },
-    fuel(host) {
-      C.aeFuel(host, d);
-      const ht = d.energy.heat_total_mwh;
-      if (ht.length) C.punch(host, ht.length > 1 ? `Deklareeritud soojatoodang on ${fmt(ht[0].heat / 1e6, 1)} TWh (${ht[0].year}) → ${fmt(ht[ht.length - 1].heat / 1e6, 1)} TWh (${ht[ht.length - 1].year}); ühik eeldatud MWh, aruandjate koosseis muutub.` : `Deklareeritud soojatoodang on ${fmt(ht[0].heat / 1e6, 1)} TWh (${ht[0].year}); ühik eeldatud MWh.`);
-    },
-    electricity(host) {
-      C.aeElectricity(host, d);
-      const byYear = {};
-      for (const r of d.energy.by_fuel) byYear[r.aruanne_aasta] = (byYear[r.aruanne_aasta] || 0) + r.electricity;
-      const ys = Object.keys(byYear).map(Number).sort((a, b) => a - b);
-      if (ys.length) C.punch(host, ys.length > 1 ? `Deklareeritud elektritoodang on ${fmt(byYear[ys[0]] / 1e6, 1)} TWh (${ys[0]}) → ${fmt(byYear[ys[ys.length - 1]] / 1e6, 1)} TWh (${ys[ys.length - 1]}); see ei ole riigi elektritoodangu statistika.` : `Deklareeritud elektritoodang on ${fmt(byYear[ys[0]] / 1e6, 1)} TWh (${ys[0]}); see ei ole riigi elektritoodangu statistika.`);
-    },
-    methods(host) {
-      const m = d.meta, hq = m.data_quality.heat;
-      host.innerHTML = `<div class="methods"><b>Andmed ja meetod</b> <span class="review-flag">valdkonnaekspert ülevaatamata</span>
-        <p><b>Allikas ja päritolu:</b> Keskkonnaagentuuri avaandmed (keskkonnaandmed.envir.ee, tabelid stat_t_heitkogus_allikas_curr ja t_soojatoodang_curr, KOTKAS). Tegu on käitajate deklareeritud aastaaruannetega; arvutusmeetodid on segatud (süsteemi arvutatud, arvutatud, mõõdetud). Kvaliteeditaset andmetes ei ole ja seda ei eeldata.</p>
-        <p><b>Meetod:</b> kogused teisendatud tonnideks (allikas t/kg/mg); fossiilne ja biogeenne CO₂ on eraldi ainegrupid ning neid ei liideta; kütuse kogust heitetabelist ei summeerita (kordub aine ridades). ${m.data_quality.emissions.rows_unknown_unit} tundmatu ühikuga rida jäeti välja. Soojus ja elekter liidetakse ridade kaupa, ühik on <b>eeldatud</b> MWh (tabeli skeemis puudub; tuletatud soojus/kütus suhtest). Välja jäetud read: soojus/kütus suhe väljaspool 0,1–10× kütuse mediaanist või soojus kütuseta (${hq.flagged_rows} rida).</p>
-        <p><b>Piirangud:</b> aruandjate koosseis muutub aastati, seega kogused ei ole konstantse populatsiooni aegrida; ainult 2019–2025, seega pikaajalist trendi ega olulisust ei hinnata; sama võtmega ridu on jäetud nii, nagu need esitati (tundlikkus on näidatud eraldi); ETS-staatus puudub osal aruannetest; käitisi ega ettevõtteid ei nimetata ega salvestata, ainult koondid; sektorinimed on NFR-klassifikaatori lühendid ja kontrollimata.</p>
-        <p>Genereeritud ${m.generated_utc.slice(0, 10)} (UTC).</p></div>`;
     },
   };
   return builders;

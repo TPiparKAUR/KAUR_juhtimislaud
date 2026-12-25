@@ -149,15 +149,6 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
                 ("heatweather", "Kui palju vähendab soe talv soojatoodangut?"),
             ],
         ),
-        (
-            "airenergy",
-            [
-                ("efindings", "Soojus- ja elektritoodang: peamised tulemused"),
-                ("fuel", ""),
-                ("electricity", ""),
-                ("methods", ""),
-            ],
-        ),
     ],
     "mets": [
         (
@@ -247,7 +238,6 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
                 ("spackaging", ""),
                 ("sbio", ""),
                 ("trade", "Eksport ja import"),
-                ("stocks", "Andmete järjepidevus"),
                 ("methods", ""),
             ],
         ),

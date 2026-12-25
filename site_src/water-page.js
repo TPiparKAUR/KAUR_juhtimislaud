@@ -31,7 +31,7 @@ window.KaurCharts.mount('water', (d) => {
     paired(host) {
       if (!p.all.n) return;
       C.waterPaired(host, d);
-      C.punch(host, `Uuesti hinnatud ${fmt(p.all.n, 0)} veekogumist halvenes ${pct(share(p.all.worsened, p.all.n))} ja paranes ${pct(share(p.all.improved, p.all.n))}.${lakes && lakes.n ? ` Järvedest halvenes ${pct(share(lakes.worsened, lakes.n))}.` : ''}`);
+      C.punch(host, `${p.all.worsened > p.all.improved ? 'Rohkem veekogumeid halvenes kui paranes' : 'Halvenes sama palju või vähem veekogumeid kui paranes'}: ${pct(share(p.all.worsened, p.all.n))} ja ${pct(share(p.all.improved, p.all.n))} uuesti hinnatud ${fmt(p.all.n, 0)}-st.${lakes && lakes.n ? ` Järvedest halvenes ${pct(share(lakes.worsened, lakes.n))}.` : ''}`);
     },
     sectors(host) {
       if (!top) return;
