@@ -64,11 +64,32 @@ def results() -> dict[str, dict[str, Any]]:
             "production": production,
             "ghg": {"sectors": sectors, "energy": energy},
             "heat": {"monthly": {"annual": heat}},
+            "shares": {"years": [{"year": y, "total": 15.0 + (y - 2000)} for y in YEARS]},
         },
         "circular": {
             "meta": META,
             "gdp": [{"year": y, "gdp_meur": 20_000.0 + 500 * (y - 2010)} for y in YEARS],
             "waste": [{"year": y, "mining_energy": 1e7 + 1e5 * ((y * 5) % 13)} for y in YEARS],
+        },
+        "waste": {
+            "meta": META | {"chapter_labels_short": {"01": "Kaevandamine", "17": "Ehitus"}},
+            "generation_by_chapter": [
+                {"aasta": y, "pohigrupp": k, "tonnes": 1e6 * (5 + sign * (y - 2000) / 10)}
+                for y in YEARS
+                for k, sign in (("01", -2), ("17", 1))
+            ],
+        },
+        "water": {
+            "meta": META,
+            "baseline_distribution": {"n": 102, "classified": 100, "share_good": 0.4},
+            "by_group_baseline": [
+                {"group": "Järv", "classified": 80, "share_good": 0.5},
+                {"group": "Meri", "classified": 20, "share_good": 0.0},
+            ],
+            "paired": {
+                "baseline_year": 2015,
+                "all": {"n": 50, "good_before": 25, "good_after": 10},
+            },
         },
         "climate": {
             "meta": META,
@@ -209,6 +230,30 @@ def test_bird_drivers_are_the_change_when_a_species_is_left_out(sections: dict[s
     assert s["without_top5"] < 100 < s["without_bottom5"]
 
 
+def test_goal_pace_is_the_gap_over_the_years_left(sections: dict[str, Any]) -> None:
+    s = sections["renewgoal"]  # 40% in 2025, one point a year
+    assert (s["last_pct"], s["gap_pp"], s["needed_pp_per_year"]) == (40, 25, 5)
+    assert s["pace_pp_per_year"] == 1
+
+
+def test_waste_change_compares_means_of_three_years(sections: dict[str, Any]) -> None:
+    s = sections["wastechange"]
+    assert (s["from"], s["to"]) == ([2000, 2002], [2023, 2025])
+    assert [(r["name"], r["change_mt"]) for r in s["chapters"]] == [
+        ("Ehitus", pytest.approx(2.3)),
+        ("Kaevandamine", pytest.approx(-4.6)),
+    ]
+    assert s["total_change_mt"] == pytest.approx(-2.3)
+
+
+def test_water_goal_and_transport_share(sections: dict[str, Any]) -> None:
+    w = sections["watergoal"]
+    assert w["not_good_pct"] == 60 and (w["again_before_pct"], w["again_after_pct"]) == (50, 20)
+    assert [g["name"] for g in w["groups"]] == ["Järved", "Rannikumeri"]
+    last = sections["transportghg"]["years"][-1]
+    assert last["transport_share_pct"] == pytest.approx(100 * 2.5 / 9, rel=1e-3)
+
+
 def test_wilson_interval_matches_a_published_example() -> None:
     # Newcombe (1998), 81 of 263: 0.2553 to 0.3662
     lo, hi = d.wilson(81 / 263, 263)
@@ -222,7 +267,7 @@ def test_spearman_shares_the_rank_of_ties() -> None:
     assert d.spearman(x, x**3)["rho"] == pytest.approx(1)
 
 
-@pytest.mark.parametrize("name", ["energy", "climate", "hydro", "forest", "monitoring", "circular"])
+@pytest.mark.parametrize("name", sorted({n for s in d.SECTIONS.values() for n in s.needs}))
 def test_a_lost_input_removes_only_its_sections(name: str) -> None:
     res = results()
     del res[name]
@@ -234,9 +279,14 @@ def test_an_analysis_run_without_a_part_is_noticed() -> None:
     res = copy.deepcopy(results())
     for key in ("crown", "air", "water_quality", "birds"):
         del res["monitoring"][key]
-    del res["energy"]["ghg"], res["energy"]["heat"]
+    del res["energy"]["ghg"], res["energy"]["heat"], res["energy"]["shares"]
     expected = {"pinecrown", "airlevels", "nitratesites", "nitrogenrunoff", "birddrivers"}
-    assert set(d.missing(d.derive(res))) == expected | {"ghgfall", "heatweather"}
+    assert set(d.missing(d.derive(res))) == expected | {
+        "ghgfall",
+        "heatweather",
+        "renewgoal",
+        "transportghg",
+    }
 
 
 def test_output_is_plain_json() -> None:

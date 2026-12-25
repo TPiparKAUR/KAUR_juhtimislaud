@@ -66,6 +66,7 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
             "derived",
             [
                 ("intro", "Küsimused ja vastused"),
+                ("watergoal", "Kui kaugel on hea seisundi siht?"),
                 ("nitratesites", "Kui paljudes seirekohtades on nitraati üle normi?"),
                 ("nitrogenrunoff", "Kas veerikkal aastal on jõgedes rohkem lämmastikku?"),
                 ("riverheat", "Kui palju soojendab kuum suvi jõgesid?"),
@@ -142,9 +143,11 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
             "derived",
             [
                 ("intro", "Küsimused ja vastused"),
+                ("renewgoal", "Kas taastuvenergia siht on käeulatuses?"),
                 ("replacement", "Millega asendus põlevkivielekter?"),
                 ("crossover", "Kas tuul ja päike annavad rohkem elektrit kui põlevkivi?"),
                 ("ghgfall", "Kust tuli heite vähenemine?"),
+                ("transportghg", "Kus heide ei vähene?"),
                 ("energygdp", "Kas majandus kasvab ilma energiatarbimise kasvuta?"),
                 ("heatweather", "Kui palju vähendab soe talv soojatoodangut?"),
             ],
@@ -257,6 +260,7 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
             "derived",
             [
                 ("intro", "Küsimused ja vastused"),
+                ("wastechange", "Milliseid jäätmeid tekib rohkem kui varem?"),
                 ("shalewaste", "Kas põlevkivi määrab jäätmetekke?"),
             ],
         ),

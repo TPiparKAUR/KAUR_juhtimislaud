@@ -42,6 +42,11 @@ AIR = ("Lämmastikdioksiid", "Peened osakesed (PM 10)", "Eriti peened osakesed (
 NITRATE_FROM = 2000  # before that the network was smaller and years are missing
 NITRATE_MIN_SITES = 100
 RIVER_FROM = 2012
+RENEWABLE_GOAL = (2030, 65.0)  # Energiamajanduse korralduse seadus § 32¹ (year, % of consumption)
+PACE_YEARS = 10
+WASTE_SPAN = 3  # years averaged at both ends of a comparison
+WASTE_SHOWN = 8
+WATER_GROUPS = {"Vooluveekogu": "Jõed", "Järv": "Järved", "Meri": "Rannikumeri"}
 KORELA = "41015"  # water temperature shifts in 2017 relative to air: station change suspected
 NARVA = 41010  # regulated outflow of a lake, not a natural low flow
 
@@ -543,6 +548,105 @@ def bird_drivers(res: Results) -> Row | None:
     }
 
 
+def renewable_goal(res: Results) -> Row | None:
+    """The official renewable share against the legal target: pace so far and pace needed."""
+    shares = res["energy"].get("shares")
+    if not shares:
+        return None
+    s = series(shares["years"], "total")
+    (goal_year, goal), end = RENEWABLE_GOAL, max(s)
+    if end - PACE_YEARS not in s or end >= goal_year:
+        return None
+    return {
+        "years": [{"year": y, "pct": s[y]} for y in sorted(s)],
+        "last_year": end,
+        "last_pct": s[end],
+        "goal_year": goal_year,
+        "goal_pct": goal,
+        "gap_pp": goal - s[end],
+        "needed_pp_per_year": (goal - s[end]) / (goal_year - end),
+        "pace_pp_per_year": (s[end] - s[end - PACE_YEARS]) / PACE_YEARS,
+        "pace_years": PACE_YEARS,
+    }
+
+
+def transport_ghg(res: Results) -> Row | None:
+    """Emissions of transport next to the energy industry and farming, and transport's share."""
+    ghg = res["energy"].get("ghg")
+    if not ghg:
+        return None
+    total, farming = (series(ghg["sectors"], k) for k in ("total", "Põllumajandus"))
+    transport, industry = (series(ghg["energy"], k) for k in ("Transport", ENERGY_INDUSTRY))
+    years = sorted(set(total) & set(farming) & set(transport) & set(industry))
+    if len(years) < MIN_POINTS:
+        return None
+    return {
+        "years": [
+            {
+                "year": y,
+                "transport_mt": transport[y],
+                "industry_mt": industry[y],
+                "farming_mt": farming[y],
+                "transport_share_pct": 100 * transport[y] / total[y],
+            }
+            for y in years
+        ]
+    }
+
+
+def waste_change(res: Results) -> Row | None:
+    """Which kinds of waste grew most between the first and the last three years."""
+    rows, names = (
+        res["waste"]["generation_by_chapter"],
+        res["waste"]["meta"]["chapter_labels_short"],
+    )
+    years = sorted({int(r["aasta"]) for r in rows})
+    if len(years) < 2 * WASTE_SPAN:
+        return None
+    first, final = years[:WASTE_SPAN], years[-WASTE_SPAN:]
+    sums = {k: {"first": 0.0, "final": 0.0} for k in names}
+    for r in rows:
+        if r["pohigrupp"] in sums:
+            for part, span in (("first", first), ("final", final)):
+                sums[r["pohigrupp"]][part] += r["tonnes"] / 1e6 / WASTE_SPAN * (r["aasta"] in span)
+    changes = [
+        {"name": names[k], "from_mt": v["first"], "to_mt": v["final"]}
+        | {"change_mt": v["final"] - v["first"]}
+        for k, v in sums.items()
+    ]
+    shown = sorted(changes, key=lambda r: -abs(r["change_mt"]))[:WASTE_SHOWN]
+    return {
+        "from": [first[0], first[-1]],
+        "to": [final[0], final[-1]],
+        "chapters": sorted(shown, key=lambda r: -r["change_mt"]),
+        "total_change_mt": sum(r["change_mt"] for r in changes),
+    }
+
+
+def water_goal(res: Results) -> Row | None:
+    """How far rivers, lakes and the coastal sea are from the goal that all are in good status."""
+    w = res["water"]
+    base, again = w["baseline_distribution"], w["paired"]["all"]
+    if not base["classified"] or not again["n"]:
+        return None
+    return {
+        "year": w["paired"]["baseline_year"],
+        "groups": [
+            {
+                "name": WATER_GROUPS[g["group"]],
+                "n": g["classified"],
+                "good_pct": 100 * g["share_good"],
+            }
+            for g in w["by_group_baseline"]
+            if g["group"] in WATER_GROUPS and g["classified"]
+        ],
+        "all": {"n": base["classified"], "good_pct": 100 * base["share_good"]},
+        "not_good_pct": 100 * (1 - base["share_good"]),
+        "again_before_pct": 100 * again["good_before"] / again["n"],
+        "again_after_pct": 100 * again["good_after"] / again["n"],
+    }
+
+
 # ---- all sections --------------------------------------------------------------------------
 
 
@@ -571,6 +675,10 @@ SECTIONS: dict[str, Section] = {
     "riverheat": Section(("hydro", "climate"), (KAUR,), river_heat),
     "lowflow": Section(("hydro", "climate"), (KAUR,), low_flow),
     "birddrivers": Section(("monitoring",), (KAUR,), bird_drivers),
+    "renewgoal": Section(("energy",), (EUROSTAT,), renewable_goal),
+    "transportghg": Section(("energy",), (EUROSTAT,), transport_ghg),
+    "wastechange": Section(("waste",), (KAUR,), waste_change),
+    "watergoal": Section(("water",), (KAUR,), water_goal),
 }
 
 

@@ -60,7 +60,7 @@ window.KaurCharts.mount('derived', (data) => {
       const s = d.shalewaste, r = s.spearman;
       C.yearScatter(host, { title: 'Põlevkivi tootmine ja suurte tööstusjäätmete teke', subtitle: `Iga punkt on aasta. Jäätmed: mäetööstus ja termilised protsessid (jäätmenimistu peatükid 01 ja 10). ${cap(rho(r))}.`, points: s.points, fit: s.fit,
         xHead: 'Põlevkivi tootmine (PJ)', yHead: 'Jäätmed (Mt)', xLabel: 'Põlevkivi tootmine, PJ aastas', yLabel: 'Jäätmed, Mt', xDec: 0, yDec: 1, yAxisDec: 0,
-        note: `Peatükkides 01 ja 10 on ka muu kaevandamise ja põletamise jäätmed. Aastast aastasse muutuste seos on ${clear(s.change_spearman) ? 'samuti eristatav' : 'ebakindel'} (${rho(s.change_spearman)}). Jäätmete ühik (t) on eeldatud.` });
+        note: `Peatükkides 01 ja 10 on ka muu kaevandamise ja põletamise jäätmed. Aastast aastasse muutuste seos on ${clear(s.change_spearman) ? 'samuti eristatav' : 'ebakindel'} (${rho(s.change_spearman)}).` });
       C.punch(host, clear(r)
         ? `${r.rho > 0 ? 'Mida rohkem põlevkivi toodetakse, seda rohkem' : 'Mida rohkem põlevkivi toodetakse, seda vähem'} tekib mäetööstuse ja põletamise jäätmeid.`
         : `Põlevkivi tootmise ja jäätmetekke seos ei ole eristatav (${rho(r)}).`);
@@ -122,6 +122,39 @@ window.KaurCharts.mount('derived', (data) => {
       C.punch(host, clear(r)
         ? `Soojema suvega aastal on jõgede madalvesi ${r.rho < 0 ? 'väiksem' : 'suurem'}.`
         : `Suve temperatuuri ja madalvee seos ei ole eristatav (${rho(r)}).`);
+    },
+    renewgoal(host) {
+      const s = d.renewgoal, reached = s.gap_pp <= 0, times = s.needed_pp_per_year / s.pace_pp_per_year;
+      const path = Array.from({ length: s.goal_year - s.last_year + 1 }, (_, i) => ({ year: s.last_year + i, pct: s.last_pct + i * s.needed_pp_per_year }));
+      C.lines(host, { title: 'Taastuvenergia osa ja 2030. aasta siht', subtitle: 'Osakaal energia lõpptarbimises, % (Eurostati ametlik arvestus).', unit: '%', dec: 1, axisDec: 0, plain: true, ref: { value: s.goal_pct, label: `Siht ${s.goal_year}: ${fmt(s.goal_pct, 0)}%` },
+        series: [line(s.years, 'pct', 'Tegelik osakaal', SLOTS[2]), ...(reached ? [] : [line(path, 'pct', 'Vajalik tee sihini', PAL.GREY)])],
+        note: 'Siht: energiamajanduse korralduse seadus, § 32¹. Sihi alandamist on arutatud, seega kontrolli kehtivat seadust. Vajalik tee on ühtlane kasv, mitte prognoos. Viimase aasta andmed võivad olla esialgsed.' });
+      C.punch(host, reached
+        ? `Taastuvenergia osa oli ${s.last_year}. aastal ${fmt(s.last_pct, 0)}% ja ${s.goal_year}. aasta siht (${fmt(s.goal_pct, 0)}%) on täidetud.`
+        : `Taastuvenergia osa peaks ${s.goal_year}. aasta sihi täitmiseks kasvama ${fmt(s.needed_pp_per_year, 1)} protsendipunkti aastas. ${s.pace_pp_per_year > 0 ? `Viimasel kümnel aastal kasvas see ${fmt(s.pace_pp_per_year, 1)}${times > 1.05 ? ` ehk ${fmt(times, 0)} korda aeglasemalt` : ''}.` : 'Viimasel kümnel aastal see ei kasvanud.'}`);
+    },
+    transportghg(host) {
+      const R = d.transportghg.years, a = R[0], b = last(R), fell = b.transport_mt < 0.9 * a.transport_mt;
+      C.lines(host, { title: 'Transpordi, energiatööstuse ja põllumajanduse heide', subtitle: 'Kasvuhoonegaaside heide, Mt CO₂ ekvivalenti aastas.', unit: 'Mt CO₂e', dec: 1, axisDec: 0, plain: true,
+        series: [line(R, 'industry_mt', 'Energiatööstus', SLOTS[1]), line(R, 'transport_mt', 'Transport', SLOTS[0]), line(R, 'farming_mt', 'Põllumajandus', SLOTS[2])],
+        note: 'Energiatööstus on elektri ja soojuse tootmine ning kütuste rafineerimine. Osakaal on arvutatud heitest ilma maakasutuseta. Põllumajanduse all ei ole masinate kütust.' });
+      C.punch(host, `Transpordi heide ${fell ? 'on vähenenud' : `ei ole ${a.year}. aastast vähenenud`}: ${fmt(a.transport_mt, 1)} ja ${fmt(b.transport_mt, 1)} Mt (${b.year}). Selle osa kogu heites ${C.moved(a.transport_share_pct, b.transport_share_pct)} ${fmt(a.transport_share_pct, 0)}%-lt ${fmt(b.transport_share_pct, 0)}%-ni${b.industry_mt < a.industry_mt ? ', sest energiatööstuse heide vähenes' : ''}.`);
+    },
+    wastechange(host) {
+      const s = d.wastechange, up = s.chapters[0], w = (p) => `${p[0]}–${p[1]}`;
+      C.changeBars(host, { title: `Jäätmetekke muutus jäätmerühma järgi`, subtitle: `${w(s.from)} ja ${w(s.to)} aastakeskmise vahe, Mt aastas; kaheksa suurimat muutust.`, unit: 'Mt', dec: 2, axisDec: 0, nameHead: 'Jäätmerühm', axisLabel: 'Muutus, Mt aastas',
+        rows: [...s.chapters.map((r) => ({ name: r.name, value: r.change_mt, note: `${fmt(r.from_mt, 2)} → ${fmt(r.to_mt, 2)} Mt aastas` })), { name: 'Kõik jäätmed', value: s.total_change_mt, strong: true }],
+        note: 'Kolme aasta keskmine vähendab üksiku aasta mõju. Muutus võib tulla ka sellest, et jäätmeid liigitatakse või aruandeid esitatakse teisiti.' });
+      C.punch(host, up.change_mt > 0
+        ? `Kõige rohkem on kasvanud ${up.name.toLowerCase()}: ${fmt(up.from_mt, 1)} miljonilt tonnilt aastas ${fmt(up.to_mt, 1)} miljonile. Kõiki jäätmeid kokku tekib ${s.total_change_mt < 0 ? 'vähem' : 'rohkem'} kui ${w(s.from)}.`
+        : `Ühegi jäätmerühma teke ei ole ${w(s.from)} keskmisega võrreldes kasvanud.`);
+    },
+    watergoal(host) {
+      const s = d.watergoal, worst = [...s.groups].sort((a, b) => a.good_pct - b.good_pct)[0];
+      C.shareBars(host, { title: `Hea seisundiga veekogumite osa ${s.year}. aastal`, subtitle: '% hinnatud veekogumitest; siht on 100%.', yes: 'Hea või väga hea', no: 'Ei ole heas seisundis', nameHead: 'Veekogu liik', countHead: 'Veekogumeid',
+        rows: [...s.groups.map((r) => ({ name: r.name, pct: r.good_pct, n: r.n })), { name: 'Kokku', pct: s.all.good_pct, n: s.all.n }],
+        note: `${s.year} on viimane aasta, mil hinnati peaaegu kõiki veekogumeid. Rannikumerel on veekogumeid vähe. Siht: EL-i veepoliitika raamdirektiiv, üldjuhul hiljemalt 2027. aastaks.` });
+      C.punch(host, `${fmt(s.not_good_pct, 0)}% veekogumitest ei olnud ${s.year}. aastal heas seisundis. ${worst.good_pct < 0.5 ? `Kõige kaugemal sihist on ${worst.name.toLowerCase()}: heas seisundis ei olnud ükski ${fmt(worst.n, 0)} osast.` : `Kõige kaugemal sihist on ${worst.name.toLowerCase()}: heas seisundis oli ${fmt(worst.good_pct, 0)}%.`}`);
     },
     birddrivers(host) {
       const s = d.birddrivers;
