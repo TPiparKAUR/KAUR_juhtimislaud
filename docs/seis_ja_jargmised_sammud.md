@@ -1,4 +1,4 @@
-# Seis ja järgmised sammud (uuendatud 2026-12-23)
+# Seis ja järgmised sammud (uuendatud 2026-12-25)
 
 Selle faili eesmärk on lasta jätkata ilma varasemat vestlust lugemata. Kõik analüüsid jooksevad GitHub
 Actionsis (sandbox ei pääse Eesti hostidele); tulemused loetakse harudest `git fetch origin <haru>` +
@@ -11,7 +11,7 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 | Leht | Analüüsid (plokkide järjekorras) |
 |---|---|
 | ilm-ja-kliima | kliima |
-| energeetika | energiabilanss, elekter, soojus ja KHG (energy); käitiste soojus ja elekter (airenergy) |
+| energeetika | energiabilanss, elekter, soojus ja KHG (energy) |
 | valisohk | õhuseire (monitoring); käitiste õhuheited (airenergy) |
 | mets | SMI metsainventuur (forest); puude võrad (monitoring) |
 | liigid | kaitsealused liigid (nature); linnud, suurkiskjate andmete piirangud (monitoring) |
@@ -19,6 +19,10 @@ Töövood, sisendid ja nende järjekord on failis `data/andmevood.toml` (kontrol
 | vesi | veekogumite seisund (water); veekvaliteet (monitoring); jõed (hydro); veekasutus (wateruse) |
 | muld-ja-maahoive | mullaseire (monitoring) |
 | jaatmed | riigi jäätmestatistika (waste); ringmajandus (circular) |
+
+Iga lehe alguses on plokk „Probleem lühidalt“ (`site_problems.py`): miks, kui suur, siht ja mida me ei tea. Suurus
+arvutatakse andmetest, siht viitab õigusaktile. Taastuvenergia siht (65%, 2030) on ka failis `derived_analysis.py`:
+kui seadust muudetakse, paranda mõlemad.
 
 `pages.yml` ehitab lehe tulemusharudest ja peatub, kui mõni tulemus või plokk puudub. Andmed on seisuga
 05.–28.10.2026, energeetika 22.12.2026.

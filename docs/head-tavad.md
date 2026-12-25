@@ -82,6 +82,19 @@ kui sellel on põhjendus.
 
 ## Arendusvoorude logi
 
+### 2026-12-25: probleemi kirjeldus ja võrdlus sihiga
+
+- **Mis tehti:** kõigi graafikute põhisõnumid vaadati üle küsimusega „kas see on probleem ja kui suur?“. Lisati plokk
+  „Probleem lühidalt“ üheksale lehele ja neli graafikut (taastuvenergia siht, transpordi heide, jäätmerühmade muutus,
+  veekogude hea seisund). Eemaldati käitiste soojuse ja elektri graafikud (vastuolu ametliku statistikaga samal lehel) ning
+  laoseisu järjepidevuse graafik (andmete kvaliteet, mitte keskkond; lause on nüüd meetodis).
+- **Reegel:** põhisõnum ütleb, kas olukord on probleem: võrdle sihi, piirväärtuse või varasema ajaga. Kui sihti ei ole, ütle seda.
+  Põhjus: „mis muutus“ ei ütle lugejale, kas see on hea või halb.
+- **Reegel:** siht võetakse kehtivast õigusaktist, mitte eelnõust, ja selle juures on link. Põhjus: eelnõude arvud muutuvad.
+- **Mis toimis:** kõigi lausete lugemine ühest tabelist (`review_sheet.py`); suuruse arvutamine samadest andmetest, mis graafikul.
+- **Mis ei toiminud:** Riigi Teatajat ja osa õigusaktide lehti siit avada ei saanud, seega on sihid otsingutulemuste põhjal.
+- **Järgmisel korral teisiti:** küsi iga uue graafiku puhul enne joonistamist, millise probleemi suurust see näitab.
+
 ### 2026-12-24: vastused ekspertküsimustele
 
 - **Mis tehti:** metsa, jäätmete ja järvede tekstid parandati ametlike allikate järgi; avalehelt eemaldati „72% juurdekasvust raiuti“.
