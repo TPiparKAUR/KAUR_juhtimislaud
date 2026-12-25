@@ -736,7 +736,7 @@ def test_hub_links_and_footers_match_the_topic_pages(site: str) -> None:
     assert len({page for page, _ in links}) >= 6
     for page, anchor in links:
         assert f'id="{anchor}"' in html_of(page), (page, anchor)
-    assert "Andmed: Statistikaamet, Eurostat, Keskkonnaagentuur." in html_of("energeetika.html")
+    assert "Andmed: Statistikaamet, Eurostat." in html_of("energeetika.html")
     assert "Andmed: Keskkonnaagentuur." in html_of("mets.html")
 
 

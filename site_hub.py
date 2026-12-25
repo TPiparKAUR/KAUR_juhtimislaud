@@ -354,6 +354,14 @@ def owners(features: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(o for f in features if f in DATA for o in DATA[f].owners))
 
 
+def page_owners(blocks: Iterable[tuple[str, list[tuple[str, str]]]]) -> list[str]:
+    """Publishers behind a topic page, those of the combined questions included."""
+    blocks = list(blocks)
+    asked = [k for kind, parts in blocks if kind == "derived" for k, _ in parts if k in SECTIONS]
+    combined = [o for k in asked for o in SECTIONS[k].owners]
+    return list(dict.fromkeys([*owners(kind for kind, _ in blocks), *combined]))
+
+
 def analysis_day(result: dict[str, Any]) -> date:
     return date.fromisoformat(result["meta"]["generated_utc"][:10])
 

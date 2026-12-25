@@ -9,6 +9,7 @@ on:
       - site_hub.py
       - site_inputs.py
       - site_pages.py
+      - site_problems.py
       - derived_analysis.py
       - site_src/**
       - data/**

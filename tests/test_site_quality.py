@@ -91,7 +91,7 @@ def measure(browser: Browser, site: str) -> Measure:
                 charts_ready=not page.evaluate(
                     "document.documentElement.classList.contains('js-loading')"
                 ),
-                hidden=not page.locator("main h2").first.is_visible(),
+                hidden=not page.locator("main h2[id]").first.is_visible(),
             )
             page.close()
         return cache[key]
@@ -206,13 +206,13 @@ def test_slow_data_does_not_shift_the_layout(browser: Browser, site: str) -> Non
     # DOMContentLoaded has fired but the data requests are still 600 ms away.
     assert page.locator("main h1").is_visible()
     assert page.locator("main .toc").is_visible()
-    assert not page.locator("main h2").first.is_visible()  # held back until charts mount
+    assert not page.locator("main h2[id]").first.is_visible()  # held back until charts mount
     page.wait_for_function(
         "!document.documentElement.classList.contains('js-loading')", timeout=9000
     )
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(500)
-    assert page.locator("main h2").first.is_visible()
+    assert page.locator("main h2[id]").first.is_visible()
     cls = float(page.evaluate("window.__cls"))
     assert cls <= CLS_LIMIT, f"CLS {cls:.3f} with delayed data"
     context.close()
@@ -224,7 +224,7 @@ def test_page_is_readable_without_javascript(browser: Browser, site: str) -> Non
     ctx = browser.new_context(java_script_enabled=False)
     page = ctx.new_page()
     page.goto(f"{site}/vesi.html")
-    assert page.locator("main h2").first.is_visible()
+    assert page.locator("main h2[id]").first.is_visible()
     ctx.close()
 
 
@@ -238,7 +238,7 @@ def test_body_is_revealed_even_if_the_ready_script_fails(browser: Browser, site:
     page.wait_for_function(
         "!document.documentElement.classList.contains('js-loading')", timeout=9000
     )
-    assert page.locator("main h2").first.is_visible()
+    assert page.locator("main h2[id]").first.is_visible()
     page.close()
 
 

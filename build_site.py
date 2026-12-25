@@ -32,6 +32,7 @@ import derived_analysis
 import site_hub as hub
 import site_inputs
 import site_pages
+import site_problems
 from site_pages import Parts
 
 LOG = logging.getLogger("build_site")
@@ -73,6 +74,11 @@ margin-left:.9rem;font-size:.9rem}h2[id]{scroll-margin-top:.5rem}
 .headlines b{display:block;font-size:1.6rem;line-height:1.2;color:var(--accent)}
 .headlines .muted{font-size:.9rem}.status{margin:.5rem 0 1rem;color:var(--muted)}
 .status summary{cursor:pointer}
+.problem{border-left:4px solid var(--accent);padding:.1rem 0 .1rem 1rem;margin:1.2rem 0}
+.problem h2{margin:0 0 .4rem;font-size:1.25rem}.problem dl{display:grid;gap:.4rem 1rem;margin:0;
+grid-template-columns:minmax(9rem,max-content) minmax(0,46rem)}.problem dt{font-weight:600}
+.problem dd{margin:0}@media(max-width:40rem){.problem dl{grid-template-columns:1fr;gap:0}
+.problem dd{margin-bottom:.6rem}}
 .kbd{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 main:has(.viz-stage>svg :focus-visible) .kbd{position:fixed;left:50%;bottom:1rem;width:max-content;
 max-width:90vw;height:auto;clip-path:none;transform:translateX(-50%);background:var(--fg);
@@ -235,7 +241,7 @@ def render_index(
     titles = {t.slug: t.title for t in topics}
     cards = "".join(
         f'<li><div class="card"><h3><a href="{t.slug}.html">{e(t.title)}</a></h3>'
-        + (f"<p>{e(t.summary)}</p>" if t.summary else "")
+        + (f"<p>{e(t.summary)}</p>" if t.summary else site_problems.why_html(t.slug))
         + hub.headlines_html(t.slug, res)
         + (
             '<p class="muted">Seotud: '
@@ -371,6 +377,7 @@ def render_topic(
         + (f'<p class="lead">{e(topic.summary)}</p>' if topic.summary else "")
         + (f'<dl class="lead">{meta}</dl>' if meta else "")
         + hub.status_html([k for k, _ in blocks], results or {})
+        + site_problems.problem_html(topic.slug, results or {})
         + sections
         + figs
         + related
@@ -383,7 +390,7 @@ def render_topic(
         topic.slug,
         "",
         used,
-        hub.owners(k for k, _ in blocks),
+        hub.page_owners(blocks),
         hub.sources_json(used, results or {}),
     )
 
