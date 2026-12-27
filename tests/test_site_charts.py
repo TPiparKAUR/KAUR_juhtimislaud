@@ -747,3 +747,18 @@ def test_inconsistent_treatment_year_is_left_out(browser: Browser, site: str) ->
     args = (browser, site, "jaatmed.html", "circular")
     assert "Välja on jäetud" not in punch_with(*args, "", sel)
     assert "Välja on jäetud" in punch_with(*args, js, sel)
+
+
+CAUSES_JS = """
+const part = (good, ecological, chemical, both, chemical_assessed) =>
+  ({ good, ecological, chemical, both, unknown: 0, chemical_assessed });
+d.causes = [{ group: 'Järv', n: 40, before: part(20, 20, 0, 0, 10), after: part(5, 10, 20, 5, 35) }];
+"""
+
+
+@pytest.mark.browser
+def test_the_cause_of_poor_status_warns_about_new_assessments(browser: Browser, site: str) -> None:
+    sel = "[data-water=causes] .viz-punch"
+    text = punch_with(browser, site, "vesi.html", "water", CAUSES_JS, sel)
+    assert "ainult ohtlike ainete tõttu ei ole heas seisundis 20 veekogumit 35-st" in text
+    assert "ei pruugi vesi ise olla halvenenud" in text

@@ -134,7 +134,9 @@ raskmetallid (tehtud: Muld ja maahõive leht), välisõhu seire (tehtud: Välis�
 - **Mets:** tabeli juurdekasv on ilma suremust maha arvamata (6,6 m³/ha; SMI 2025 ettekandes juurdekasv 6,3 ja netojuurdekasv
   umbes 4,5). Suremus (~4 mln m³ aastas, loetud graafikult) seletab umbes poole vahest. SMI 2025 arvutas tagavara ümber: 2024. aastal
   465, mitte 453 mln m³. Metsa andmed tuleb uuendada, kui uus arvutus on avaandmetes.
-- **Järved:** tõenäoliselt elavhõbe kalades (keemiline seisund). Kontroll: võrdle veerge `seis_ose` ja `seis_kese` 2015 vs hiljem.
+- **Järved:** tõenäoliselt elavhõbe kalades (keemiline seisund). Kontroll: võrdle veerge `seis_ose` ja `seis_kese` 2015 vs hiljem. Arvutus
+  (`water_analysis.causes`) ja graafik on valmis, kuid ootavad andmeid: vee toorfail kustus (säilib 30 päeva). Käivita kasutaja
+  käsul `refresh.py water --run`, seejärel lisa `causes` vee plokkide loendisse failis `data/andmevood.toml`.
 - **Transport 2025 (+15%):** selgitust ei leitud; tööstus ja äri vähenesid samal ajal 3,5 PJ. Küsida Statistikaametilt.
 - **Jäätmed:** ühik on tonn (2024: 14,59 mln t; 2022: 65% / 32% / 1,4% klapib keskkonnaülevaatega). Lahtised: taaskasutuse viis rühma
   ja laoseisu hüpe 2014 → 2015.

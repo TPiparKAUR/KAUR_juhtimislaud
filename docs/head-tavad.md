@@ -82,6 +82,13 @@ kui sellel on põhjendus.
 
 ## Arendusvoorude logi
 
+### 2026-12-27: miks veekogud ei ole heas seisundis
+
+- **Mis tehti:** probleemiplokid avaldati; vee analüüsi lisati põhjuse eristamine (ökoloogiline, keemiline, mõlemad) ja graafik.
+- **Mis toimis:** graafik jääb peidetuks, kuni andmed on olemas, seega saab koodi avaldada enne andmeid.
+- **Mis ei toiminud:** toorandmete artefakt oli 30 päeva järel kustunud, seega päris arvudega kontrollida ei saanud.
+- **Järgmisel korral teisiti:** kui analüüsile võib tekkida lisaküsimus, tee see enne toorfaili kustumist.
+
 ### 2026-12-25: probleemi kirjeldus ja võrdlus sihiga
 
 - **Mis tehti:** kõigi graafikute põhisõnumid vaadati üle küsimusega „kas see on probleem ja kui suur?“. Lisati plokk

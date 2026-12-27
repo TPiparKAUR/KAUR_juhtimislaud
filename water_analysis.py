@@ -42,6 +42,7 @@ CATEGORY_GROUP = {
 OTHER = "Muu / teadmata"
 BASELINE_YEAR = 2015  # last year in which almost every body (~720) was assessed
 GOOD = ("1", "2")
+CAUSES = ("good", "ecological", "chemical", "both", "unknown")
 GW_CLASSES = {"1": "Hea", "2": "Ohustatud", "3": "Halb"}
 
 
@@ -146,6 +147,49 @@ def paired(cur: pl.DataFrame, year: int = BASELINE_YEAR) -> dict[str, Any]:
             for y, c in j.group_by("year_later").agg(c=pl.len()).sort("year_later").iter_rows()
         },
     }
+
+
+def cause(ecological: str, chemical: str) -> pl.Expr:
+    """Which part keeps a body from good status; the overall class is the worse of the two."""
+    eco, chem = (pl.col(c).is_in(CLASSES[2:]).fill_null(False) for c in (ecological, chemical))
+    return (
+        pl.when(eco & chem)
+        .then(pl.lit("both"))
+        .when(eco)
+        .then(pl.lit("ecological"))
+        .when(chem)
+        .then(pl.lit("chemical"))
+        .otherwise(pl.lit("unknown"))
+    )
+
+
+def causes(cur: pl.DataFrame, year: int = BASELINE_YEAR) -> list[dict[str, Any]]:
+    """Why the same bodies were not in good status in ``year`` and in the latest later assessment.
+
+    Same bodies as in ``paired``.  ``chemical_assessed`` tells how many had a chemical class at
+    all, because a first chemical assessment can lower the overall class by itself.
+    """
+    rows = cur.filter(pl.col("cls").is_not_null()).with_columns(
+        pl.when(pl.col("cls").is_in(GOOD))
+        .then(pl.lit("good"))
+        .otherwise(cause("seis_ose", "seis_kese"))
+        .alias("cause")
+    )
+    before = rows.filter(pl.col("year") == year)
+    # The latest assessment decides, as in ``paired``: a body without a class then is left out.
+    latest = latest_after(cur, year).select("vkm_id", pl.col("year_later").alias("year"))
+    after = rows.join(latest, on=["vkm_id", "year"], how="semi")
+    out = []
+    for group in ("Vooluveekogu", "Järv", "Meri"):
+        ids = before.filter(pl.col("group") == group).select("vkm_id")
+        ids = ids.join(after, on="vkm_id", how="semi")
+        entry: dict[str, Any] = {"group": group, "n": ids.height}
+        for name, part in (("before", before), ("after", after)):
+            g = part.join(ids, on="vkm_id", how="semi")
+            entry[name] = {k: int((g["cause"] == k).sum()) for k in CAUSES}
+            entry[name]["chemical_assessed"] = int(g["seis_kese"].is_in(CLASSES).sum())
+        out.append(entry)
+    return out
 
 
 def targets(states: pl.DataFrame, year: int = BASELINE_YEAR) -> dict[str, Any]:

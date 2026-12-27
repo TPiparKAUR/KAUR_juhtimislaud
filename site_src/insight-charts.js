@@ -171,11 +171,10 @@
     });
   }
 
-  /* Two-part share of each group: rows = [{ name, pct, n }]; the "no" part fills up to 100%. */
+  /* Shares of each group that add up to 100%: parts = [{ label, color }], rows = [{ name, n, pct: [one per part] }]. */
   function shareBars(host, o) {
-    const YES = PAL.CLS[2], NO = PAL.CLS[4];
-    const stage = frame(host, { title: o.title, subtitle: o.subtitle, note: o.note, legend: [['box', YES, o.yes], ['box', NO, o.no]],
-      table: { head: [o.nameHead, `${o.yes}, %`, o.countHead], rows: o.rows.map((r) => [r.name, fmt(r.pct, 0), fmt(r.n, 0)]) } });
+    const stage = frame(host, { title: o.title, subtitle: o.subtitle, note: o.note, legend: o.parts.map((p) => ['box', p.color, p.label]),
+      table: { head: [o.nameHead, ...o.parts.map((p) => `${p.label}, %`), o.countHead], rows: o.rows.map((r) => [r.name, ...r.pct.map((v) => fmt(v, 0)), fmt(r.n, 0)]) } });
     responsive(stage, (box, w) => {
       const names = o.rows.map((r) => ({ name: `${r.name} (n=${fmt(r.n, 0)})` })), col = nameColumn(w, names, 40), m = { t: 6, b: 22, r: 16 }, h = m.t + col.rowH * o.rows.length + m.b;
       const svg = el('svg', { width: w, height: h, role: 'img', 'aria-label': o.title }, box);
@@ -184,9 +183,12 @@
       o.rows.forEach((r, i) => {
         const y = m.t + col.rowH * i, cy = y + col.rowH / 2;
         drawName(svg, col, i, cy);
-        for (const [from, to, fill, label] of [[0, r.pct, YES, o.yes], [r.pct, 100, NO, o.no]]) {
+        let to = 0;
+        for (const [k, { label, color }] of o.parts.entries()) {
+          const from = to;
+          to += r.pct[k];
           if (to - from < 0.05) continue;
-          const rc = el('rect', { x: x(from) + (from ? 1 : 0), y: y + 7, width: Math.max(1, x(to) - x(from) - 1), height: col.rowH - 14, fill, tabindex: 0 }, svg);
+          const rc = el('rect', { x: x(from) + (from ? 1 : 0), y: y + 7, width: Math.max(1, x(to) - x(from) - 1), height: col.rowH - 14, fill: color, tabindex: 0 }, svg);
           hover(rc, () => `<b>${r.name}</b><br>${label}: ${fmt(to - from, 0)}%`);
           if (to - from >= 12) el('text', { x: x((from + to) / 2), y: cy + 4, 'text-anchor': 'middle', class: 'lbl halo' }, svg, `${fmt(to - from, 0)}%`);
         }

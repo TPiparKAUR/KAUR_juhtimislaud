@@ -36,6 +36,7 @@ ANALYSES: dict[str, list[tuple[str, Parts]]] = {
                 ("findings", "Veekogumite seisund: peamised tulemused"),
                 ("status", "Pinnaveekogumite seisund"),
                 ("paired", ""),
+                ("causes", ""),
                 ("sectors", "Mis veekogusid mõjutab"),
                 ("impacts", ""),
                 ("groundwater", "Põhjavesi"),

@@ -62,6 +62,7 @@ def build(
         "baseline_distribution": snapshot,
         "by_group_baseline": wa.by_group_baseline(cur),
         "paired": wa.paired(cur),
+        "causes": wa.causes(cur),
         "targets": wa.targets(states),
         "pressures": wa.pressures(load, register),
         "groundwater": wa.groundwater(gw),

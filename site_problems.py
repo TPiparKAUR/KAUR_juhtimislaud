@@ -163,7 +163,7 @@ PROBLEMS: dict[str, Problem] = {
         energy,
         "derived-renewgoal",
         "Taastuvenergia osa vähemalt 65% energia lõpptarbimisest 2030. aastaks (energiamajanduse "
-        "korralduse seadus, § 32¹). Sihi alandamist on arutatud, seega kontrolli kehtivat teksti.",
+        "korralduse seadus, § 32¹). Riigikogus on olnud eelnõu, mis langetaks sihi 42%-ni.",
         "Andmed ei näita, millised uued elektrijaamad ja võrgud 2030. aastaks valmivad.",
         "https://faolex.fao.org/docs/pdf/est178396.pdf",
     ),

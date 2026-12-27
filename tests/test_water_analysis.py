@@ -31,6 +31,8 @@ def states() -> pl.DataFrame:
                 "aasta": year,
                 "tyyp": tyyp,
                 "seis": seis,
+                "seis_ose": kw.get("ose"),
+                "seis_kese": kw.get("kese"),
                 "keht_staatus": kw.get("keht", "Kehtiv"),
                 "muut_aeg": kw.get("muut", "2020-01-01"),
                 "staatus": kw.get("staatus"),
@@ -39,8 +41,8 @@ def states() -> pl.DataFrame:
 
     for vkm, seis in ((1, "2"), (2, "3"), (3, "4"), (4, "U")):
         add(vkm, "2015", seis)
-    add(1, "2021", "3")  # worsened 2 -> 3
-    add(2, "2022", "3")  # same
+    add(1, "2021", "3", ose="2", kese="4")  # worsened 2 -> 3
+    add(2, "2022", "3", ose="3", kese="U")  # same
     add(3, "2023", "2")  # improved 4 -> 2
     add(4, "2023", "3")  # baseline not classified: excluded from pairs
     add(1, "2021", "5", muut="2019-01-01")  # older duplicate must lose
@@ -104,6 +106,20 @@ def test_valid_states_drops_invalid_and_keeps_latest_duplicate() -> None:
     assert one.height == 1 and one["seis"][0] == "3"
     assert cur.filter(pl.col("tyyp") != "S").is_empty()
     assert cur.filter((pl.col("vkm_id") == 2) & (pl.col("year") == 2015))["seis"][0] == "3"
+
+
+def test_causes_compare_the_same_bodies_and_name_the_failing_part() -> None:
+    rivers, lakes, sea = wa.causes(wa.valid_states(states(), register()))
+    assert rivers["n"] == 2 and lakes["n"] == 1 and sea["n"] == 0  # 4: no class in 2015
+    assert rivers["before"]["good"] == 1 and rivers["before"]["unknown"] == 1
+    assert rivers["after"]["chemical"] == 1 and rivers["after"]["ecological"] == 1
+    assert (rivers["before"]["chemical_assessed"], rivers["after"]["chemical_assessed"]) == (0, 1)
+    assert lakes["after"]["good"] == 1
+
+
+def test_causes_cover_the_same_bodies_as_the_paired_change() -> None:
+    cur = wa.valid_states(states(), register())
+    assert sum(g["n"] for g in wa.causes(cur)) == wa.paired(cur)["all"]["n"]
 
 
 def test_distribution_excludes_unclassified_from_share() -> None:

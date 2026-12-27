@@ -128,7 +128,7 @@ window.KaurCharts.mount('derived', (data) => {
       const path = Array.from({ length: s.goal_year - s.last_year + 1 }, (_, i) => ({ year: s.last_year + i, pct: s.last_pct + i * s.needed_pp_per_year }));
       C.lines(host, { title: 'Taastuvenergia osa ja 2030. aasta siht', subtitle: 'Osakaal energia lõpptarbimises, % (Eurostati ametlik arvestus).', unit: '%', dec: 1, axisDec: 0, plain: true, ref: { value: s.goal_pct, label: `Siht ${s.goal_year}: ${fmt(s.goal_pct, 0)}%` },
         series: [line(s.years, 'pct', 'Tegelik osakaal', SLOTS[2]), ...(reached ? [] : [line(path, 'pct', 'Vajalik tee sihini', PAL.GREY)])],
-        note: 'Siht: energiamajanduse korralduse seadus, § 32¹. Sihi alandamist on arutatud, seega kontrolli kehtivat seadust. Vajalik tee on ühtlane kasv, mitte prognoos. Viimase aasta andmed võivad olla esialgsed.' });
+        note: 'Siht: energiamajanduse korralduse seadus, § 32¹. Seaduse 18.03.2026 tekstis oli siht 65%; Riigikogus on olnud eelnõu, mis langetaks selle 42%-ni. Vajalik tee on ühtlane kasv, mitte prognoos. Viimase aasta andmed võivad olla esialgsed.' });
       C.punch(host, reached
         ? `Taastuvenergia osa oli ${s.last_year}. aastal ${fmt(s.last_pct, 0)}% ja ${s.goal_year}. aasta siht (${fmt(s.goal_pct, 0)}%) on täidetud.`
         : `Taastuvenergia osa peaks ${s.goal_year}. aasta sihi täitmiseks kasvama ${fmt(s.needed_pp_per_year, 1)} protsendipunkti aastas. ${s.pace_pp_per_year > 0 ? `Viimasel kümnel aastal kasvas see ${fmt(s.pace_pp_per_year, 1)}${times > 1.05 ? ` ehk ${fmt(times, 0)} korda aeglasemalt` : ''}.` : 'Viimasel kümnel aastal see ei kasvanud.'}`);
@@ -151,8 +151,8 @@ window.KaurCharts.mount('derived', (data) => {
     },
     watergoal(host) {
       const s = d.watergoal, worst = [...s.groups].sort((a, b) => a.good_pct - b.good_pct)[0];
-      C.shareBars(host, { title: `Hea seisundiga veekogumite osa ${s.year}. aastal`, subtitle: '% hinnatud veekogumitest; siht on 100%.', yes: 'Hea või väga hea', no: 'Ei ole heas seisundis', nameHead: 'Veekogu liik', countHead: 'Veekogumeid',
-        rows: [...s.groups.map((r) => ({ name: r.name, pct: r.good_pct, n: r.n })), { name: 'Kokku', pct: s.all.good_pct, n: s.all.n }],
+      C.shareBars(host, { title: `Hea seisundiga veekogumite osa ${s.year}. aastal`, subtitle: '% hinnatud veekogumitest; siht on 100%.', parts: [{ label: 'Hea või väga hea', color: PAL.CLS[2] }, { label: 'Ei ole heas seisundis', color: PAL.CLS[4] }], nameHead: 'Veekogu liik', countHead: 'Veekogumeid',
+        rows: [...s.groups.map((r) => ({ name: r.name, pct: [r.good_pct, 100 - r.good_pct], n: r.n })), { name: 'Kokku', pct: [s.all.good_pct, 100 - s.all.good_pct], n: s.all.n }],
         note: `${s.year} on viimane aasta, mil hinnati peaaegu kõiki veekogumeid. Rannikumerel on veekogumeid vähe. Siht: EL-i veepoliitika raamdirektiiv, üldjuhul hiljemalt 2027. aastaks.` });
       C.punch(host, `${fmt(s.not_good_pct, 0)}% veekogumitest ei olnud ${s.year}. aastal heas seisundis. ${worst.good_pct < 0.5 ? `Kõige kaugemal sihist on ${worst.name.toLowerCase()}: heas seisundis ei olnud ükski ${fmt(worst.n, 0)} osast.` : `Kõige kaugemal sihist on ${worst.name.toLowerCase()}: heas seisundis oli ${fmt(worst.good_pct, 0)}%.`}`);
     },

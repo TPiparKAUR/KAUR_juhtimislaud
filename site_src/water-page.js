@@ -33,6 +33,18 @@ window.KaurCharts.mount('water', (d) => {
       C.waterPaired(host, d);
       C.punch(host, `${p.all.worsened > p.all.improved ? 'Rohkem veekogumeid halvenes kui paranes' : 'Halvenes sama palju või vähem veekogumeid kui paranes'}: ${pct(share(p.all.worsened, p.all.n))} ja ${pct(share(p.all.improved, p.all.n))} uuesti hinnatud ${fmt(p.all.n, 0)}-st.${lakes && lakes.n ? ` Järvedest halvenes ${pct(share(lakes.worsened, lakes.n))}.` : ''}`);
     },
+    causes(host) {
+      const groups = (d.causes || []).filter((g) => g.n >= 20); // published by the next water analysis
+      if (!groups.length) return;
+      const NAME = { Vooluveekogu: 'Jõed', Järv: 'Järved', Meri: 'Rannikumeri' }, KEYS = ['good', 'ecological', 'chemical', 'both', 'unknown'];
+      const row = (g, part, when) => ({ name: `${NAME[g.group]}, ${when}`, n: g.n, pct: KEYS.map((k) => 100 * g[part][k] / g.n) });
+      C.shareBars(host, { title: 'Miks veekogud ei ole heas seisundis', subtitle: `% samadest veekogumitest ${base}. aastal ja viimases hilisemas hinnangus.`, nameHead: 'Veekogu liik', countHead: 'Veekogumeid',
+        parts: [['Heas seisundis', C.PAL.CLS[2]], ['Elustik või vee omadused', C.SLOTS[0]], ['Ohtlikud ained', C.SLOTS[1]], ['Mõlemad', C.SLOTS[3]], ['Põhjus märkimata', C.PAL.GREY_LO]].map(([label, color]) => ({ label, color })),
+        rows: groups.flatMap((g) => [row(g, 'before', base), row(g, 'after', 'hiljem')]),
+        note: `Elustik ja vee omadused = ökoloogiline seisund, ohtlikud ained = keemiline seisund. Koondhinnang võetakse neist halvema järgi. Ohtlikke aineid oli hinnatud: ${groups.map((g) => `${NAME[g.group].toLowerCase()} ${g.before.chemical_assessed} (${base}) ja ${g.after.chemical_assessed} (hiljem) ${g.n}-st`).join('; ')}.` });
+      const lakes = groups.find((g) => g.group === 'Järv') || groups[0], bad = lakes.n - lakes.after.good, only = lakes.after.chemical;
+      C.punch(host, bad ? `${NAME[lakes.group]}: ainult ohtlike ainete tõttu ei ole heas seisundis ${fmt(only, 0)} veekogumit ${fmt(bad, 0)}-st.${lakes.after.chemical_assessed > 1.5 * lakes.before.chemical_assessed ? ` Ohtlikke aineid hinnati hiljem rohkem kui ${base}. aastal, seega ei pruugi vesi ise olla halvenenud.` : ''}` : `${NAME[lakes.group]}: kõik uuesti hinnatud veekogumid on heas seisundis.`);
+    },
     sectors(host) {
       if (!top) return;
       C.waterBars(host, { rows: pr.by_sector, total: pr.assessed_bodies, title: 'Mis tegevused veekogumeid mõjutavad', subtitle: `% ${fmt(pr.assessed_bodies, 0)} hinnatud veekogumist, millel on märgitud selle tegevusala oluline surve.`, color: C.SLOTS[3],
