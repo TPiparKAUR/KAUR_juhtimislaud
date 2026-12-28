@@ -2,6 +2,8 @@ name: Water grain (from existing data)
 
 # Describes the grain of the water tables of an earlier "Water data" run (artifact
 # water-raw) and publishes the aggregated water_grain.json to `water-grain`.
+# With "lake-elements" it compares the parts of the ecological status of lakes instead and publishes
+# lake_elements.json to `water-preview`, which the site does not read.
 # Raw rows never leave the workflow artifact.
 
 on:
@@ -10,6 +12,11 @@ on:
       run_id:
         description: "Run id of a successful 'Water data' run"
         required: true
+      what:
+        description: "What to describe"
+        type: choice
+        options: [grain, lake-elements]
+        default: grain
 
 permissions:
   contents: write
@@ -34,7 +41,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.run_id }}
         run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n water-raw -D out/water
+      - name: Compare the elements of lakes (preview)
+        if: inputs.what == 'lake-elements'
+        run: |
+          uv run python lake_elements.py --raw out/water --out out/water
+          uv run python publish_result.py water-preview out/water/lake_elements.json
       - name: Analyse
+        if: inputs.what == 'grain'
         run: uv run python water_grain.py --raw out/water --out out/water
       - name: Publish aggregated results
+        if: inputs.what == 'grain'
         run: uv run python publish_result.py water-grain out/water/water_grain.json
