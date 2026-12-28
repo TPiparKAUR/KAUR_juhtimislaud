@@ -25,7 +25,7 @@ arvutatakse andmetest, siht viitab õigusaktile. Taastuvenergia siht (65%, 2030)
 kui seadust muudetakse, paranda mõlemad.
 
 `pages.yml` ehitab lehe tulemusharudest ja peatub, kui mõni tulemus või plokk puudub. Andmed on seisuga
-05.–28.10.2026, energeetika 22.12.2026.
+05.–28.10.2026, energeetika 22.12.2026, loodus 23.12.2026 ja vesi 28.12.2026.
 
 **Andmete uuendamine:** ainult kasutaja käsul. `uv run python refresh.py all` näitab plaani, `--run` käivitab selle;
 GitHubis on sama nupp „Refresh analyses (on command)“. Kõik analüüsid kestavad hinnanguliselt neli tundi. Ajastus on ainult
@@ -134,9 +134,11 @@ raskmetallid (tehtud: Muld ja maahõive leht), välisõhu seire (tehtud: Välis�
 - **Mets:** tabeli juurdekasv on ilma suremust maha arvamata (6,6 m³/ha; SMI 2025 ettekandes juurdekasv 6,3 ja netojuurdekasv
   umbes 4,5). Suremus (~4 mln m³ aastas, loetud graafikult) seletab umbes poole vahest. SMI 2025 arvutas tagavara ümber: 2024. aastal
   465, mitte 453 mln m³. Metsa andmed tuleb uuendada, kui uus arvutus on avaandmetes.
-- **Järved:** tõenäoliselt elavhõbe kalades (keemiline seisund). Kontroll: võrdle veerge `seis_ose` ja `seis_kese` 2015 vs hiljem. Arvutus
-  (`water_analysis.causes`) ja graafik on valmis, kuid ootavad andmeid: vee toorfail kustus (säilib 30 päeva). Käivita kasutaja
-  käsul `refresh.py water --run`, seejärel lisa `causes` vee plokkide loendisse failis `data/andmevood.toml`.
+- **Järved:** varasem oletus (elavhõbe kalades) ei pidanud paika. Vee andmed uuendati 28.12.2026: 78 järvest ei olnud elustik või vee
+  omadused korras 58-l (2015: 39), ainult ohtlike ainete tõttu jäi hea seisund saavutamata 6-l, põhjus on märkimata 7-l.
+  Eksperdilt: kas muutus järv või ökoloogilise seisundi hindamise viis.
+- **Põhjavesi:** lisandus 2026. aasta hinnang: hea 24/31 (2020: 13), halb 7 (2020: 8), klass „Ohustatud“ 0 (2020: 10). Eksperdilt: kas klassi
+  „Ohustatud“ enam ei kasutata ja kas 2020. ja 2026. aasta kogumid on samad.
 - **Transport 2025 (+15%):** selgitust ei leitud; tööstus ja äri vähenesid samal ajal 3,5 PJ. Küsida Statistikaametilt.
 - **Jäätmed:** ühik on tonn (2024: 14,59 mln t; 2022: 65% / 32% / 1,4% klapib keskkonnaülevaatega). Lahtised: taaskasutuse viis rühma
   ja laoseisu hüpe 2014 → 2015.

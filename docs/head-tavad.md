@@ -82,6 +82,15 @@ kui sellel on põhjendus.
 
 ## Arendusvoorude logi
 
+### 2026-12-28: oletus kontrolliti andmetega ja lükati ümber
+
+- **Mis tehti:** vee andmed uuendati; järvede halvenemise oletatud põhjus (elavhõbe) eemaldati lehelt ja asendati andmetega.
+- **Reegel:** oletatud põhjust ei panda avalikule lehele, ka mitte märkega „kinnitamata“, kui selle saab enne andmetest kontrollida.
+  Põhjus: elavhõbeda lause oli lehel, kuigi vajalikud veerud olid tabelis olemas.
+- **Mis ei toiminud:** graafiku lause kirjutati oodatud tulemuse järgi enne päris andmeid ja see tuli ümber teha. Toorfaili ei saa siit
+  alla laadida (server on võrgureeglitega suletud), seega ei saanud arve enne avaldamist üle vaadata.
+- **Järgmisel korral teisiti:** kirjuta põhisõnum pärast päris arvude nägemist.
+
 ### 2026-12-27: miks veekogud ei ole heas seisundis
 
 - **Mis tehti:** probleemiplokid avaldati; vee analüüsi lisati põhjuse eristamine (ökoloogiline, keemiline, mõlemad) ja graafik.

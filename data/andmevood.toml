@@ -55,7 +55,7 @@ analuus = { toovoog = "forest_analyse.yml", sisendid = { run_id = "@smi" } }
 nimi = "water"
 haru = "water-analysis"
 fail = "water.json"
-plokid = ["by_year", "paired.all", "targets", "pressures.by_sector", "groundwater.years"]
+plokid = ["by_year", "paired.all", "causes", "targets", "pressures.by_sector", "groundwater.years"]
 andmed = [{ id = "veekogumid", toovoog = "water_explore.yml" }]
 analuus = { toovoog = "water_analyse.yml", sisendid = { run_id = "@veekogumid" } }
 

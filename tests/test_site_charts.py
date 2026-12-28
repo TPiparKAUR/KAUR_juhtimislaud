@@ -757,8 +757,8 @@ d.causes = [{ group: 'Järv', n: 40, before: part(20, 20, 0, 0, 10), after: part
 
 
 @pytest.mark.browser
-def test_the_cause_of_poor_status_warns_about_new_assessments(browser: Browser, site: str) -> None:
+def test_the_cause_of_poor_status_is_read_from_the_data(browser: Browser, site: str) -> None:
     sel = "[data-water=causes] .viz-punch"
     text = punch_with(browser, site, "vesi.html", "water", CAUSES_JS, sel)
-    assert "ainult ohtlike ainete tõttu ei ole heas seisundis 20 veekogumit 35-st" in text
-    assert "ei pruugi vesi ise olla halvenenud" in text
+    assert "ei olnud korras 15 veekogumil 40-st (2015: 20)" in text
+    assert "Ainult ohtlike ainete tõttu jäi hea seisund saavutamata 20 veekogumil" in text

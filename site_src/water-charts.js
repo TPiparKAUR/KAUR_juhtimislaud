@@ -35,7 +35,7 @@
     stackedBars(host, { years: used.map(name), scale: 1, unit: '%', dec: 0, height: 260, noLabels: true, series,
       coverage: new Map(used.map((k) => [name(k), get(k).n])),
       title: `Kuidas samade veekogumite seisund muutus pärast ${p.baseline_year}. aastat`, subtitle: `% veekogumitest: ${p.baseline_year}. aasta võrreldud viimase hilisema hinnanguga${p.later_years ? ` (${p.later_years.min}–${p.later_years.max})` : ''}; n = veekogumite arv.`,
-      note: 'Uuesti hinnatud veekogumid ei ole juhuslikult valitud, seega ei kirjelda tulemus kõiki veekogumeid. Koondhinnang võetakse ökoloogilisest ja keemilisest seisundist halvema järgi. Põhjust need andmed ei näita. Järvede halvem hinnang tuleb tõenäoliselt suurel määral keemilisest seisundist (elavhõbe kalades), mitte järve elustiku halvenemisest (kinnitamata).' });
+      note: 'Uuesti hinnatud veekogumid ei ole juhuslikult valitud, seega ei kirjelda tulemus kõiki veekogumeid. Koondhinnang võetakse ökoloogilisest ja keemilisest seisundist halvema järgi. Kumb osa hea seisundi rikub, näitab järgmine graafik.' });
   }
 
   /* Horizontal bars: share of assessed water bodies with a significant pressure. */
@@ -64,7 +64,7 @@
     stackedBars(host, { years: ys, scale: 1, unit: '%', dec: 0, height: 240, noLabels: true, series,
       coverage: new Map(ys.map((y) => [y, d.groundwater.years[y].n])),
       title: 'Põhjaveekogumite seisund', subtitle: '% põhjaveekogumitest; n = põhjaveekogumite arv.',
-      note: 'Kaht aastat ei saa võrrelda, sest põhjaveekogumite koodid ja arv on erinevad. Tulpade vahe ei näita seega muutust.' });
+      note: '2014. aastat ei saa hilisematega võrrelda, sest põhjaveekogumite koodid ja arv on erinevad. Kui klass „Ohustatud“ ühel aastal puudub, võib hea seisundi osa kasvada ka liigitamise tõttu (kinnitamata).' });
   }
 
   Object.assign(window.KaurCharts, { waterStatus: status, waterPaired: paired, waterBars: bars, waterGroundwater: groundwater });
