@@ -136,7 +136,10 @@ raskmetallid (tehtud: Muld ja maahõive leht), välisõhu seire (tehtud: Välis�
   465, mitte 453 mln m³. Metsa andmed tuleb uuendada, kui uus arvutus on avaandmetes.
 - **Järved:** varasem oletus (elavhõbe kalades) ei pidanud paika. Vee andmed uuendati 28.12.2026: 78 järvest ei olnud elustik või vee
   omadused korras 58-l (2015: 39), ainult ohtlike ainete tõttu jäi hea seisund saavutamata 6-l, põhjus on märkimata 7-l.
-  Eksperdilt: kas muutus järv või ökoloogilise seisundi hindamise viis.
+  Eelvaade (haru `water-preview`, `lake_elements.py`): ökoloogiline seisund oli hea 39 → 20 järvel, kuid samade järvede üksikud osad ei
+  halvenenud: fütoplankton hea 52 → 55 (71 järve), põhjaloomad 47 → 54 (69), suurtaimed 49 → 45 (68), vee omadused 27 → 27 (44).
+  Hinnatud osi on hiljem rohkem (vee omadused 27 → 78, kalad 2 → 54 järvel samas hinnangus). Tõenäoline tõlgendus: halvem klass tuleb suurel
+  määral põhjalikumast hindamisest (kinnitamata). Eksperdilt: kas see on õige.
 - **Põhjavesi:** lisandus 2026. aasta hinnang: hea 24/31 (2020: 13), halb 7 (2020: 8), klass „Ohustatud“ 0 (2020: 10). Eksperdilt: kas klassi
   „Ohustatud“ enam ei kasutata ja kas 2020. ja 2026. aasta kogumid on samad.
 - **Transport 2025 (+15%):** selgitust ei leitud; tööstus ja äri vähenesid samal ajal 3,5 PJ. Küsida Statistikaametilt.

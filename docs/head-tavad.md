@@ -82,6 +82,15 @@ kui sellel on põhjendus.
 
 ## Arendusvoorude logi
 
+### 2026-12-28 (2): järvede seisundi osad eelvaates
+
+- **Mis tehti:** `lake_elements.py` võrdles samade järvede seisundi osi; tulemus läks harusse `water-preview`, mida leht ei kasuta.
+- **Reegel:** enne kui öelda, et seisund halvenes, vaata, kas hinnati sama palju osi. Põhjus: koondklassi määrab halvim osa, seega
+  langetab klassi ka see, kui hinnatakse rohkem.
+- **Mis toimis:** töövoog oma harust ja eelvaate haru: arve nägi enne avaldamist, avalik leht ei muutunud.
+- **Mis ei toiminud:** 2015. aasta reas on osade klassid enamasti tühjad, seega tuli kasutada ka varasemaid aastaid.
+- **Järgmisel korral teisiti:** kontrolli täidetust kohe, kui koondnäitaja muutub järsult.
+
 ### 2026-12-28: oletus kontrolliti andmetega ja lükati ümber
 
 - **Mis tehti:** vee andmed uuendati; järvede halvenemise oletatud põhjus (elavhõbe) eemaldati lehelt ja asendati andmetega.
